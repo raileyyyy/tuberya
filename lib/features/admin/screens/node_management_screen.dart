@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import '../../../models/pipe_segment.dart';
+import '../../../models/sensor_node.dart';
+import '../../../services/mock_data_service.dart';
+import '../../../shared/layouts/admin_scaffold.dart';
+import '../../../shared/widgets/sensor_reading_card.dart';
+
+class NodeManagementScreen extends StatelessWidget {
+  const NodeManagementScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = MockDataService.instance;
+    const householdId = MockDataService.defaultHouseholdId;
+
+    return AdminScaffold(
+      title: 'Sensor Nodes',
+      currentIndex: 1,
+      body: StreamBuilder<List<SensorNode>>(
+        stream: data.watchSensorNodes(householdId),
+        initialData: data.currentSensorNodes(householdId),
+        builder: (context, snapshot) {
+          final sensors = snapshot.data ?? const <SensorNode>[];
+          final segment = data.currentSegment(MockDataService.defaultSegmentId);
+
+          return SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (segment != null) _SegmentTopologyCard(segment: segment, sensors: sensors),
+                const SizedBox(height: 20),
+                Text('All Sensors', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 10),
+                ...sensors.map(
+                  (sensor) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SensorReadingCard(sensor: sensor),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SegmentTopologyCard extends StatelessWidget {
+  final PipeSegment segment;
+  final List<SensorNode> sensors;
+
+  const _SegmentTopologyCard({required this.segment, required this.sensors});
+
+  String _labelFor(String id) {
+    final match = sensors.where((s) => s.id == id);
+    return match.isEmpty ? 'Unknown' : match.first.label;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Pipe Segment Topology', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            _TopologyRow(icon: Icons.water_drop_outlined, label: 'Flow Sensor', value: _labelFor(segment.flowSensorId)),
+            _TopologyRow(icon: Icons.speed_outlined, label: 'Pressure Sensor', value: _labelFor(segment.pressureSensorId)),
+            _TopologyRow(icon: Icons.graphic_eq, label: 'Vibration Sensor A', value: _labelFor(segment.vibrationSensorAId)),
+            _TopologyRow(icon: Icons.graphic_eq, label: 'Vibration Sensor B', value: _labelFor(segment.vibrationSensorBId)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopologyRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _TopologyRow({required this.icon, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+}
