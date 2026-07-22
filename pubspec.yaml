@@ -1,5 +1,5 @@
-name: flutter_application_1
-description: "A new Flutter project."
+name: tuberya
+description: "TuBerya: A Multi-Sensor IoT Device for Water Pipe Leak Detection Utilizing TDOA Algorithm"
 publish_to: 'none'
 version: 0.1.0
 
@@ -9,6 +9,21 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # Date formatting
+  intl: ^0.20.2
+
+  # State management
+  provider: ^6.0.0
+
+  # Local storage (onboarding flag, theme persistence)
+  shared_preferences: ^2.3.2
+
+  # Reports Module: PDF generation and export/print
+  pdf: ^3.11.1
+  printing: ^5.13.4
 
 dev_dependencies:
   flutter_test:
