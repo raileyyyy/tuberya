@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/theme/theme_provider.dart';
-import '../../core/utils/dialog_helper.dart';
-import '../../features/auth/auth_service.dart';
 import '../../routes/app_routes.dart';
 
 /// Scaffold shared by all resident-facing screens: dashboard, alerts,
@@ -25,24 +23,6 @@ class ResidentScaffold extends StatelessWidget {
     this.bottom,
     this.showBackButton = false,
   });
-
-  Future<void> _handleLogout(BuildContext context) async {
-    final confirmed = await DialogHelper.showConfirmationDialog(
-      context,
-      title: 'Confirm Logout',
-      message: 'Are you sure you want to logout?',
-      confirmText: 'Logout',
-      cancelText: 'Cancel',
-      isDangerous: true,
-    );
-
-    if (!confirmed) return;
-
-    await AuthService.instance.signOut();
-
-    if (!context.mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.startup, (route) => false);
-  }
 
   void _onNavigationChanged(BuildContext context, int index) {
     if (index == currentIndex) return;
@@ -72,17 +52,14 @@ class ResidentScaffold extends StatelessWidget {
           IconButton(
             onPressed: () => themeProvider.toggleTheme(),
             tooltip: themeProvider.isDarkMode ? 'Light Mode' : 'Dark Mode',
-            icon: Icon(themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode),
+            icon: Icon(
+              themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+            ),
           ),
           IconButton(
             onPressed: () => Navigator.pushNamed(context, AppRoutes.settings),
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-          ),
-          IconButton(
-            onPressed: () => _handleLogout(context),
-            tooltip: 'Logout',
-            icon: const Icon(Icons.logout),
           ),
         ];
 
@@ -98,17 +75,35 @@ class ResidentScaffold extends StatelessWidget {
           body: body,
           bottomNavigationBar: Container(
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: ThemeColors.getBorderColor(context))),
+              border: Border(
+                top: BorderSide(color: ThemeColors.getBorderColor(context)),
+              ),
             ),
             child: BottomNavigationBar(
               currentIndex: currentIndex,
               onTap: (index) => _onNavigationChanged(context, index),
               type: BottomNavigationBarType.fixed,
               items: const [
-                BottomNavigationBarItem(icon: Icon(Icons.dashboard_outlined), activeIcon: Icon(Icons.dashboard), label: 'Dashboard'),
-                BottomNavigationBarItem(icon: Icon(Icons.notifications_outlined), activeIcon: Icon(Icons.notifications), label: 'Alerts'),
-                BottomNavigationBarItem(icon: Icon(Icons.history), activeIcon: Icon(Icons.history), label: 'History'),
-                BottomNavigationBarItem(icon: Icon(Icons.description_outlined), activeIcon: Icon(Icons.description), label: 'Reports'),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.dashboard_outlined),
+                  activeIcon: Icon(Icons.dashboard),
+                  label: 'Dashboard',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.notifications_outlined),
+                  activeIcon: Icon(Icons.notifications),
+                  label: 'Alerts',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.history),
+                  activeIcon: Icon(Icons.history),
+                  label: 'History',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.description_outlined),
+                  activeIcon: Icon(Icons.description),
+                  label: 'Reports',
+                ),
               ],
             ),
           ),

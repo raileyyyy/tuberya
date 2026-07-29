@@ -6,6 +6,7 @@ import 'core/screens/splash_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/admin/screens/dashboard_screen.dart' as admin;
+import 'features/admin/screens/admin_settings_screen.dart';
 import 'features/admin/screens/node_management_screen.dart';
 import 'features/admin/screens/system_config_screen.dart';
 import 'features/admin/screens/system_diagnostics_screen.dart';
@@ -41,7 +42,9 @@ class TuBeryaApp extends StatelessWidget {
           return MaterialApp(
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
-            theme: themeProvider.isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
+            theme: themeProvider.isDarkMode
+                ? AppTheme.darkTheme
+                : AppTheme.lightTheme,
             initialRoute: AppRoutes.startup,
             onGenerateRoute: _onGenerateRoute,
           );
@@ -76,7 +79,9 @@ class TuBeryaApp extends StatelessWidget {
       case AppRoutes.alertDetail:
         final alert = settings.arguments as LeakAlert?;
         if (alert != null) {
-          return MaterialPageRoute(builder: (_) => AlertDetailScreen(alert: alert));
+          return MaterialPageRoute(
+            builder: (_) => AlertDetailScreen(alert: alert),
+          );
         }
         return _errorRoute('Alert not found');
 
@@ -87,7 +92,11 @@ class TuBeryaApp extends StatelessWidget {
       case AppRoutes.systemConfig:
         return MaterialPageRoute(builder: (_) => const SystemConfigScreen());
       case AppRoutes.systemDiagnostics:
-        return MaterialPageRoute(builder: (_) => const SystemDiagnosticsScreen());
+        return MaterialPageRoute(
+          builder: (_) => const SystemDiagnosticsScreen(),
+        );
+      case AppRoutes.adminSettings:
+        return MaterialPageRoute(builder: (_) => const AdminSettingsScreen());
 
       default:
         return _errorRoute('Page not found');
@@ -136,7 +145,8 @@ class _StartupScreenState extends State<StartupScreen> {
       return AppRoutes.login;
     }
 
-    final role = AuthService.instance.currentUser?.role ?? AppConstants.roleResident;
+    final role =
+        AuthService.instance.currentUser?.role ?? AppConstants.roleResident;
     return AuthService.instance.routeForRole(role);
   }
 
