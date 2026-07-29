@@ -88,27 +88,38 @@ class ResidentScaffold extends StatelessWidget {
 
         return Scaffold(
           appBar: title != null
-              ? AppBar(
-                  title: Text(title!),
-                  automaticallyImplyLeading: showBackButton,
-                  actions: appBarActions,
-                  bottom: bottom,
-                )
+              ? AppBar(title: Text(title!), actions: appBarActions)
               : null,
           body: body,
           bottomNavigationBar: Container(
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: ThemeColors.getBorderColor(context))),
+              border: Border(
+                top: BorderSide(color: ThemeColors.getBorderColor(context)),
+              ),
             ),
             child: BottomNavigationBar(
               currentIndex: currentIndex,
               onTap: (index) => _onNavigationChanged(context, index),
               type: BottomNavigationBarType.fixed,
+              selectedFontSize: 12,
+              unselectedFontSize: 12,
               items: const [
-                BottomNavigationBarItem(icon: Icon(Icons.dashboard_outlined), activeIcon: Icon(Icons.dashboard), label: 'Dashboard'),
-                BottomNavigationBarItem(icon: Icon(Icons.notifications_outlined), activeIcon: Icon(Icons.notifications), label: 'Alerts'),
-                BottomNavigationBarItem(icon: Icon(Icons.history), activeIcon: Icon(Icons.history), label: 'History'),
-                BottomNavigationBarItem(icon: Icon(Icons.description_outlined), activeIcon: Icon(Icons.description), label: 'Reports'),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.grid_view_rounded),
+                  label: 'Dashboard',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.warning_amber_rounded),
+                  label: 'Alerts',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.history_rounded),
+                  label: 'History',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.bar_chart_rounded),
+                  label: 'Reports',
+                ),
               ],
             ),
           ),
