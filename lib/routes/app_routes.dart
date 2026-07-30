@@ -23,4 +23,5 @@ class AppRoutes {
   static const String nodeManagement = '/admin/node-management';
   static const String systemConfig = '/admin/system-config';
   static const String systemDiagnostics = '/admin/system-diagnostics';
+  static const String adminSettings = '/admin/settings';
 }
