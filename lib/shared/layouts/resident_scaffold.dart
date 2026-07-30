@@ -65,12 +65,7 @@ class ResidentScaffold extends StatelessWidget {
 
         return Scaffold(
           appBar: title != null
-              ? AppBar(
-                  title: Text(title!),
-                  automaticallyImplyLeading: showBackButton,
-                  actions: appBarActions,
-                  bottom: bottom,
-                )
+              ? AppBar(title: Text(title!), actions: appBarActions)
               : null,
           body: body,
           bottomNavigationBar: Container(
@@ -83,6 +78,8 @@ class ResidentScaffold extends StatelessWidget {
               currentIndex: currentIndex,
               onTap: (index) => _onNavigationChanged(context, index),
               type: BottomNavigationBarType.fixed,
+              selectedFontSize: 12,
+              unselectedFontSize: 12,
               items: const [
                 BottomNavigationBarItem(
                   icon: Icon(Icons.dashboard_outlined),
