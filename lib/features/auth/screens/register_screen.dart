@@ -21,17 +21,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _authService = AuthService.instance;
 
   String _selectedRole = AppConstants.roleResident;
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -130,6 +133,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         validator: (value) {
                           if (value == null || value.isEmpty) return 'Password is required.';
                           if (value.length < 6) return 'Password must be at least 6 characters.';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      LabeledTextField(
+                        label: 'Confirm Password',
+                        controller: _confirmPasswordController,
+                        obscureText: _obscureConfirmPassword,
+                        icon: Icons.lock_outline,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'Please confirm your password.';
+                          if (value != _passwordController.text) return 'Passwords do not match.';
                           return null;
                         },
                       ),
