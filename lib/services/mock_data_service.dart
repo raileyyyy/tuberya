@@ -28,6 +28,7 @@ class MockDataService {
 
   final List<Household> _households = [];
   final Map<String, SensorNode> _sensorNodes = {};
+  final Map<String, List<double>> _sensorHistory = {};
   final Map<String, PipeSegment> _pipeSegments = {};
   final List<LeakAlert> _alerts = [];
   final Map<String, ThresholdConfig> _thresholds = {};
@@ -95,6 +96,10 @@ class MockDataService {
       lastUpdated: now,
     );
 
+    for (final sensor in _sensorNodes.values) {
+      _sensorHistory[sensor.id] = [sensor.lastValue];
+    }
+
     _pipeSegments[defaultSegmentId] = PipeSegment(
       id: defaultSegmentId,
       householdId: defaultHouseholdId,
@@ -152,10 +157,24 @@ class MockDataService {
       lastUpdated: now,
     );
 
+    for (final sensor in _sensorNodes.values) {
+      _recordHistory(sensor);
+    }
+
     _pipeSegments[defaultSegmentId] = segment.copyWith(updatedAt: now);
 
     _sensorController.add(Map.unmodifiable(_sensorNodes));
     _segmentController.add(Map.unmodifiable(_pipeSegments));
+  }
+
+  static const int _maxHistoryPoints = 20;
+
+  void _recordHistory(SensorNode sensor) {
+    final history = _sensorHistory.putIfAbsent(sensor.id, () => []);
+    history.add(sensor.lastValue);
+    if (history.length > _maxHistoryPoints) {
+      history.removeAt(0);
+    }
   }
 
   double _jitter(double magnitude) => (_random.nextDouble() - 0.5) * 2 * magnitude;
@@ -175,6 +194,11 @@ class MockDataService {
 
   List<SensorNode> currentSensorNodes(String householdId) {
     return _sensorNodes.values.where((n) => n.householdId == householdId).toList();
+  }
+
+  /// Recent readings for [sensorId], oldest first, for sparkline trends.
+  List<double> sensorHistory(String sensorId) {
+    return List.unmodifiable(_sensorHistory[sensorId] ?? const []);
   }
 
   // ========== PIPE SEGMENTS ==========
