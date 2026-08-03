@@ -15,6 +15,7 @@ class AppRoutes {
   static const String alertHistory = '/resident/alert-history';
   static const String alertDetail = '/resident/alert-detail';
   static const String segmentDetail = '/resident/segment-detail';
+  static const String sensorConnections = '/resident/sensor-connections';
   static const String reports = '/resident/reports';
   static const String settings = '/resident/settings';
 

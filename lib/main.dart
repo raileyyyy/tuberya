@@ -19,6 +19,7 @@ import 'features/resident/screens/alert_history_screen.dart';
 import 'features/resident/screens/alerts_screen.dart';
 import 'features/resident/screens/home_screen.dart';
 import 'features/resident/screens/reports_screen.dart';
+import 'features/resident/screens/sensor_connections_screen.dart';
 import 'features/resident/screens/settings_screen.dart';
 import 'models/leak_alert.dart';
 import 'routes/app_routes.dart';
@@ -76,6 +77,8 @@ class TuBeryaApp extends StatelessWidget {
         return MaterialPageRoute(builder: (_) => const ReportsScreen());
       case AppRoutes.settings:
         return MaterialPageRoute(builder: (_) => const SettingsScreen());
+      case AppRoutes.sensorConnections:
+        return MaterialPageRoute(builder: (_) => const SensorConnectionsScreen());
       case AppRoutes.alertDetail:
         final alert = settings.arguments as LeakAlert?;
         if (alert != null) {
