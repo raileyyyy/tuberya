@@ -5,6 +5,7 @@ import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../models/pipe_segment.dart';
 import '../../../models/sensor_node.dart';
+import '../../../routes/app_routes.dart';
 import '../../../services/mock_data_service.dart';
 import '../../../shared/layouts/resident_scaffold.dart';
 import '../../auth/auth_service.dart';
@@ -73,13 +74,38 @@ class HomeScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             _StatusRow(segment: segment),
                             const SizedBox(height: 26),
-                            const Text(
-                              'Live Sensor Data',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Live Sensor Data',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.sensorConnections,
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 0),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  icon: const Icon(Icons.sensors_rounded, color: Colors.white, size: 16),
+                                  label: const Text(
+                                    'Manage',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 12),
                             LayoutBuilder(
