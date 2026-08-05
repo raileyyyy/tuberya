@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,15 +16,12 @@ import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'features/resident/screens/alert_detail_screen.dart';
-import 'features/resident/screens/alert_history_screen.dart';
-import 'features/resident/screens/alerts_screen.dart';
-import 'features/resident/screens/home_screen.dart';
-import 'features/resident/screens/reports_screen.dart';
 import 'features/resident/screens/sensor_connections_screen.dart';
 import 'features/resident/screens/settings_screen.dart';
 import 'models/leak_alert.dart';
 import 'routes/app_routes.dart';
 import 'services/onboarding_service.dart';
+import 'shared/layouts/resident_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -68,21 +66,21 @@ class TuBeryaApp extends StatelessWidget {
         return MaterialPageRoute(builder: (_) => const RegisterScreen());
 
       case AppRoutes.residentHome:
-        return MaterialPageRoute(builder: (_) => const HomeScreen());
+        return MaterialPageRoute(builder: (_) => const ResidentShell());
       case AppRoutes.alerts:
-        return MaterialPageRoute(builder: (_) => const AlertsScreen());
+        return MaterialPageRoute(builder: (_) => const ResidentShell(initialIndex: 1));
       case AppRoutes.alertHistory:
-        return MaterialPageRoute(builder: (_) => const AlertHistoryScreen());
+        return MaterialPageRoute(builder: (_) => const ResidentShell(initialIndex: 2));
       case AppRoutes.reports:
-        return MaterialPageRoute(builder: (_) => const ReportsScreen());
+        return MaterialPageRoute(builder: (_) => const ResidentShell(initialIndex: 3));
       case AppRoutes.settings:
-        return MaterialPageRoute(builder: (_) => const SettingsScreen());
+        return CupertinoPageRoute(builder: (_) => const SettingsScreen());
       case AppRoutes.sensorConnections:
-        return MaterialPageRoute(builder: (_) => const SensorConnectionsScreen());
+        return CupertinoPageRoute(builder: (_) => const SensorConnectionsScreen());
       case AppRoutes.alertDetail:
         final alert = settings.arguments as LeakAlert?;
         if (alert != null) {
-          return MaterialPageRoute(
+          return CupertinoPageRoute(
             builder: (_) => AlertDetailScreen(alert: alert),
           );
         }
