@@ -1,270 +1,216 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/sensor_thresholds.dart';
 import '../../../core/theme/theme_colors.dart';
-import '../../../core/utils/helpers.dart';
+import '../../../core/theme/theme_provider.dart';
+import '../../../models/leak_alert.dart';
 import '../../../models/pipe_segment.dart';
 import '../../../models/sensor_node.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/mock_data_service.dart';
-import '../../../shared/layouts/resident_scaffold.dart';
+import '../../../shared/layouts/resident_shell.dart';
+import '../../../shared/widgets/alert_preview_card.dart';
+import '../../../shared/widgets/app_section_header.dart';
+import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/resident_header_banner.dart';
+import '../../../shared/widgets/sensor_metric_card.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../../auth/auth_service.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
-
-  static const List<_AlertItem> _alerts = [
-    _AlertItem(
-      severity: SensorThresholds.statusSuspect,
-      title: 'Unusual Activity',
-      time: '20:59',
-      location: 'Between Sensor A and Sensor B',
-      detail: 'Check pipe joint near kitchen',
-    ),
-    _AlertItem(
-      severity: SensorThresholds.statusLeakDetected,
-      title: 'Leak Detected',
-      time: '22:59',
-      location: 'Main water line - Sensor C',
-      detail: 'Inspect connection at bathroom',
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
     final data = MockDataService.instance;
     final user = AuthService.instance.currentUser;
     final householdId = user?.householdId ?? MockDataService.defaultHouseholdId;
+    final themeProvider = context.watch<ThemeProvider>();
+    final topInset = MediaQuery.of(context).padding.top;
+    final cardTop = topInset + kResidentHeaderContentHeight - kResidentCardOverlap;
 
-    return ResidentScaffold(
-      title: 'Dashboard',
-      currentIndex: 0,
-      body: StreamBuilder<PipeSegment?>(
-        stream: data.watchPipeSegment(MockDataService.defaultSegmentId),
-        initialData: data.currentSegment(MockDataService.defaultSegmentId),
-        builder: (context, segmentSnapshot) {
-          final segment = segmentSnapshot.data;
+    return SizedBox.expand(
+      child: Stack(
+        children: [
+            ResidentHeaderBanner(
+              title: 'TuBerya',
+              subtitle: 'Real-time monitoring',
+              actions: [
+                _HeaderIconButton(
+                  onPressed: themeProvider.toggleTheme,
+                  tooltip: themeProvider.isDarkMode ? 'Light Mode' : 'Dark Mode',
+                  icon: themeProvider.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                ),
+                _HeaderIconButton(
+                  onPressed: () => Navigator.pushNamed(context, AppRoutes.settings),
+                  tooltip: 'Settings',
+                  icon: Icons.settings_outlined,
+                ),
+              ],
+            ),
+            Positioned(
+              top: cardTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AuthContentCard(
+                child: StreamBuilder<PipeSegment?>(
+                  stream: data.watchPipeSegment(MockDataService.defaultSegmentId),
+                  initialData: data.currentSegment(MockDataService.defaultSegmentId),
+                  builder: (context, segmentSnapshot) {
+                    final segment = segmentSnapshot.data;
 
-          return StreamBuilder<List<SensorNode>>(
-            stream: data.watchSensorNodes(householdId),
-            initialData: data.currentSensorNodes(householdId),
-            builder: (context, sensorSnapshot) {
-              final sensors = sensorSnapshot.data ?? const <SensorNode>[];
+                    return StreamBuilder<List<SensorNode>>(
+                      stream: data.watchSensorNodes(householdId),
+                      initialData: data.currentSensorNodes(householdId),
+                      builder: (context, sensorSnapshot) {
+                        final sensors = sensorSnapshot.data ?? const <SensorNode>[];
 
-              return SafeArea(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Header(),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
-                        child: Column(
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'System Status',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                            const AppSectionHeader(title: 'System Status'),
                             const SizedBox(height: 12),
                             _StatusRow(segment: segment),
                             const SizedBox(height: 26),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Live Sensor Data',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                            AppSectionHeader(
+                              title: 'Live Sensor Data',
+                              trailing: TextButton.icon(
+                                onPressed: () => Navigator.pushNamed(context, AppRoutes.sensorConnections),
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(0, 0),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                TextButton.icon(
-                                  onPressed: () => Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.sensorConnections,
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: const Size(0, 0),
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  icon: const Icon(Icons.sensors_rounded, color: Colors.white, size: 16),
-                                  label: const Text(
-                                    'Manage',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                icon: const Icon(Icons.sensors_rounded, size: 16),
+                                label: const Text('Manage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                              ),
                             ),
                             const SizedBox(height: 12),
                             LayoutBuilder(
                               builder: (context, constraints) {
-                                final isCompact = constraints.maxWidth < 420;
+                                final flowCard = SensorMetricCard(
+                                  icon: Icons.water_drop_rounded,
+                                  label: 'Flow Rate',
+                                  value: _readingValue(sensors, SensorNode.typeFlow),
+                                  unit: 'L/min',
+                                  color: ThemeColors.getFlowColor(context),
+                                );
+                                final pressureCard = SensorMetricCard(
+                                  icon: Icons.speed_rounded,
+                                  label: 'Pressure',
+                                  value: _readingValue(sensors, SensorNode.typePressure),
+                                  unit: 'PSI',
+                                  color: ThemeColors.getPressureColor(context),
+                                );
 
-                                if (isCompact) {
-                                  return Column(
-                                    children: [
-                                      _SensorCard(
-                                        icon: Icons.water_drop_rounded,
-                                        label: 'Flow Rate',
-                                        value: _readingFor(sensors, SensorNode.typeFlow),
-                                        unit: 'L/min',
-                                      ),
-                                      const SizedBox(height: 14),
-                                      _SensorCard(
-                                        icon: Icons.speed_rounded,
-                                        label: 'Pressure',
-                                        value: _readingFor(sensors, SensorNode.typePressure),
-                                        unit: 'PSI',
-                                      ),
-                                    ],
-                                  );
+                                if (constraints.maxWidth < 420) {
+                                  return Column(children: [flowCard, const SizedBox(height: 14), pressureCard]);
                                 }
 
                                 return Row(
                                   children: [
-                                    Expanded(
-                                      child: _SensorCard(
-                                        icon: Icons.water_drop_rounded,
-                                        label: 'Flow Rate',
-                                        value: _readingFor(sensors, SensorNode.typeFlow),
-                                        unit: 'L/min',
-                                      ),
-                                    ),
+                                    Expanded(child: flowCard),
                                     const SizedBox(width: 14),
-                                    Expanded(
-                                      child: _SensorCard(
-                                        icon: Icons.speed_rounded,
-                                        label: 'Pressure',
-                                        value: _readingFor(sensors, SensorNode.typePressure),
-                                        unit: 'PSI',
-                                      ),
-                                    ),
+                                    Expanded(child: pressureCard),
                                   ],
                                 );
                               },
                             ),
                             const SizedBox(height: 14),
-                            _SensorCard(
+                            SensorMetricCard(
                               icon: Icons.graphic_eq_rounded,
                               label: 'Vibration Intensity',
-                              value: _readingFor(sensors, SensorNode.typeVibration),
+                              value: _readingValue(sensors, SensorNode.typeVibration),
                               unit: 'Hz',
+                              color: ThemeColors.getVibrationColor(context),
                             ),
                             const SizedBox(height: 26),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Recent Alerts',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                            AppSectionHeader(
+                              title: 'Recent Alerts',
+                              trailing: TextButton(
+                                onPressed: () => ResidentShell.switchTab(context, 1),
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(0, 0),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                TextButton(
-                                  onPressed: () {},
-                                  style: TextButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: const Size(0, 0),
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: const Text(
-                                    'View All',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            ..._alerts.map(
-                              (a) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _AlertCard(alert: a),
+                                child: const Text('View All', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                               ),
                             ),
+                            const SizedBox(height: 12),
+                            StreamBuilder<List<LeakAlert>>(
+                              stream: data.watchAlerts(status: LeakAlert.statusActive),
+                              builder: (context, alertSnapshot) {
+                                final alerts = (alertSnapshot.data ?? const <LeakAlert>[]).take(2).toList();
+
+                                if (alerts.isEmpty) {
+                                  return const EmptyState(
+                                    icon: Icons.check_circle_outline,
+                                    message: 'No active alerts. Your pipeline is currently normal.',
+                                  );
+                                }
+
+                                return Column(
+                                  children: [
+                                    for (final alert in alerts)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 10),
+                                        child: AlertPreviewCard(
+                                          alert: alert,
+                                          onTap: () => Navigator.pushNamed(context, AppRoutes.alertDetail, arguments: alert),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
                           ],
-                        ),
-                      ),
-                    ],
-                  ),
+                        );
+                      },
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  static String _readingFor(List<SensorNode> sensors, String type) {
+  static String _readingValue(List<SensorNode> sensors, String type) {
     for (final sensor in sensors) {
       if (sensor.type == type) {
-        return Helpers.formatReading(sensor.lastValue, sensor.unit);
+        return sensor.lastValue.toStringAsFixed(1);
       }
     }
     return '--';
   }
 }
 
-class _AlertItem {
-  final String severity;
-  final String title;
-  final String time;
-  final String location;
-  final String detail;
+/// A compact 32x32 icon button for [ResidentHeaderBanner]'s action row —
+/// smaller than Material's default 48x48 [IconButton] tap target so four
+/// icons fit the header row at the height [kResidentHeaderContentHeight]
+/// assumes.
+class _HeaderIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
 
-  const _AlertItem({
-    required this.severity,
-    required this.title,
-    required this.time,
-    required this.location,
-    required this.detail,
-  });
-}
+  const _HeaderIconButton({required this.icon, required this.tooltip, required this.onPressed});
 
-class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'TuBerya',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Real-time monitoring',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.8),
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: Icon(icon, color: Colors.white, size: 20),
+      iconSize: 20,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      visualDensity: VisualDensity.compact,
     );
   }
 }
@@ -283,29 +229,7 @@ class _StatusRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: color.withValues(alpha: 0.4)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.check_circle_outline_rounded, color: color, size: 16),
-              const SizedBox(width: 6),
-              Text(
-                _statusLabel(status),
-                style: TextStyle(
-                  color: color,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
+        StatusPill(label: _statusLabel(status), color: color, backgroundColor: background, icon: Icons.circle),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
@@ -313,11 +237,7 @@ class _StatusRow extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: ThemeColors.getBorderColor(context)),
           ),
-          child: const Icon(
-            Icons.refresh_rounded,
-            color: Colors.white70,
-            size: 18,
-          ),
+          child: Icon(Icons.refresh_rounded, color: ThemeColors.getTextSecondary(context), size: 18),
         ),
       ],
     );
@@ -332,165 +252,5 @@ class _StatusRow extends StatelessWidget {
       default:
         return 'Normal';
     }
-  }
-}
-
-class _SensorCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final String unit;
-
-  const _SensorCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.unit,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = ThemeColors.getPrimary(context);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ThemeColors.getCardBackground(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ThemeColors.getBorderColor(context)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: accent, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Updated just now',
-                  style: TextStyle(
-                    color: ThemeColors.getTextTertiary(context),
-                    fontSize: 12,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '$value $unit',
-            style: TextStyle(
-              color: accent,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AlertCard extends StatelessWidget {
-  final _AlertItem alert;
-
-  const _AlertCard({required this.alert});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ThemeColors.getStatusColor(context, alert.severity);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ThemeColors.getCardBackground(context),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ThemeColors.getBorderColor(context)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 44,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  alert.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  alert.detail,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: ThemeColors.getTextSecondary(context),
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${alert.time} · ${alert.location}',
-                  style: TextStyle(
-                    color: ThemeColors.getTextTertiary(context),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              alert.severity == SensorThresholds.statusLeakDetected ? 'Danger' : 'Warning',
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

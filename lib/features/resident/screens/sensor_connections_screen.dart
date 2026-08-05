@@ -1,137 +1,95 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/utils/dialog_helper.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../models/sensor_node.dart';
 import '../../../services/mock_data_service.dart';
+import '../../../shared/widgets/app_section_header.dart';
+import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/custom_button.dart';
+import '../../../shared/widgets/resident_header_banner.dart';
 import '../../auth/auth_service.dart';
 
 class SensorConnectionsScreen extends StatelessWidget {
   const SensorConnectionsScreen({super.key});
 
+  void _showAddSensorInfo(BuildContext context) {
+    DialogHelper.showSnackbarSuccess(
+      context,
+      'New sensors are provisioned by your installer. Contact support to add one.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
     final householdId = user?.householdId ?? MockDataService.defaultHouseholdId;
+    final topInset = MediaQuery.of(context).padding.top;
+    final cardTop = topInset + kResidentHeaderContentHeight - kResidentCardOverlap;
 
     return Scaffold(
-      body: Column(
-        children: [
-          _Header(),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
-              child: SafeArea(
-                top: false,
+      body: SizedBox.expand(
+        child: Stack(
+          children: [
+            ResidentHeaderBanner(
+              leading: ResidentHeaderBackButton(onPressed: () => Navigator.pop(context)),
+              title: 'Sensors',
+              subtitle: 'Manage connectivity and devices',
+            ),
+            Positioned(
+              top: cardTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AuthContentCard(
                 child: StreamBuilder<List<SensorNode>>(
                   stream: MockDataService.instance.watchSensorNodes(householdId),
                   initialData: MockDataService.instance.currentSensorNodes(householdId),
                   builder: (context, snapshot) {
                     final sensors = snapshot.data ?? const <SensorNode>[];
 
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Connected Sensors',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppSectionHeader(
+                          title: 'Connected Sensors',
+                          trailing: IconButton(
+                            onPressed: () => _showAddSensorInfo(context),
+                            tooltip: 'Add sensor',
+                            icon: const Icon(Icons.add_circle_outline_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (sensors.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: Text(
+                              'No sensors are registered to this household yet.',
+                              style: TextStyle(color: ThemeColors.getTextSecondary(context)),
+                            ),
+                          )
+                        else
+                          ...sensors.map(
+                            (sensor) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _SensorConnectionCard(sensor: sensor),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          if (sensors.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 24),
-                              child: Text(
-                                'No sensors are registered to this household yet.',
-                                style: TextStyle(color: ThemeColors.getTextSecondary(context)),
-                              ),
-                            )
-                          else
-                            ...sensors.map(
-                              (sensor) => Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _SensorConnectionCard(sensor: sensor),
-                              ),
-                            ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed: () => Navigator.pop(context),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                side: BorderSide(color: ThemeColors.getBorderColor(context)),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              child: const Text(
-                                'Back to Dashboard',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        const SizedBox(height: 12),
+                        CustomButton(
+                          label: 'Back to Dashboard',
+                          isOutlined: true,
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
                     );
                   },
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 32),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [ThemeColors.getPrimary(context), ThemeColors.getPrimaryDark(context)],
+          ],
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.pop(context),
-            child: const Padding(
-              padding: EdgeInsets.all(4),
-              child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Sensors',
-            style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Manage connectivity and devices',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
-          ),
-        ],
       ),
     );
   }
