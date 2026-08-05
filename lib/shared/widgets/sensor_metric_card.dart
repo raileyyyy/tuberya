@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/theme_colors.dart';
 
-/// Compact "icon + label, then a large value" sensor card used on the
-/// resident Dashboard's Live Sensor Data section. Distinct from
-/// [SensorReadingCard] — that widget shows connectivity/last-updated status
-/// for a device list (Sensor Connections, Admin node management), while
-/// this one is a large-number metric tile, matching the Dashboard Figma.
+
 class SensorMetricCard extends StatelessWidget {
   final IconData icon;
   final String label;

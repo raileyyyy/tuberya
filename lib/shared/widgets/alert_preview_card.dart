@@ -3,11 +3,7 @@ import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/leak_alert.dart';
 
-/// Compact, severity-tinted alert summary used in the resident Dashboard's
-/// Recent Alerts section. Distinct from [AlertCard] — that widget is the
-/// neutral-background list item used on the Active Alerts / Alert History
-/// screens; this one tints its whole background per severity, matching the
-/// Dashboard Figma.
+
 class AlertPreviewCard extends StatelessWidget {
   final LeakAlert alert;
   final VoidCallback? onTap;

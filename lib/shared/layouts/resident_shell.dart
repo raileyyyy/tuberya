@@ -6,17 +6,7 @@ import '../../features/resident/screens/alerts_screen.dart';
 import '../../features/resident/screens/home_screen.dart';
 import '../../features/resident/screens/reports_screen.dart';
 
-/// Persistent shell for the resident bottom-nav tabs (Dashboard, Alerts,
-/// History, Reports).
-///
-/// Tab switches update an [IndexedStack] index instead of pushing a new
-/// route, so they're instant with no page transition, and each tab's own
-/// state/stream subscriptions stay alive underneath instead of being torn
-/// down and rebuilt every switch. Secondary screens (Sensor Connections,
-/// Account Settings, Alert Detail) are unaffected by this — they're still
-/// pushed on top of this shell as normal routes with their usual
-/// transition, since "drilling into a screen" should still feel different
-/// from "switching tabs."
+
 class ResidentShell extends StatefulWidget {
   final int initialIndex;
 
@@ -25,9 +15,6 @@ class ResidentShell extends StatefulWidget {
   @override
   State<ResidentShell> createState() => ResidentShellState();
 
-  /// Switches the active tab from anywhere below this widget in the tree —
-  /// e.g. a "View All" link or a back arrow that logically points at
-  /// another tab — without going through the [Navigator].
   static void switchTab(BuildContext context, int index) {
     context.findAncestorStateOfType<ResidentShellState>()?.switchTab(index);
   }
