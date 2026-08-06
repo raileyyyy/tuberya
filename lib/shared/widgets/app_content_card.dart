@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// The rounded-top foreground card that overlaps [AuthHeaderBanner] in a
-/// [Stack] on the login/registration screens — this is the actual content
-/// container (heading, fields, button, bottom link), positioned by the
-/// caller to overlap the banner using [kAuthHeaderContentHeight] and
-/// [kAuthCardOverlap].
-class AuthContentCard extends StatelessWidget {
-  const AuthContentCard({super.key, required this.child});
+class AppContentCard extends StatelessWidget {
+  const AppContentCard({super.key, required this.child});
 
   final Widget child;
 

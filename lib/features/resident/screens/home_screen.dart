@@ -12,9 +12,9 @@ import '../../../services/mock_data_service.dart';
 import '../../../shared/layouts/resident_shell.dart';
 import '../../../shared/widgets/alert_preview_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
-import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/resident_header_banner.dart';
+import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/sensor_metric_card.dart';
 import '../../../shared/widgets/status_pill.dart';
 import '../../auth/auth_service.dart';
@@ -29,21 +29,21 @@ class HomeScreen extends StatelessWidget {
     final householdId = user?.householdId ?? MockDataService.defaultHouseholdId;
     final themeProvider = context.watch<ThemeProvider>();
     final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kResidentHeaderContentHeight - kResidentCardOverlap;
+    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
     return SizedBox.expand(
       child: Stack(
         children: [
-            ResidentHeaderBanner(
+            AppHeaderBanner(
               title: 'TuBerya',
               subtitle: 'Real-time monitoring',
               actions: [
-                _HeaderIconButton(
+                AppHeaderIconButton(
                   onPressed: themeProvider.toggleTheme,
                   tooltip: themeProvider.isDarkMode ? 'Light Mode' : 'Dark Mode',
                   icon: themeProvider.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                 ),
-                _HeaderIconButton(
+                AppHeaderIconButton(
                   onPressed: () => Navigator.pushNamed(context, AppRoutes.settings),
                   tooltip: 'Settings',
                   icon: Icons.settings_outlined,
@@ -55,7 +55,7 @@ class HomeScreen extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: AuthContentCard(
+              child: AppContentCard(
                 child: StreamBuilder<PipeSegment?>(
                   stream: data.watchPipeSegment(MockDataService.defaultSegmentId),
                   initialData: data.currentSegment(MockDataService.defaultSegmentId),
@@ -187,31 +187,6 @@ class HomeScreen extends StatelessWidget {
       }
     }
     return '--';
-  }
-}
-
-/// A compact 32x32 icon button for [ResidentHeaderBanner]'s action row —
-/// smaller than Material's default 48x48 [IconButton] tap target so four
-/// icons fit the header row at the height [kResidentHeaderContentHeight]
-/// assumes.
-class _HeaderIconButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  const _HeaderIconButton({required this.icon, required this.tooltip, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      icon: Icon(icon, color: Colors.white, size: 20),
-      iconSize: 20,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-      visualDensity: VisualDensity.compact,
-    );
   }
 }
 

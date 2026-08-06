@@ -3,7 +3,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../routes/app_routes.dart';
-import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/auth_header_banner.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/labeled_text_field.dart';
@@ -80,7 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: AuthContentCard(
+              child: AppContentCard(
                 child: Form(
                   key: _formKey,
                   child: Column(

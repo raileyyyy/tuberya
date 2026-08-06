@@ -6,9 +6,9 @@ import '../../../services/mock_data_service.dart';
 import '../../../shared/layouts/resident_shell.dart';
 import '../../../shared/widgets/alert_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
-import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/resident_header_banner.dart';
+import '../../../shared/widgets/app_header_banner.dart';
 
 class AlertHistoryScreen extends StatelessWidget {
   const AlertHistoryScreen({super.key});
@@ -16,13 +16,13 @@ class AlertHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kResidentHeaderContentHeight - kResidentCardOverlap;
+    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
     return SizedBox.expand(
       child: Stack(
         children: [
-          ResidentHeaderBanner(
-            leading: ResidentHeaderBackButton(
+          AppHeaderBanner(
+            leading: AppHeaderBackButton(
               onPressed: () => ResidentShell.switchTab(context, 0),
             ),
             title: 'Alert History',
@@ -33,7 +33,7 @@ class AlertHistoryScreen extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: AuthContentCard(
+            child: AppContentCard(
               child: StreamBuilder<List<LeakAlert>>(
                 stream: MockDataService.instance.watchAlerts(),
                 builder: (context, snapshot) {

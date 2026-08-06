@@ -6,9 +6,9 @@ import '../../../core/utils/helpers.dart';
 import '../../../models/sensor_node.dart';
 import '../../../services/mock_data_service.dart';
 import '../../../shared/widgets/app_section_header.dart';
-import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/custom_button.dart';
-import '../../../shared/widgets/resident_header_banner.dart';
+import '../../../shared/widgets/app_header_banner.dart';
 import '../../auth/auth_service.dart';
 
 class SensorConnectionsScreen extends StatelessWidget {
@@ -26,14 +26,14 @@ class SensorConnectionsScreen extends StatelessWidget {
     final user = AuthService.instance.currentUser;
     final householdId = user?.householdId ?? MockDataService.defaultHouseholdId;
     final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kResidentHeaderContentHeight - kResidentCardOverlap;
+    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
     return Scaffold(
       body: SizedBox.expand(
         child: Stack(
           children: [
-            ResidentHeaderBanner(
-              leading: ResidentHeaderBackButton(onPressed: () => Navigator.pop(context)),
+            AppHeaderBanner(
+              leading: AppHeaderBackButton(onPressed: () => Navigator.pop(context)),
               title: 'Sensors',
               subtitle: 'Manage connectivity and devices',
             ),
@@ -42,7 +42,7 @@ class SensorConnectionsScreen extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: AuthContentCard(
+              child: AppContentCard(
                 child: StreamBuilder<List<SensorNode>>(
                   stream: MockDataService.instance.watchSensorNodes(householdId),
                   initialData: MockDataService.instance.currentSensorNodes(householdId),
