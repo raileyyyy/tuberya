@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../models/leak_alert.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/mock_data_service.dart';
 import '../../../shared/widgets/app_section_header.dart';
-import '../../../shared/widgets/auth_content_card.dart';
+import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/custom_button.dart';
-import '../../../shared/widgets/resident_header_banner.dart';
+import '../../../shared/widgets/app_header_banner.dart';
+import '../../../shared/widgets/info_tile.dart';
 import '../../auth/auth_service.dart';
 
 /// Combines the manuscript's Account, Privacy Settings, and Notifications
@@ -20,12 +23,6 @@ class SettingsScreen extends StatefulWidget {
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
-
-/// Header content height below the status bar inset — taller than
-/// [kResidentHeaderContentHeight] because the avatar + name/role row (44)
-/// is taller than a plain title/subtitle pair. top padding (14) + back
-/// button row (32) + spacing (10) + avatar row (44) + bottom padding (40).
-const _kSettingsHeaderHeight = 140.0;
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _handleLogout() async {
@@ -53,47 +50,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
+    final themeProvider = context.watch<ThemeProvider>();
     final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + _kSettingsHeaderHeight - kResidentCardOverlap;
+    final cardTop = topInset + kAppAvatarHeaderContentHeight - kAppCardOverlap;
 
     return Scaffold(
       body: SizedBox.expand(
         child: Stack(
           children: [
-            ResidentHeaderBanner(
-              leading: ResidentHeaderBackButton(onPressed: () => Navigator.pop(context)),
-              titleContent: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.person_outline, color: Colors.white, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Resident',
-                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          user?.isAdmin == true ? 'Admin Account' : 'Resident Account',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            AppHeaderBanner(
+              leading: AppHeaderBackButton(onPressed: () => Navigator.pop(context)),
+              titleContent: AppHeaderAvatarTitle(
+                name: user?.name ?? 'Resident',
+                subtitle: user?.isAdmin == true ? 'Admin Account' : 'Resident Account',
               ),
             ),
             Positioned(
@@ -101,7 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: AuthContentCard(
+              child: AppContentCard(
                 child: StreamBuilder<List<LeakAlert>>(
                   stream: MockDataService.instance.watchAlerts(),
                   builder: (context, snapshot) {
@@ -122,14 +91,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           child: Column(
                             children: [
-                              _InfoTile(icon: Icons.email_outlined, label: 'Email', value: user?.email ?? '—'),
+                              InfoTile(icon: Icons.email_outlined, label: 'Email', value: user?.email ?? '—'),
                               const SizedBox(height: 16),
-                              _InfoTile(
+                              InfoTile(
                                 icon: Icons.badge_outlined,
                                 label: 'Role',
                                 value: user?.isAdmin == true ? 'Admin' : 'Resident',
                               ),
                             ],
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        const AppSectionHeader(title: 'Appearance'),
+                        const SizedBox(height: 12),
+                        Card(
+                          child: SwitchListTile(
+                            title: const Text('Dark Mode'),
+                            subtitle: const Text('Switch between light and dark theme.'),
+                            value: themeProvider.isDarkMode,
+                            onChanged: (value) => themeProvider.setDarkMode(value),
                           ),
                         ),
                         const SizedBox(height: 26),
@@ -178,44 +158,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _InfoTile({required this.icon, required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = ThemeColors.getPrimary(context);
-
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, color: primary, size: 18),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12)),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: TextStyle(color: ThemeColors.getTextPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
