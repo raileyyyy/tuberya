@@ -6,11 +6,7 @@ import 'core/constants/app_constants.dart';
 import 'core/screens/splash_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
-import 'features/admin/screens/dashboard_screen.dart' as admin;
 import 'features/admin/screens/admin_settings_screen.dart';
-import 'features/admin/screens/node_management_screen.dart';
-import 'features/admin/screens/system_config_screen.dart';
-import 'features/admin/screens/system_diagnostics_screen.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
@@ -21,6 +17,7 @@ import 'features/resident/screens/settings_screen.dart';
 import 'models/leak_alert.dart';
 import 'routes/app_routes.dart';
 import 'services/onboarding_service.dart';
+import 'shared/layouts/admin_shell.dart';
 import 'shared/layouts/resident_shell.dart';
 
 Future<void> main() async {
@@ -87,17 +84,15 @@ class TuBeryaApp extends StatelessWidget {
         return _errorRoute('Alert not found');
 
       case AppRoutes.adminDashboard:
-        return MaterialPageRoute(builder: (_) => const admin.DashboardScreen());
+        return MaterialPageRoute(builder: (_) => const AdminShell());
       case AppRoutes.nodeManagement:
-        return MaterialPageRoute(builder: (_) => const NodeManagementScreen());
+        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 1));
       case AppRoutes.systemConfig:
-        return MaterialPageRoute(builder: (_) => const SystemConfigScreen());
+        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 2));
       case AppRoutes.systemDiagnostics:
-        return MaterialPageRoute(
-          builder: (_) => const SystemDiagnosticsScreen(),
-        );
+        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 3));
       case AppRoutes.adminSettings:
-        return MaterialPageRoute(builder: (_) => const AdminSettingsScreen());
+        return CupertinoPageRoute(builder: (_) => const AdminSettingsScreen());
 
       default:
         return _errorRoute('Page not found');
@@ -114,9 +109,7 @@ class TuBeryaApp extends StatelessWidget {
   }
 }
 
-/// Resolves, in order: a minimum splash duration (so the logo doesn't just
-/// flash), onboarding completion, and the current session's role — then
-/// routes to the right screen.
+
 class StartupScreen extends StatefulWidget {
   const StartupScreen({super.key});
 

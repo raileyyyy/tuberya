@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../models/sensing_schedule.dart';
 import '../../../services/mock_data_service.dart';
-import '../../../shared/layouts/admin_scaffold.dart';
+import '../../../shared/layouts/admin_shell.dart';
+import '../../../shared/widgets/app_content_card.dart';
+import '../../../shared/widgets/app_header_banner.dart';
 
 class SystemConfigScreen extends StatefulWidget {
   const SystemConfigScreen({super.key});
@@ -28,46 +30,61 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AdminScaffold(
-      title: 'System Configuration',
-      currentIndex: 2,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Sensing Schedule', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              'Boost sensing frequency during inactive hours, when any flow is unexpected.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Card(
+    final topInset = MediaQuery.of(context).padding.top;
+    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
+
+    return SizedBox.expand(
+      child: Stack(
+        children: [
+          AppHeaderBanner(
+            leading: AppHeaderBackButton(onPressed: () => AdminShell.switchTab(context, 0)),
+            title: 'System Configuration',
+          ),
+          Positioned(
+            top: cardTop,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppContentCard(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SwitchListTile(
-                    title: const Text('Enable Boosted Sensing'),
-                    value: _schedule.isEnabled,
-                    onChanged: (value) async {
-                      setState(() => _schedule = _schedule.copyWith(isEnabled: value));
-                      await MockDataService.instance.updateSchedule(_schedule);
-                    },
+                  Text('Sensing Schedule', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Boost sensing frequency during inactive hours, when any flow is unexpected.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  ListTile(
-                    title: const Text('Inactive Hours Start'),
-                    trailing: Text(_schedule.inactiveStart.format(context)),
-                    onTap: () => _pickTime(isStart: true),
-                  ),
-                  ListTile(
-                    title: const Text('Inactive Hours End'),
-                    trailing: Text(_schedule.inactiveEnd.format(context)),
-                    onTap: () => _pickTime(isStart: false),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          title: const Text('Enable Boosted Sensing'),
+                          value: _schedule.isEnabled,
+                          onChanged: (value) async {
+                            setState(() => _schedule = _schedule.copyWith(isEnabled: value));
+                            await MockDataService.instance.updateSchedule(_schedule);
+                          },
+                        ),
+                        ListTile(
+                          title: const Text('Inactive Hours Start'),
+                          trailing: Text(_schedule.inactiveStart.format(context)),
+                          onTap: () => _pickTime(isStart: true),
+                        ),
+                        ListTile(
+                          title: const Text('Inactive Hours End'),
+                          trailing: Text(_schedule.inactiveEnd.format(context)),
+                          onTap: () => _pickTime(isStart: false),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
