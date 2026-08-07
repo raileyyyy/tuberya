@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supa;
 
 import '../../core/constants/app_constants.dart';
 import '../../models/app_user.dart';
 import '../../routes/app_routes.dart';
-import '../../services/mock_data_service.dart';
 
 class AuthException implements Exception {
   final String code;
@@ -14,12 +13,12 @@ class AuthException implements Exception {
   const AuthException(this.code, this.message);
 }
 
-/// Mock authentication for front-end development.
+/// Authentication backed by Supabase Auth, with account role/profile data
+/// held in the `profiles` table (see supabase/migrations).
 ///
-/// Accounts only live in memory (reset on cold start) while the session
-/// itself (which user id is logged in) persists via SharedPreferences, so
-/// the splash-screen routing flow can be built and tested end-to-end before
-/// Supabase Auth is wired in as the real backend.
+/// Supabase persists the session itself (SharedPreferences-backed under the
+/// hood), so this class only needs to track which [AppUser] that session
+/// resolves to, not the session mechanics.
 class AuthService {
   AuthService._internal();
 
@@ -27,9 +26,8 @@ class AuthService {
 
   factory AuthService() => instance;
 
-  static const String _sessionUserIdKey = 'session_user_id';
+  supa.SupabaseClient get _client => supa.Supabase.instance.client;
 
-  final Map<String, _MockAccount> _accountsByEmail = {};
   final StreamController<AppUser?> _authStateController = StreamController<AppUser?>.broadcast();
 
   AppUser? _currentUser;
@@ -42,42 +40,46 @@ class AuthService {
   }
 
   Future<bool> restoreSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString(_sessionUserIdKey);
-    if (userId == null) {
+    final session = _client.auth.currentSession;
+    if (session == null) return false;
+
+    try {
+      final user = await _fetchProfile(session.user);
+      if (user == null) return false;
+
+      _currentUser = user;
+      _authStateController.add(_currentUser);
+      return true;
+    } catch (_) {
+      // Fall back to the login screen rather than hanging the splash
+      // screen indefinitely on a transient/backend error.
       return false;
     }
-
-    final account = _accountsByEmail.values.where((a) => a.user.id == userId).firstOrNull;
-    if (account == null) {
-      // Session pointed at an account that no longer exists in this
-      // in-memory run (e.g. after a cold restart) — seed a fallback so the
-      // UI can still be exercised without forcing a re-login every time.
-      _currentUser = _fallbackUserFor(userId);
-    } else {
-      _currentUser = account.user;
-    }
-
-    _authStateController.add(_currentUser);
-    return true;
   }
 
   Future<AppUser> signInWithEmailAndPassword({
     required String email,
     required String password,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: email.trim().toLowerCase(),
+        password: password,
+      );
 
-    final normalizedEmail = email.trim().toLowerCase();
-    final account = _accountsByEmail[normalizedEmail];
-    if (account == null || account.password != password) {
-      throw const AuthException('invalid-credential', 'Invalid email or password.');
+      final user = await _fetchProfile(response.user!);
+      if (user == null) {
+        throw const AuthException('profile-missing', 'Account profile could not be loaded.');
+      }
+
+      _currentUser = user;
+      _authStateController.add(_currentUser);
+      return user;
+    } on supa.AuthException catch (error) {
+      throw AuthException(error.code ?? 'sign-in-failed', error.message);
+    } on supa.PostgrestException catch (error) {
+      throw AuthException('profile-fetch-failed', error.message);
     }
-
-    _currentUser = account.user;
-    await _persistSession(account.user.id);
-    _authStateController.add(_currentUser);
-    return account.user;
   }
 
   Future<AppUser> registerWithEmailAndPassword({
@@ -86,82 +88,79 @@ class AuthService {
     required String password,
     required String role,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-
-    final normalizedEmail = email.trim().toLowerCase();
-    if (_accountsByEmail.containsKey(normalizedEmail)) {
-      throw const AuthException('email-already-in-use', 'An account already exists for this email address.');
-    }
-
     if (role != AppConstants.roleResident && role != AppConstants.roleAdmin) {
       throw const AuthException('invalid-role', 'Please select either Resident or Admin.');
     }
 
-    final user = AppUser(
-      id: 'user-${DateTime.now().microsecondsSinceEpoch}',
-      name: name.trim(),
-      email: normalizedEmail,
-      role: role,
-      householdId: MockDataService.defaultHouseholdId,
-    );
+    try {
+      final response = await _client.auth.signUp(
+        email: email.trim().toLowerCase(),
+        password: password,
+        data: {'name': name.trim(), 'role': role},
+      );
 
-    _accountsByEmail[normalizedEmail] = _MockAccount(user: user, password: password);
-    _currentUser = user;
-    await _persistSession(user.id);
-    _authStateController.add(_currentUser);
-    return user;
+      if (response.user == null) {
+        throw const AuthException('registration-failed', 'Registration failed. Please try again.');
+      }
+
+      final user = await _fetchProfile(response.user!);
+      if (user == null) {
+        throw const AuthException('profile-missing', 'Account profile could not be loaded.');
+      }
+
+      _currentUser = user;
+      _authStateController.add(_currentUser);
+      return user;
+    } on supa.AuthException catch (error) {
+      throw AuthException(error.code ?? 'registration-failed', error.message);
+    } on supa.PostgrestException catch (error) {
+      throw AuthException('profile-fetch-failed', error.message);
+    }
   }
 
   Future<void> signOut() async {
+    await _client.auth.signOut();
     _currentUser = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_sessionUserIdKey);
     _authStateController.add(null);
   }
 
-  Future<void> _persistSession(String userId) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_sessionUserIdKey, userId);
-  }
+  Future<AppUser?> _fetchProfile(supa.User authUser) async {
+    final row = await _client.from('profiles').select().eq('id', authUser.id).maybeSingle();
+    if (row == null) return null;
 
-  AppUser _fallbackUserFor(String userId) {
     return AppUser(
-      id: userId,
-      name: 'Resident',
-      email: 'resident@tuberya.app',
-      role: AppConstants.roleResident,
-      householdId: MockDataService.defaultHouseholdId,
+      id: authUser.id,
+      name: row['name'] as String,
+      email: row['email'] as String,
+      role: row['role'] as String,
+      householdId: row['household_id'] as String?,
     );
   }
 
   static String getLoginErrorMessage(AuthException exception) {
     switch (exception.code) {
-      case 'invalid-credential':
+      case 'invalid_credentials':
         return 'Invalid email or password.';
+      case 'email_not_confirmed':
+        return 'Please confirm your email before signing in.';
       default:
-        return 'Sign in failed. Please try again.';
+        return exception.message.toLowerCase().contains('invalid login credentials')
+            ? 'Invalid email or password.'
+            : exception.message;
     }
   }
 
   static String getRegisterErrorMessage(AuthException exception) {
     switch (exception.code) {
-      case 'email-already-in-use':
+      case 'user_already_exists':
+      case 'email_exists':
         return 'An account already exists for this email address.';
       case 'invalid-role':
         return 'Please select either Resident or Admin.';
+      case 'weak_password':
+        return 'Password is too weak. Please choose a stronger password.';
       default:
-        return 'Registration failed. Please try again.';
+        return exception.message;
     }
   }
-}
-
-class _MockAccount {
-  final AppUser user;
-  final String password;
-
-  const _MockAccount({required this.user, required this.password});
-}
-
-extension _FirstOrNull<T> on Iterable<T> {
-  T? get firstOrNull => isEmpty ? null : first;
 }
