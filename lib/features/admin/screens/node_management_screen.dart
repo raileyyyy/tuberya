@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import '../../../models/pipe_segment.dart';
 import '../../../models/sensor_node.dart';
 import '../../../services/mock_data_service.dart';
-import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/sensor_reading_card.dart';
 
+/// Reached via the "Manage" button on the admin dashboard's Live Sensor
+/// Data section, mirroring how the resident SensorConnectionsScreen is
+/// pushed from the resident home screen rather than living in the tab bar.
 class NodeManagementScreen extends StatelessWidget {
   const NodeManagementScreen({super.key});
 
@@ -17,46 +19,49 @@ class NodeManagementScreen extends StatelessWidget {
     final topInset = MediaQuery.of(context).padding.top;
     final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
-    return SizedBox.expand(
-      child: Stack(
-        children: [
-          AppHeaderBanner(
-            leading: AppHeaderBackButton(onPressed: () => AdminShell.switchTab(context, 0)),
-            title: 'Sensor Nodes',
-          ),
-          Positioned(
-            top: cardTop,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppContentCard(
-              child: StreamBuilder<List<SensorNode>>(
-                stream: data.watchSensorNodes(householdId),
-                initialData: data.currentSensorNodes(householdId),
-                builder: (context, snapshot) {
-                  final sensors = snapshot.data ?? const <SensorNode>[];
-                  final segment = data.currentSegment(MockDataService.defaultSegmentId);
+    return Scaffold(
+      body: SizedBox.expand(
+        child: Stack(
+          children: [
+            AppHeaderBanner(
+              leading: AppHeaderBackButton(onPressed: () => Navigator.pop(context)),
+              title: 'Sensor Nodes',
+              subtitle: 'Manage connectivity and devices',
+            ),
+            Positioned(
+              top: cardTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AppContentCard(
+                child: StreamBuilder<List<SensorNode>>(
+                  stream: data.watchSensorNodes(householdId),
+                  initialData: data.currentSensorNodes(householdId),
+                  builder: (context, snapshot) {
+                    final sensors = snapshot.data ?? const <SensorNode>[];
+                    final segment = data.currentSegment(MockDataService.defaultSegmentId);
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (segment != null) _SegmentTopologyCard(segment: segment, sensors: sensors),
-                      const SizedBox(height: 20),
-                      Text('All Sensors', style: Theme.of(context).textTheme.titleLarge),
-                      const SizedBox(height: 10),
-                      ...sensors.map(
-                        (sensor) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: SensorReadingCard(sensor: sensor),
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (segment != null) _SegmentTopologyCard(segment: segment, sensors: sensors),
+                        const SizedBox(height: 20),
+                        Text('All Sensors', style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 10),
+                        ...sensors.map(
+                          (sensor) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: SensorReadingCard(sensor: sensor),
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
