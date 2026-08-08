@@ -35,9 +35,9 @@ class AppHeaderBanner extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, topInset + 14, 12, 40),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [ThemeColors.getPrimary(context), ThemeColors.getPrimaryDark(context)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [ThemeColors.getHeaderGradientStart(context), ThemeColors.getHeaderGradientEnd(context)],
         ),
       ),
       child: Column(

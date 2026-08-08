@@ -75,6 +75,21 @@ class ThemeColors {
         lightVariant: AppColors.lightPrimaryDark,
       );
 
+  // Header gradient only — see AppColors.darkHeaderGradientStart/End.
+  // No light-mode Figma reference yet, so light mode falls back to the
+  // regular primary tokens until one exists.
+  static Color getHeaderGradientStart(BuildContext context) => getColor(
+        context,
+        darkVariant: AppColors.darkHeaderGradientStart,
+        lightVariant: AppColors.lightPrimary,
+      );
+
+  static Color getHeaderGradientEnd(BuildContext context) => getColor(
+        context,
+        darkVariant: AppColors.darkHeaderGradientEnd,
+        lightVariant: AppColors.lightPrimaryDark,
+      );
+
   // ========== STATUS ==========
   static Color getNormal(BuildContext context) => getColor(
         context,

@@ -18,9 +18,9 @@ class AuthHeaderBanner extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(30, topInset + 28, 30, 40),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [ThemeColors.getPrimary(context), ThemeColors.getPrimaryDark(context)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [ThemeColors.getHeaderGradientStart(context), ThemeColors.getHeaderGradientEnd(context)],
         ),
       ),
       child: Row(

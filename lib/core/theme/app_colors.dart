@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-
-/// Raw color palette. Screens should not reference this directly —
-/// use [ThemeColors] for theme-aware (light/dark) lookups instead.
 class AppColors {
   AppColors._();
 
@@ -10,6 +7,9 @@ class AppColors {
   static const Color lightPrimaryDark = Color(0xFF005B8C);
   static const Color darkPrimary = Color(0xFF48CAE4);
   static const Color darkPrimaryDark = Color(0xFF00B4D8);
+
+  static const Color darkHeaderGradientStart = Color(0xFF0A3D62);
+  static const Color darkHeaderGradientEnd = Color(0xFF00BFFF);
 
   // ========== STATUS (pipe segment condition) ==========
   static const Color lightNormal = Color(0xFF00875A);
@@ -43,19 +43,20 @@ class AppColors {
   static const Color lightLeakBackground = Color(0xFFFBE1E1);
 
   // ========== DARK THEME SURFACES ==========
-  static const Color darkBackground = Color(0xFF081821);
-  static const Color darkCardBackground = Color(0xFF102A35);
-  static const Color darkCardBackgroundAlt = Color(0xFF173845);
-  static const Color darkTextPrimary = Color(0xFFF2F8FA);
-  static const Color darkTextSecondary = Color(0xFFA9C0C9);
-  static const Color darkTextTertiary = Color(0xFF74909A);
-  static const Color darkBorderColor = Color(0xFF1E3E4B);
-  static const Color darkDividerColor = Color(0xFF163038);
+  static const Color darkBackground = Color(0xFF121212); 
+  static const Color darkCardBackground = Color(0xFF102A35); 
+  static const Color darkCardBackgroundAlt = Color(0xFF173845); 
+  static const Color darkTextPrimary = Color(0xFFF2F8FA); 
+  static const Color darkTextSecondary = Color(0xFFE5E7EB); 
+  static const Color darkTextTertiary = Color(0xFF9CA3AF); 
+  static const Color darkBorderColor = Color(0xFF1E3E4B); 
+  static const Color darkDividerColor = Color(0xFF163038); 
   static const Color darkNormalBackground = Color(0xFF0F3D2F);
   static const Color darkSuspectBackground = Color(0xFF3D3210);
   static const Color darkLeakBackground = Color(0xFF3D1414);
+  static const Color darkInputBackground = Color(0xFF2A2A2A);
 
-
+  // ========== ADDITIONAL COLORS ==========
   static const Color sky = Color(0xFF2FB8FF);
   static const Color skyDeep = Color(0xFF0B6FD6);
   static const Color teal = Color(0xFF1DD6C4);
