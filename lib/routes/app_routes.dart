@@ -21,8 +21,8 @@ class AppRoutes {
 
   // Admin routes
   static const String adminDashboard = '/admin/dashboard';
-  static const String nodeManagement = '/admin/node-management';
-  static const String systemConfig = '/admin/system-config';
-  static const String systemDiagnostics = '/admin/system-diagnostics';
+  static const String adminAnalysis = '/admin/analysis';
+  static const String adminConfig = '/admin/config';
   static const String adminSettings = '/admin/settings';
+  static const String adminNodeManagement = '/admin/node-management';
 }

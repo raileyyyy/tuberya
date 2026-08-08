@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import '../core/constants/sensor_thresholds.dart';
+import '../models/analytics_summary.dart';
 import '../models/household.dart';
 import '../models/leak_alert.dart';
 import '../models/pipe_segment.dart';
@@ -311,6 +312,43 @@ class MockDataService {
 
   Future<void> updateSchedule(SensingSchedule schedule) async {
     _schedules[schedule.householdId] = schedule;
+  }
+
+  // ========== ANALYTICS ==========
+  /// Illustrative admin analytics for the given reporting period — not yet
+  /// wired to a real aggregation pipeline, so figures are scaled from the
+  /// '7 Days' reference numbers rather than derived from [_alerts], which
+  /// only carries a couple of seed/demo entries.
+  AnalyticsSummary getAnalyticsSummary(String period) {
+    final scale = switch (period) {
+      'Today' => 0.25,
+      '30 Days' => 3.5,
+      'Custom' => 1.6,
+      _ => 1.0, // '7 Days'
+    };
+
+    final total = (24 * scale).round();
+    final resolved = (18 * scale).round().clamp(0, total);
+    final resolutionRate = total == 0 ? 0.0 : resolved / total;
+
+    final barCount = switch (period) {
+      'Today' => 6,
+      '30 Days' => 10,
+      _ => 7,
+    };
+    final rnd = Random(period.hashCode);
+    final leakIncidentCounts = List.generate(barCount, (_) => 1.0 + rnd.nextInt(5));
+
+    const averagePressureTrend = [69.0, 71.0, 70.0, 63.0, 56.0, 58.0, 65.0, 71.0, 72.0];
+
+    return AnalyticsSummary(
+      totalIncidents: total,
+      newIncidentsThisPeriod: (4 * scale).round(),
+      resolvedIncidents: resolved,
+      resolutionRate: resolutionRate,
+      leakIncidentCounts: leakIncidentCounts,
+      averagePressureTrend: averagePressureTrend,
+    );
   }
 
   void dispose() {

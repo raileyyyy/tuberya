@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/constants/sensor_thresholds.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../models/leak_alert.dart';
@@ -15,8 +14,8 @@ import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/app_header_banner.dart';
+import '../../../shared/widgets/segment_status_row.dart';
 import '../../../shared/widgets/sensor_metric_card.dart';
-import '../../../shared/widgets/status_pill.dart';
 import '../../auth/auth_service.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -73,7 +72,7 @@ class HomeScreen extends StatelessWidget {
                           children: [
                             const AppSectionHeader(title: 'System Status'),
                             const SizedBox(height: 12),
-                            _StatusRow(segment: segment),
+                            SegmentStatusRow(segment: segment),
                             const SizedBox(height: 26),
                             AppSectionHeader(
                               title: 'Live Sensor Data',
@@ -187,45 +186,5 @@ class HomeScreen extends StatelessWidget {
       }
     }
     return '--';
-  }
-}
-
-class _StatusRow extends StatelessWidget {
-  final PipeSegment? segment;
-
-  const _StatusRow({required this.segment});
-
-  @override
-  Widget build(BuildContext context) {
-    final status = segment?.currentStatus ?? SensorThresholds.statusNormal;
-    final color = ThemeColors.getStatusColor(context, status);
-    final background = ThemeColors.getStatusBackground(context, status);
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        StatusPill(label: _statusLabel(status), color: color, backgroundColor: background, icon: Icons.circle),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: ThemeColors.getCardBackground(context),
-            shape: BoxShape.circle,
-            border: Border.all(color: ThemeColors.getBorderColor(context)),
-          ),
-          child: Icon(Icons.refresh_rounded, color: ThemeColors.getTextSecondary(context), size: 18),
-        ),
-      ],
-    );
-  }
-
-  String _statusLabel(String status) {
-    switch (status) {
-      case SensorThresholds.statusLeakDetected:
-        return 'Leak Detected';
-      case SensorThresholds.statusSuspect:
-        return 'Suspect';
-      default:
-        return 'Normal';
-    }
   }
 }
