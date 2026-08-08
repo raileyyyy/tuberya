@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme_colors.dart';
+import '../../features/admin/screens/admin_settings_screen.dart';
+import '../../features/admin/screens/analysis_screen.dart';
 import '../../features/admin/screens/dashboard_screen.dart';
-import '../../features/admin/screens/node_management_screen.dart';
 import '../../features/admin/screens/system_config_screen.dart';
-import '../../features/admin/screens/system_diagnostics_screen.dart';
 
 
 class AdminShell extends StatefulWidget {
@@ -35,9 +35,9 @@ class AdminShellState extends State<AdminShell> {
         index: _currentIndex,
         children: const [
           DashboardScreen(),
-          NodeManagementScreen(),
+          AnalysisScreen(),
           SystemConfigScreen(),
-          SystemDiagnosticsScreen(),
+          AdminSettingsScreen(),
         ],
       ),
       bottomNavigationBar: Container(
@@ -54,12 +54,12 @@ class AdminShellState extends State<AdminShell> {
             BottomNavigationBarItem(
               icon: Icon(Icons.dashboard_outlined),
               activeIcon: Icon(Icons.dashboard),
-              label: 'Overview',
+              label: 'Dashboard',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.sensors_outlined),
-              activeIcon: Icon(Icons.sensors),
-              label: 'Nodes',
+              icon: Icon(Icons.insights_outlined),
+              activeIcon: Icon(Icons.insights),
+              label: 'Analysis',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.tune),
@@ -67,9 +67,9 @@ class AdminShellState extends State<AdminShell> {
               label: 'Config',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.monitor_heart_outlined),
-              activeIcon: Icon(Icons.monitor_heart),
-              label: 'System',
+              icon: Icon(Icons.settings_outlined),
+              activeIcon: Icon(Icons.settings),
+              label: 'Settings',
             ),
           ],
         ),
