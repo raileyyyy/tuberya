@@ -8,7 +8,7 @@ import 'core/constants/app_constants.dart';
 import 'core/screens/splash_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
-import 'features/admin/screens/admin_settings_screen.dart';
+import 'features/admin/screens/node_management_screen.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
@@ -92,14 +92,14 @@ class TuBeryaApp extends StatelessWidget {
 
       case AppRoutes.adminDashboard:
         return MaterialPageRoute(builder: (_) => const AdminShell());
-      case AppRoutes.nodeManagement:
+      case AppRoutes.adminAnalysis:
         return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 1));
-      case AppRoutes.systemConfig:
+      case AppRoutes.adminConfig:
         return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 2));
-      case AppRoutes.systemDiagnostics:
-        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 3));
       case AppRoutes.adminSettings:
-        return CupertinoPageRoute(builder: (_) => const AdminSettingsScreen());
+        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 3));
+      case AppRoutes.adminNodeManagement:
+        return CupertinoPageRoute(builder: (_) => const NodeManagementScreen());
 
       default:
         return _errorRoute('Page not found');
