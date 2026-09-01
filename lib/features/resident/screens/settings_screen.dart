@@ -15,8 +15,6 @@ import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/info_tile.dart';
 import '../../auth/auth_service.dart';
 
-/// Combines the manuscript's Account, Privacy Settings, and Notifications
-/// modules into a single settings screen.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -45,6 +43,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AppRoutes.startup,
       (route) => false,
     );
+  }
+
+  Future<void> _verifyPhone() async {
+    final linked = await Navigator.pushNamed(context, AppRoutes.linkPhone);
+    if (linked == true && mounted) {
+      await AuthService.instance.refreshProfile();
+      if (mounted) setState(() {});
+    }
   }
 
   @override
@@ -92,6 +98,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Column(
                             children: [
                               InfoTile(icon: Icons.email_outlined, label: 'Email', value: user?.email ?? '—'),
+                              const SizedBox(height: 16),
+                              InfoTile(
+                                icon: Icons.smartphone_outlined,
+                                label: 'Phone Number',
+                                value: user?.phone ?? 'Not verified',
+                              ),
+                              if (user?.phone == null) ...[
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: _verifyPhone,
+                                    icon: const Icon(Icons.verified_outlined, size: 18),
+                                    label: const Text('Verify phone number'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: ThemeColors.getPrimary(context),
+                                      side: BorderSide(color: ThemeColors.getPrimary(context)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 16),
                               InfoTile(
                                 icon: Icons.badge_outlined,

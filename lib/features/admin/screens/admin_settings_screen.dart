@@ -14,11 +14,6 @@ import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/info_tile.dart';
 import '../../auth/auth_service.dart';
 
-/// Admin Settings tab — follows the same header/card/typography pattern as
-/// resident [SettingsScreen], excluding resident-only privacy sharing
-/// controls. Lives in the admin tab bar (replacing the old System
-/// Diagnostics tab), so its header back button switches to the Dashboard
-/// tab rather than popping a route.
 class AdminSettingsScreen extends StatefulWidget {
   const AdminSettingsScreen({super.key});
 
@@ -49,6 +44,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       AppRoutes.startup,
       (route) => false,
     );
+  }
+
+  Future<void> _verifyPhone() async {
+    final linked = await Navigator.pushNamed(context, AppRoutes.linkPhone);
+    if (linked == true && mounted) {
+      await AuthService.instance.refreshProfile();
+      if (mounted) setState(() {});
+    }
   }
 
   @override
@@ -91,11 +94,52 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         InfoTile(icon: Icons.email_outlined, label: 'Email', value: user?.email ?? '—'),
                         const SizedBox(height: 16),
                         InfoTile(
+                          icon: Icons.smartphone_outlined,
+                          label: 'Phone Number',
+                          value: user?.phone ?? 'Not verified',
+                        ),
+                        if (user?.phone == null) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _verifyPhone,
+                              icon: const Icon(Icons.verified_outlined, size: 18),
+                              label: const Text('Verify phone number'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: ThemeColors.getPrimary(context),
+                                side: BorderSide(color: ThemeColors.getPrimary(context)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        InfoTile(
                           icon: Icons.badge_outlined,
                           label: 'Role',
                           value: user?.isAdmin == true ? 'Admin' : 'Resident',
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  const AppSectionHeader(title: 'User Management'),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.how_to_reg_outlined),
+                      title: const Text('Registration Approvals'),
+                      subtitle: const Text(
+                        'Review and approve new resident and admin accounts.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.adminApprovals,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 26),
