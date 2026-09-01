@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
+import '../../../models/app_user.dart';
 import '../../../routes/app_routes.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/auth_header_banner.dart';
@@ -22,13 +23,24 @@ class _LoginScreenState extends State<LoginScreen> {
   final _authService = AuthService.instance;
 
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _obscurePassword = true;
+
+  bool get _busy => _isLoading || _isGoogleLoading;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _goToLanding(AppUser user) {
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      _authService.landingRouteFor(user),
+      (route) => false,
+    );
   }
 
   Future<void> _handleLogin() async {
@@ -43,16 +55,30 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        _authService.routeForRole(user.role),
-        (route) => false,
-      );
+      _goToLanding(user);
     } on AuthException catch (error) {
       if (!mounted) return;
       DialogHelper.showSnackbarError(context, AuthService.getLoginErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _isGoogleLoading = true);
+
+    try {
+      final user = await _authService.signInWithGoogle();
+
+      if (!mounted) return;
+      _goToLanding(user);
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      if (error.code != 'cancelled') {
+        DialogHelper.showSnackbarError(context, AuthService.getGoogleErrorMessage(error));
+      }
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
     }
   }
 
@@ -119,7 +145,45 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                       ),
                       const SizedBox(height: 28),
-                      CustomButton(label: 'Sign In', isLoading: _isLoading, onPressed: _handleLogin),
+                      CustomButton(
+                        label: 'Sign In',
+                        isLoading: _isLoading,
+                        onPressed: _busy ? null : _handleLogin,
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(child: Divider(color: ThemeColors.getDividerColor(context))),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'or continue with',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ThemeColors.getTextTertiary(context),
+                              ),
+                            ),
+                          ),
+                          Expanded(child: Divider(color: ThemeColors.getDividerColor(context))),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      CustomButton(
+                        label: 'Continue with Google',
+                        icon: Icons.g_mobiledata,
+                        isOutlined: true,
+                        isLoading: _isGoogleLoading,
+                        onPressed: _busy ? null : _handleGoogleSignIn,
+                      ),
+                      const SizedBox(height: 12),
+                      CustomButton(
+                        label: 'Continue with Phone',
+                        icon: Icons.smartphone_outlined,
+                        isOutlined: true,
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.pushNamed(context, AppRoutes.phoneLogin),
+                      ),
                       const SizedBox(height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
