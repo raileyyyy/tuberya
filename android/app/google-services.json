@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "468587901185",
+    "firebase_url": "https://tuberya-b698f-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "tuberya-b698f",
+    "storage_bucket": "tuberya-b698f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:468587901185:android:0ba224dcaa2fd945a16b00",
+        "android_client_info": {
+          "package_name": "com.tuberya.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "468587901185-3b53ca983r3u2aaaoh77k5cjemrhuosv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tuberya.app",
+            "certificate_hash": "b75512fee5f8ce2fc080a853a5daeefca022e563"
+          }
+        },
+        {
+          "client_id": "468587901185-4uajndc9la9dfg10e26o0a0oo8uqt9ss.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCts6yEj83Uxer1nzHu_DLYJUCjiC5u2xM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "468587901185-4uajndc9la9dfg10e26o0a0oo8uqt9ss.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,7 +1,11 @@
 import 'dart:async';
 
-import 'package:supabase_flutter/supabase_flutter.dart' as supa;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../core/config/env.dart';
 import '../../core/constants/app_constants.dart';
 import '../../models/app_user.dart';
 import '../../routes/app_routes.dart';
@@ -11,14 +15,11 @@ class AuthException implements Exception {
   final String message;
 
   const AuthException(this.code, this.message);
+
+  @override
+  String toString() => 'AuthException($code): $message';
 }
 
-/// Authentication backed by Supabase Auth, with account role/profile data
-/// held in the `profiles` table (see supabase/migrations).
-///
-/// Supabase persists the session itself (SharedPreferences-backed under the
-/// hood), so this class only needs to track which [AppUser] that session
-/// resolves to, not the session mechanics.
 class AuthService {
   AuthService._internal();
 
@@ -26,34 +27,136 @@ class AuthService {
 
   factory AuthService() => instance;
 
-  supa.SupabaseClient get _client => supa.Supabase.instance.client;
+  fb.FirebaseAuth get _auth => fb.FirebaseAuth.instance;
 
-  final StreamController<AppUser?> _authStateController = StreamController<AppUser?>.broadcast();
+  CollectionReference<Map<String, dynamic>> get _profiles =>
+      FirebaseFirestore.instance.collection('profiles');
+
+  final StreamController<AppUser?> _authStateController =
+      StreamController<AppUser?>.broadcast();
 
   AppUser? _currentUser;
   AppUser? get currentUser => _currentUser;
 
   Stream<AppUser?> authStateChanges() => _authStateController.stream;
 
+  bool _googleInitialized = false;
+
   String routeForRole(String role) {
-    return role == AppConstants.roleAdmin ? AppRoutes.adminDashboard : AppRoutes.residentHome;
+    return role == AppConstants.roleAdmin
+        ? AppRoutes.adminDashboard
+        : AppRoutes.residentHome;
   }
 
   Future<bool> restoreSession() async {
-    final session = _client.auth.currentSession;
-    if (session == null) return false;
+    final authUser = _auth.currentUser;
+    if (authUser == null) return false;
 
     try {
-      final user = await _fetchProfile(session.user);
-      if (user == null) return false;
+      final snapshot = await _profiles.doc(authUser.uid).get();
+      final row = snapshot.data();
+      if (row == null) return false;
 
-      _currentUser = user;
-      _authStateController.add(_currentUser);
+      _publish(AppUser.fromProfile(authUser.uid, row));
       return true;
     } catch (_) {
-      // Fall back to the login screen rather than hanging the splash
-      // screen indefinitely on a transient/backend error.
+
       return false;
+    }
+  }
+
+  Future<void> signOut() async {
+    if (!kIsWeb && _googleInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+
+      }
+    }
+    await _auth.signOut();
+    _publish(null);
+  }
+
+  bool get needsEmailVerification {
+    final authUser = _auth.currentUser;
+    if (authUser == null || authUser.email == null) return false;
+    return !authUser.emailVerified;
+  }
+
+  Future<void> sendEmailVerification() async {
+    final authUser = _auth.currentUser;
+    if (authUser == null || authUser.emailVerified) return;
+    try {
+      await authUser.sendEmailVerification();
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(
+          error.code, error.message ?? 'Could not send the verification email.');
+    }
+  }
+
+  Future<bool> refreshEmailVerification() async {
+    final authUser = _auth.currentUser;
+    if (authUser == null) return false;
+    await authUser.reload();
+    return _auth.currentUser?.emailVerified ?? false;
+  }
+
+  Future<AppUser?> refreshProfile() async {
+    final authUser = _auth.currentUser;
+    if (authUser == null) return null;
+
+    final snapshot = await _profiles.doc(authUser.uid).get();
+    final row = snapshot.data();
+    if (row == null) return null;
+
+    final user = AppUser.fromProfile(authUser.uid, row);
+    _publish(user);
+    return user;
+  }
+
+  String landingRouteFor(AppUser user) {
+    if (needsEmailVerification) return AppRoutes.verifyEmail;
+    if (!user.isApproved) return AppRoutes.pendingApproval;
+    return routeForRole(user.role);
+  }
+
+  Stream<List<AppUser>> watchPendingRegistrations() {
+    return _profiles
+        .where('status', isEqualTo: AppConstants.statusPending)
+        .snapshots()
+        .map((snapshot) {
+      final users = snapshot.docs
+          .map((doc) => AppUser.fromProfile(doc.id, doc.data()))
+          .toList();
+      users.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return users;
+    });
+  }
+
+  Future<void> approveRegistration(
+    AppUser applicant, {
+    required bool grantAdmin,
+  }) async {
+    try {
+      await _profiles.doc(applicant.id).update({
+        'status': AppConstants.statusApproved,
+        'role': grantAdmin ? AppConstants.roleAdmin : AppConstants.roleResident,
+      });
+    } on FirebaseException catch (error) {
+      throw AuthException('approval-failed',
+          error.message ?? 'Could not approve this registration.');
+    }
+  }
+
+  Future<void> rejectRegistration(AppUser applicant) async {
+    try {
+      await _profiles.doc(applicant.id).update({
+        'status': AppConstants.statusRejected,
+      });
+    } on FirebaseException catch (error) {
+      throw AuthException('rejection-failed',
+          error.message ?? 'Could not reject this registration.');
     }
   }
 
@@ -62,23 +165,16 @@ class AuthService {
     required String password,
   }) async {
     try {
-      final response = await _client.auth.signInWithPassword(
+      final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim().toLowerCase(),
         password: password,
       );
-
-      final user = await _fetchProfile(response.user!);
-      if (user == null) {
-        throw const AuthException('profile-missing', 'Account profile could not be loaded.');
-      }
-
-      _currentUser = user;
-      _authStateController.add(_currentUser);
-      return user;
-    } on supa.AuthException catch (error) {
-      throw AuthException(error.code ?? 'sign-in-failed', error.message);
-    } on supa.PostgrestException catch (error) {
-      throw AuthException('profile-fetch-failed', error.message);
+      return await _resolveProfile(credential.user!);
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(error.code, error.message ?? 'Sign in failed.');
+    } on FirebaseException catch (error) {
+      throw AuthException(
+          'profile-fetch-failed', error.message ?? 'Could not load profile.');
     }
   }
 
@@ -86,79 +182,390 @@ class AuthService {
     required String name,
     required String email,
     required String password,
-    required String role,
+    String requestedRole = AppConstants.roleResident,
   }) async {
-    if (role != AppConstants.roleResident && role != AppConstants.roleAdmin) {
-      throw const AuthException('invalid-role', 'Please select either Resident or Admin.');
-    }
+    final trimmedName = name.trim();
 
     try {
-      final response = await _client.auth.signUp(
+      final credential = await _auth.createUserWithEmailAndPassword(
         email: email.trim().toLowerCase(),
         password: password,
-        data: {'name': name.trim(), 'role': role},
       );
 
-      if (response.user == null) {
-        throw const AuthException('registration-failed', 'Registration failed. Please try again.');
+      final authUser = credential.user;
+      if (authUser == null) {
+        throw const AuthException(
+            'registration-failed', 'Registration failed. Please try again.');
       }
 
-      final user = await _fetchProfile(response.user!);
-      if (user == null) {
-        throw const AuthException('profile-missing', 'Account profile could not be loaded.');
-      }
-
-      _currentUser = user;
-      _authStateController.add(_currentUser);
+      await authUser.updateDisplayName(trimmedName);
+      final user = await _resolveProfile(
+        authUser,
+        nameHint: trimmedName,
+        requestedRole: requestedRole,
+      );
+      await sendEmailVerification();
       return user;
-    } on supa.AuthException catch (error) {
-      throw AuthException(error.code ?? 'registration-failed', error.message);
-    } on supa.PostgrestException catch (error) {
-      throw AuthException('profile-fetch-failed', error.message);
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(error.code, error.message ?? 'Registration failed.');
+    } on FirebaseException catch (error) {
+      throw AuthException(
+          'profile-write-failed', error.message ?? 'Could not save profile.');
     }
   }
 
-  Future<void> signOut() async {
-    await _client.auth.signOut();
-    _currentUser = null;
-    _authStateController.add(null);
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(
+          error.code, error.message ?? 'Could not send the reset email.');
+    }
   }
 
-  Future<AppUser?> _fetchProfile(supa.User authUser) async {
-    final row = await _client.from('profiles').select().eq('id', authUser.id).maybeSingle();
-    if (row == null) return null;
+  Future<void> _ensureGoogleInitialized() async {
+    if (kIsWeb || _googleInitialized) return;
 
-    return AppUser(
-      id: authUser.id,
-      name: row['name'] as String,
-      email: row['email'] as String,
-      role: row['role'] as String,
-      householdId: row['household_id'] as String?,
+    await GoogleSignIn.instance.initialize(
+      serverClientId: Env.googleServerClientId,
     );
+    _googleInitialized = true;
+  }
+
+  Future<AppUser> signInWithGoogle() async {
+    try {
+      final fb.UserCredential credential;
+
+      if (kIsWeb) {
+        credential = await _auth.signInWithPopup(fb.GoogleAuthProvider());
+      } else {
+        await _ensureGoogleInitialized();
+        final googleUser = await GoogleSignIn.instance.authenticate();
+        final googleAuth = googleUser.authentication;
+        final idToken = googleAuth.idToken;
+
+        if (idToken == null) {
+          throw const AuthException('google-missing-id-token',
+              'Google did not return an identity token. Please try again.');
+        }
+
+        credential = await _auth.signInWithCredential(
+          fb.GoogleAuthProvider.credential(idToken: idToken),
+        );
+      }
+
+      return await _resolveProfile(credential.user!);
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        throw const AuthException('cancelled', 'Sign in was cancelled.');
+      }
+      throw AuthException('google-sign-in-failed',
+          error.description ?? 'Google sign-in failed.');
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(error.code, error.message ?? 'Google sign-in failed.');
+    } on FirebaseException catch (error) {
+      throw AuthException(
+          'profile-write-failed', error.message ?? 'Could not save profile.');
+    }
+  }
+
+  Future<void> _verifyPhoneNumber({
+    required String phoneNumber,
+    required Future<AppUser> Function(fb.PhoneAuthCredential credential)
+        onCredential,
+    required void Function(String verificationId, int? resendToken) onCodeSent,
+    required void Function(AuthException error) onFailed,
+    void Function(AppUser user)? onAutoVerified,
+    int? resendToken,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    try {
+      await _auth.verifyPhoneNumber(
+        phoneNumber: phoneNumber.trim(),
+        timeout: timeout,
+        forceResendingToken: resendToken,
+        verificationCompleted: (fb.PhoneAuthCredential credential) async {
+          if (onAutoVerified == null) return;
+          try {
+            onAutoVerified(await onCredential(credential));
+          } on AuthException catch (error) {
+            onFailed(error);
+          } on fb.FirebaseAuthException catch (error) {
+            onFailed(AuthException(
+                error.code, error.message ?? 'Phone sign-in failed.'));
+          } on FirebaseException catch (error) {
+            onFailed(AuthException('profile-write-failed',
+                error.message ?? 'Could not save profile.'));
+          }
+        },
+        verificationFailed: (fb.FirebaseAuthException error) {
+          onFailed(AuthException(
+              error.code, error.message ?? 'Phone verification failed.'));
+        },
+        codeSent: (String verificationId, int? token) =>
+            onCodeSent(verificationId, token),
+        codeAutoRetrievalTimeout: (String verificationId) {},
+      );
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(
+          error.code, error.message ?? 'Phone verification failed.');
+    }
+  }
+
+  Future<void> startPhoneVerification({
+    required String phoneNumber,
+    required void Function(String verificationId, int? resendToken) onCodeSent,
+    required void Function(AuthException error) onFailed,
+    void Function(AppUser user)? onAutoVerified,
+    String? name,
+    int? resendToken,
+    Duration timeout = const Duration(seconds: 60),
+  }) {
+    return _verifyPhoneNumber(
+      phoneNumber: phoneNumber,
+      onCredential: (credential) async {
+        final result = await _auth.signInWithCredential(credential);
+        return _resolveProfile(result.user!, nameHint: name);
+      },
+      onCodeSent: onCodeSent,
+      onFailed: onFailed,
+      onAutoVerified: onAutoVerified,
+      resendToken: resendToken,
+      timeout: timeout,
+    );
+  }
+
+  Future<void> startPhoneLinkVerification({
+    required String phoneNumber,
+    required void Function(String verificationId, int? resendToken) onCodeSent,
+    required void Function(AuthException error) onFailed,
+    void Function(AppUser user)? onAutoVerified,
+    int? resendToken,
+    Duration timeout = const Duration(seconds: 60),
+  }) {
+    return _verifyPhoneNumber(
+      phoneNumber: phoneNumber,
+      onCredential: _linkPhoneCredential,
+      onCodeSent: onCodeSent,
+      onFailed: onFailed,
+      onAutoVerified: onAutoVerified,
+      resendToken: resendToken,
+      timeout: timeout,
+    );
+  }
+
+  Future<AppUser> confirmSmsCode({
+    required String verificationId,
+    required String smsCode,
+    String? name,
+  }) async {
+    try {
+      final result = await _auth.signInWithCredential(
+        _smsCredential(verificationId, smsCode),
+      );
+      return await _resolveProfile(result.user!, nameHint: name);
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(error.code, error.message ?? 'Phone sign-in failed.');
+    } on FirebaseException catch (error) {
+      throw AuthException(
+          'profile-write-failed', error.message ?? 'Could not save profile.');
+    }
+  }
+
+  Future<AppUser> confirmPhoneLinkSmsCode({
+    required String verificationId,
+    required String smsCode,
+  }) async {
+    try {
+      return await _linkPhoneCredential(
+        _smsCredential(verificationId, smsCode),
+      );
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(
+          error.code, error.message ?? 'Could not link that phone number.');
+    } on FirebaseException catch (error) {
+      throw AuthException(
+          'profile-write-failed', error.message ?? 'Could not save profile.');
+    }
+  }
+
+  fb.PhoneAuthCredential _smsCredential(String verificationId, String smsCode) {
+    return fb.PhoneAuthProvider.credential(
+      verificationId: verificationId,
+      smsCode: smsCode.trim(),
+    );
+  }
+
+  Future<AppUser> _linkPhoneCredential(fb.PhoneAuthCredential credential) async {
+    final authUser = _auth.currentUser;
+    if (authUser == null) {
+      throw const AuthException(
+          'no-session', 'Your session expired. Please sign in again.');
+    }
+
+    await authUser.linkWithCredential(credential);
+
+    await authUser.reload();
+    final linked = _auth.currentUser ?? authUser;
+    await linked.getIdToken(true);
+
+    final doc = _profiles.doc(linked.uid);
+    final snapshot = await doc.get();
+    if (snapshot.exists) {
+      await doc.update({'phone': linked.phoneNumber});
+    }
+
+    return _resolveProfile(linked);
+  }
+
+  Future<AppUser> _resolveProfile(
+    fb.User authUser, {
+    String? nameHint,
+    String requestedRole = AppConstants.roleResident,
+  }) async {
+    final doc = _profiles.doc(authUser.uid);
+    final snapshot = await doc.get();
+    final row = snapshot.data();
+
+    if (row != null) {
+      final user = AppUser.fromProfile(authUser.uid, row);
+      _publish(user);
+      return user;
+    }
+
+    final name = _resolveName(authUser, nameHint);
+
+    final normalisedRequest = requestedRole == AppConstants.roleAdmin
+        ? AppConstants.roleAdmin
+        : AppConstants.roleResident;
+
+    await doc.set({
+      'name': name,
+      'email': authUser.email,
+      'phone': authUser.phoneNumber,
+      'role': AppConstants.roleResident,
+      'requested_role': normalisedRequest,
+      'status': AppConstants.statusPending,
+      'household_id': null,
+      'created_at': FieldValue.serverTimestamp(),
+    });
+
+    final user = AppUser(
+      id: authUser.uid,
+      name: name,
+      email: authUser.email,
+      phone: authUser.phoneNumber,
+      role: AppConstants.roleResident,
+      requestedRole: normalisedRequest,
+      status: AppConstants.statusPending,
+      householdId: null,
+    );
+    _publish(user);
+    return user;
+  }
+
+  String _resolveName(fb.User authUser, String? nameHint) {
+    final candidates = <String?>[
+      nameHint,
+      authUser.displayName,
+      authUser.email?.split('@').first,
+      authUser.phoneNumber,
+    ];
+
+    for (final candidate in candidates) {
+      final trimmed = candidate?.trim() ?? '';
+      if (trimmed.isNotEmpty) {
+        return trimmed.length > 80 ? trimmed.substring(0, 80) : trimmed;
+      }
+    }
+    return 'TuBerya User';
+  }
+
+  void _publish(AppUser? user) {
+    _currentUser = user;
+    _authStateController.add(user);
   }
 
   static String getLoginErrorMessage(AuthException exception) {
     switch (exception.code) {
-      case 'invalid_credentials':
+      case 'invalid-credential':
+      case 'invalid-email':
+      case 'user-not-found':
+      case 'wrong-password':
         return 'Invalid email or password.';
-      case 'email_not_confirmed':
-        return 'Please confirm your email before signing in.';
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please try again later.';
+      case 'operation-not-allowed':
+        return 'Email sign-in is not enabled for this project.';
+      case 'network-request-failed':
+        return 'Network error. Please check your connection.';
       default:
-        return exception.message.toLowerCase().contains('invalid login credentials')
-            ? 'Invalid email or password.'
-            : exception.message;
+        return exception.message;
     }
   }
 
   static String getRegisterErrorMessage(AuthException exception) {
     switch (exception.code) {
-      case 'user_already_exists':
-      case 'email_exists':
+      case 'email-already-in-use':
         return 'An account already exists for this email address.';
-      case 'invalid-role':
-        return 'Please select either Resident or Admin.';
-      case 'weak_password':
+      case 'weak-password':
         return 'Password is too weak. Please choose a stronger password.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'operation-not-allowed':
+        return 'Email sign-up is not enabled for this project.';
+      case 'permission-denied':
+        return 'Your account could not be created. Please contact an administrator.';
+      case 'network-request-failed':
+        return 'Network error. Please check your connection.';
+      default:
+        return exception.message;
+    }
+  }
+
+  static String getGoogleErrorMessage(AuthException exception) {
+    switch (exception.code) {
+      case 'cancelled':
+        return 'Sign in was cancelled.';
+      case 'account-exists-with-different-credential':
+        return 'An account already exists with this email. Sign in with your password instead.';
+      case 'unauthorized-domain':
+        return 'This domain is not authorised for Google sign-in.';
+      case 'network-request-failed':
+        return 'Network error. Please check your connection.';
+      default:
+        return exception.message;
+    }
+  }
+
+  static String getPhoneErrorMessage(AuthException exception) {
+    switch (exception.code) {
+      case 'invalid-phone-number':
+        return 'Enter a valid phone number, including the country code.';
+      case 'credential-already-in-use':
+      case 'account-exists-with-different-credential':
+        return 'That phone number is already linked to another account.';
+      case 'provider-already-linked':
+        return 'This account already has a phone number linked.';
+      case 'no-session':
+        return 'Your session expired. Please sign in again.';
+      case 'invalid-verification-code':
+        return 'That code is incorrect. Please check and try again.';
+      case 'session-expired':
+      case 'code-expired':
+        return 'That code has expired. Request a new one.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please try again later.';
+      case 'quota-exceeded':
+        return 'SMS quota exceeded. Please try again later.';
+      case 'operation-not-allowed':
+        return 'Phone sign-in is not enabled for this project.';
+      case 'missing-client-identifier':
+        return 'This device could not be verified. Check your Firebase app configuration.';
+      case 'network-request-failed':
+        return 'Network error. Please check your connection.';
       default:
         return exception.message;
     }

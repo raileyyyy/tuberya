@@ -1,15 +1,16 @@
 class AppRoutes {
   AppRoutes._();
 
-  // Startup
   static const String startup = '/startup';
   static const String onboarding = '/onboarding';
 
-  // Auth
   static const String login = '/login';
   static const String register = '/register';
+  static const String phoneLogin = '/phone-login';
+  static const String verifyEmail = '/verify-email';
+  static const String pendingApproval = '/pending-approval';
+  static const String linkPhone = '/link-phone';
 
-  // Resident routes
   static const String residentHome = '/resident/home';
   static const String alerts = '/resident/alerts';
   static const String alertHistory = '/resident/alert-history';
@@ -19,10 +20,10 @@ class AppRoutes {
   static const String reports = '/resident/reports';
   static const String settings = '/resident/settings';
 
-  // Admin routes
   static const String adminDashboard = '/admin/dashboard';
   static const String adminAnalysis = '/admin/analysis';
   static const String adminConfig = '/admin/config';
   static const String adminSettings = '/admin/settings';
   static const String adminNodeManagement = '/admin/node-management';
+  static const String adminApprovals = '/admin/approvals';
 }

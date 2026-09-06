@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../constants/sensor_thresholds.dart';
 import 'app_colors.dart';
-import 'theme_provider.dart';
 
-/// Theme-aware color lookups. Widgets should call these instead of
-/// referencing [AppColors] directly, so light/dark variants stay consistent
-/// across the app.
 class ThemeColors {
   ThemeColors._();
 
@@ -15,11 +10,10 @@ class ThemeColors {
     required Color darkVariant,
     required Color lightVariant,
   }) {
-    final isDarkMode = context.watch<ThemeProvider>().isDarkMode;
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return isDarkMode ? darkVariant : lightVariant;
   }
 
-  // ========== SURFACES ==========
   static Color getCardBackground(BuildContext context) => getColor(
         context,
         darkVariant: AppColors.darkCardBackground,
@@ -62,7 +56,6 @@ class ThemeColors {
         lightVariant: AppColors.lightDividerColor,
       );
 
-  // ========== BRAND ==========
   static Color getPrimary(BuildContext context) => getColor(
         context,
         darkVariant: AppColors.darkPrimary,
@@ -87,7 +80,6 @@ class ThemeColors {
         lightVariant: AppColors.lightPrimaryDark,
       );
 
-  // ========== STATUS ==========
   static Color getNormal(BuildContext context) => getColor(
         context,
         darkVariant: AppColors.darkNormal,
@@ -148,7 +140,6 @@ class ThemeColors {
     }
   }
 
-  // ========== SENSOR INDICATOR COLORS ==========
   static Color getFlowColor(BuildContext context) => getColor(
         context,
         darkVariant: AppColors.darkFlowColor,

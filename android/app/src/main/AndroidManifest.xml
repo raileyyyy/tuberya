@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Firebase Auth and Firestore need network access in every build type.
+         The Flutter template only declares this for debug/profile, which is
+         enough for hot reload but leaves release builds offline. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="flutter_application_1"
+        android:label="TuBerya"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

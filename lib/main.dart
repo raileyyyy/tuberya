@@ -1,17 +1,22 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/config/env.dart';
 import 'core/constants/app_constants.dart';
 import 'core/screens/splash_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/admin/screens/node_management_screen.dart';
+import 'features/admin/screens/registration_approvals_screen.dart';
 import 'features/auth/auth_service.dart';
+import 'features/auth/screens/link_phone_screen.dart';
 import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/pending_approval_screen.dart';
+import 'features/auth/screens/phone_login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
+import 'features/auth/screens/verify_email_screen.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'features/resident/screens/alert_detail_screen.dart';
 import 'features/resident/screens/sensor_connections_screen.dart';
@@ -24,11 +29,10 @@ import 'shared/layouts/resident_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    publishableKey: dotenv.env['SUPABASE_PUBLISHABLE_KEY']!,
-  );
+
+  await Env.load();
+
+  await Firebase.initializeApp(options: Env.firebaseOptions);
   await ThemeProvider().init();
   runApp(const TuBeryaApp());
 }
@@ -68,6 +72,14 @@ class TuBeryaApp extends StatelessWidget {
         return MaterialPageRoute(builder: (_) => const LoginScreen());
       case AppRoutes.register:
         return MaterialPageRoute(builder: (_) => const RegisterScreen());
+      case AppRoutes.phoneLogin:
+        return CupertinoPageRoute(builder: (_) => const PhoneLoginScreen());
+      case AppRoutes.verifyEmail:
+        return MaterialPageRoute(builder: (_) => const VerifyEmailScreen());
+      case AppRoutes.pendingApproval:
+        return MaterialPageRoute(builder: (_) => const PendingApprovalScreen());
+      case AppRoutes.linkPhone:
+        return CupertinoPageRoute(builder: (_) => const LinkPhoneScreen());
 
       case AppRoutes.residentHome:
         return MaterialPageRoute(builder: (_) => const ResidentShell());
@@ -100,6 +112,9 @@ class TuBeryaApp extends StatelessWidget {
         return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 3));
       case AppRoutes.adminNodeManagement:
         return CupertinoPageRoute(builder: (_) => const NodeManagementScreen());
+      case AppRoutes.adminApprovals:
+        return CupertinoPageRoute(
+            builder: (_) => const RegistrationApprovalsScreen());
 
       default:
         return _errorRoute('Page not found');
@@ -146,9 +161,9 @@ class _StartupScreenState extends State<StartupScreen> {
       return AppRoutes.login;
     }
 
-    final role =
-        AuthService.instance.currentUser?.role ?? AppConstants.roleResident;
-    return AuthService.instance.routeForRole(role);
+    final user = AuthService.instance.currentUser;
+    if (user == null) return AppRoutes.login;
+    return AuthService.instance.landingRouteFor(user);
   }
 
   @override

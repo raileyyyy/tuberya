@@ -10,7 +10,7 @@ import '../models/sensing_schedule.dart';
 import '../models/sensor_node.dart';
 import '../models/threshold_config.dart';
 
-/// In-memory data source standing in for the eventual Supabase backend.
+/// In-memory data source standing in for the eventual Firebase backend.
 ///
 /// This exists purely so the front-end can be built and demoed against
 /// realistic, moving data before the Postgres schema and Edge Functions are
@@ -180,12 +180,10 @@ class MockDataService {
 
   double _jitter(double magnitude) => (_random.nextDouble() - 0.5) * 2 * magnitude;
 
-  // ========== HOUSEHOLDS ==========
   List<Household> get households => List.unmodifiable(_households);
 
   Household? getHousehold(String id) => _households.where((h) => h.id == id).firstOrNull;
 
-  // ========== SENSOR NODES ==========
   Stream<List<SensorNode>> watchSensorNodes(String householdId) async* {
     yield currentSensorNodes(householdId);
     yield* _sensorController.stream.map(
@@ -202,7 +200,6 @@ class MockDataService {
     return List.unmodifiable(_sensorHistory[sensorId] ?? const []);
   }
 
-  // ========== PIPE SEGMENTS ==========
   Stream<PipeSegment?> watchPipeSegment(String segmentId) async* {
     yield currentSegment(segmentId);
     yield* _segmentController.stream.map((map) => map[segmentId]);
@@ -214,7 +211,6 @@ class MockDataService {
     return _pipeSegments.values.where((s) => s.householdId == householdId).toList();
   }
 
-  // ========== ALERTS ==========
   List<LeakAlert> _filterAndSortAlerts(List<LeakAlert> alerts, String? status) {
     var filtered = alerts;
     if (status != null) {
@@ -292,7 +288,6 @@ class MockDataService {
     }
   }
 
-  // ========== THRESHOLDS ==========
   ThresholdConfig getThresholds(String householdId) {
     return _thresholds[householdId] ?? ThresholdConfig.defaults(householdId);
   }
@@ -305,7 +300,6 @@ class MockDataService {
     _thresholds[config.householdId] = config.copyWith(updatedAt: DateTime.now());
   }
 
-  // ========== SENSING SCHEDULE ==========
   SensingSchedule getSchedule(String householdId) {
     return _schedules[householdId] ?? SensingSchedule.defaults(householdId);
   }
@@ -314,7 +308,6 @@ class MockDataService {
     _schedules[schedule.householdId] = schedule;
   }
 
-  // ========== ANALYTICS ==========
   /// Illustrative admin analytics for the given reporting period — not yet
   /// wired to a real aggregation pipeline, so figures are scaled from the
   /// '7 Days' reference numbers rather than derived from [_alerts], which
