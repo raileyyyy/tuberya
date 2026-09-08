@@ -58,12 +58,16 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
       if (!silent) {
         setState(() {});
-        DialogHelper.showSnackbarError(
-          context,
-          user != null && user.isRejected
-              ? 'This registration was declined.'
-              : 'Still awaiting review. We will let you in as soon as it is approved.',
-        );
+        String message;
+        if (user != null && user.isDisabled) {
+          message = 'This account has been disabled by an administrator.';
+        } else if (user != null && user.isRejected) {
+          message = 'This registration was declined.';
+        } else {
+          message =
+              'Still awaiting review. We will let you in as soon as it is approved.';
+        }
+        DialogHelper.showSnackbarError(context, message);
       }
     } catch (_) {
       if (!mounted || silent) return;
@@ -88,6 +92,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
     final cardTop = topInset + kAuthHeaderContentHeight - kAuthCardOverlap;
     final user = _authService.currentUser;
     final rejected = user?.isRejected ?? false;
+    final disabled = user?.isDisabled ?? false;
+    final notAllowed = rejected || disabled;
     final askedForAdmin = user?.requestedRole == AppConstants.roleAdmin;
 
     return Scaffold(
@@ -105,17 +111,21 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Icon(
-                      rejected
+                      notAllowed
                           ? Icons.cancel_outlined
                           : Icons.hourglass_top_outlined,
                       size: 56,
-                      color: rejected
+                      color: notAllowed
                           ? ThemeColors.getLeakDetected(context)
                           : ThemeColors.getSuspect(context),
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      rejected ? 'Registration Declined' : 'Awaiting Approval',
+                      disabled
+                          ? 'Account Disabled'
+                          : rejected
+                              ? 'Registration Declined'
+                              : 'Awaiting Approval',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
                             fontSize: 26,
@@ -124,17 +134,21 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      rejected
-                          ? 'An administrator declined this registration. '
-                              'Contact your system administrator if you think '
-                              'this is a mistake.'
-                          : askedForAdmin
-                              ? 'Your email is verified. An administrator still '
-                                  'needs to review your request for an Admin '
-                                  'account before you can sign in.'
-                              : 'Your email is verified. An administrator still '
-                                  'needs to approve your account before you can '
-                                  'sign in.',
+                      disabled
+                          ? 'This account has been disabled by an '
+                              'administrator. Contact your system administrator '
+                              'if you think this is a mistake.'
+                          : rejected
+                              ? 'An administrator declined this registration. '
+                                  'Contact your system administrator if you think '
+                                  'this is a mistake.'
+                              : askedForAdmin
+                                  ? 'Your email is verified. An administrator still '
+                                      'needs to review your request for an Admin '
+                                      'account before you can sign in.'
+                                  : 'Your email is verified. An administrator still '
+                                      'needs to approve your account before you can '
+                                      'sign in.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: ThemeColors.getTextSecondary(context),
@@ -142,7 +156,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    if (!rejected) ...[
+                    if (!notAllowed) ...[
                       CustomButton(
                         label: 'Check Again',
                         isLoading: _isChecking,
