@@ -13,6 +13,7 @@ class AppConstants {
   static const String statusPending = 'pending';
   static const String statusApproved = 'approved';
   static const String statusRejected = 'rejected';
+  static const String statusDisabled = 'disabled';
 
   static const String timeFormat = 'hh:mm a';
   static const String dateFormat = 'MMM d';

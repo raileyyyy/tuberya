@@ -27,6 +27,7 @@ class AppUser {
   bool get isApproved => status == AppConstants.statusApproved;
   bool get isPending => status == AppConstants.statusPending;
   bool get isRejected => status == AppConstants.statusRejected;
+  bool get isDisabled => status == AppConstants.statusDisabled;
 
   bool get wantsAdmin => requestedRole == AppConstants.roleAdmin && !isAdmin;
 
