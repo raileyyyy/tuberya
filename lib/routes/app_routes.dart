@@ -26,4 +26,5 @@ class AppRoutes {
   static const String adminSettings = '/admin/settings';
   static const String adminNodeManagement = '/admin/node-management';
   static const String adminApprovals = '/admin/approvals';
+  static const String adminUserManagement = '/admin/user-management';
 }
