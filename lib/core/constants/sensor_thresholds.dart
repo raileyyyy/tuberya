@@ -1,8 +1,3 @@
-/// Default thresholds and status levels for pipe segment condition evaluation.
-///
-/// These mirror the manuscript's three-tier status model: Normal (green),
-/// Suspect (yellow), Leak Detected (red). Actual thresholds are configurable
-/// per household via ThresholdConfig; these are only the fallback defaults.
 class SensorThresholds {
   SensorThresholds._();
 
@@ -14,9 +9,11 @@ class SensorThresholds {
   static const double pressureDropSuspect = 10.0;
   static const double pressureDropLeak = 25.0;
 
-  // Vibration (Hz)
-  static const double vibrationSuspect = 15.0;
-  static const double vibrationLeak = 30.0;
+  // Vibration (m/s²) — net acceleration above gravity. Placeholder values,
+  // pending calibration against the rig.
+  static const String vibrationUnit = 'm/s²';
+  static const double vibrationSuspect = 0.8;
+  static const double vibrationLeak = 2.0;
 
   static const String statusNormal = 'normal';
   static const String statusSuspect = 'suspect';

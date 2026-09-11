@@ -6,26 +6,31 @@ import '../models/analytics_summary.dart';
 import '../models/household.dart';
 import '../models/leak_alert.dart';
 import '../models/pipe_segment.dart';
+import '../models/pipe_telemetry.dart';
 import '../models/sensing_schedule.dart';
 import '../models/sensor_node.dart';
 import '../models/threshold_config.dart';
+import 'telemetry_service.dart';
 
-/// In-memory data source standing in for the eventual Firebase backend.
+/// Front-end data source for sensors, segments, alerts and analytics.
 ///
-/// This exists purely so the front-end can be built and demoed against
-/// realistic, moving data before the Postgres schema and Edge Functions are
-/// wired up. Every method here has a 1:1 real-backend counterpart planned
-/// (see the pipe_segments / sensor_nodes / leak_alerts schema design).
+/// Flow and both vibration sensors are live, fed by [TelemetryService].
+/// Pressure, alerts, thresholds, schedules and analytics are still simulated.
 class MockDataService {
   MockDataService._internal() {
     _seed();
     _ticker = Timer.periodic(const Duration(seconds: 4), (_) => _tick());
+    _telemetrySubscription =
+        TelemetryService.instance.watchLatest().listen(_applyTelemetry);
   }
 
   static final MockDataService instance = MockDataService._internal();
 
   final _random = Random();
   late Timer _ticker;
+  StreamSubscription<PipeTelemetry?>? _telemetrySubscription;
+
+  static const List<String> _liveSensorIds = ['flow-1', 'vibration-a', 'vibration-b'];
 
   final List<Household> _households = [];
   final Map<String, SensorNode> _sensorNodes = {};
@@ -60,9 +65,10 @@ class MockDataService {
       pipeSegmentId: defaultSegmentId,
       type: SensorNode.typeFlow,
       label: 'Main Line Flow',
-      lastValue: 0.4,
+      lastValue: 0.0,
       unit: 'L/min',
       lastUpdated: now,
+      isOnline: false,
     );
     _sensorNodes['pressure-1'] = SensorNode(
       id: 'pressure-1',
@@ -73,6 +79,7 @@ class MockDataService {
       lastValue: 70.0,
       unit: 'PSI',
       lastUpdated: now,
+      isSimulated: true,
     );
     _sensorNodes['vibration-a'] = SensorNode(
       id: 'vibration-a',
@@ -81,9 +88,10 @@ class MockDataService {
       type: SensorNode.typeVibration,
       position: 'a',
       label: 'Vibration Sensor A',
-      lastValue: 2.0,
-      unit: 'Hz',
+      lastValue: 0.0,
+      unit: SensorThresholds.vibrationUnit,
       lastUpdated: now,
+      isOnline: false,
     );
     _sensorNodes['vibration-b'] = SensorNode(
       id: 'vibration-b',
@@ -92,9 +100,10 @@ class MockDataService {
       type: SensorNode.typeVibration,
       position: 'b',
       label: 'Vibration Sensor B',
-      lastValue: 2.0,
-      unit: 'Hz',
+      lastValue: 0.0,
+      unit: SensorThresholds.vibrationUnit,
       lastUpdated: now,
+      isOnline: false,
     );
 
     for (final sensor in _sensorNodes.values) {
@@ -132,31 +141,61 @@ class MockDataService {
     );
   }
 
+  PipeTelemetry? _telemetry;
+
+  void _applyTelemetry(PipeTelemetry? telemetry) {
+    _telemetry = telemetry;
+    _refreshLiveSensors();
+    _sensorController.add(Map.unmodifiable(_sensorNodes));
+  }
+
+  /// Copies the latest telemetry onto the three hardware-backed sensors.
+  ///
+  /// Also runs on every [_tick]: a stopped ESP32 emits no further events, so
+  /// only a periodic re-check can flip its nodes to offline.
+  void _refreshLiveSensors() {
+    final telemetry = _telemetry;
+
+    if (telemetry == null) {
+      for (final id in _liveSensorIds) {
+        _sensorNodes[id] = _sensorNodes[id]!.copyWith(isOnline: false);
+      }
+      return;
+    }
+
+    final isFresh = !telemetry.isStale;
+    final readingTime = telemetry.recordedAt ?? DateTime.now();
+
+    _sensorNodes['flow-1'] = _sensorNodes['flow-1']!.copyWith(
+      lastValue: telemetry.flowLpm,
+      lastUpdated: readingTime,
+      isOnline: isFresh,
+    );
+    _sensorNodes['vibration-a'] = _sensorNodes['vibration-a']!.copyWith(
+      lastValue: telemetry.mpu1.vibrationMagnitude,
+      lastUpdated: readingTime,
+      isOnline: isFresh && telemetry.mpu1.connected,
+    );
+    _sensorNodes['vibration-b'] = _sensorNodes['vibration-b']!.copyWith(
+      lastValue: telemetry.mpu2.vibrationMagnitude,
+      lastUpdated: readingTime,
+      isOnline: isFresh && telemetry.mpu2.connected,
+    );
+  }
+
   void _tick() {
     final segment = _pipeSegments[defaultSegmentId]!;
-    final flow = _sensorNodes['flow-1']!;
     final pressure = _sensorNodes['pressure-1']!;
-    final vibrationA = _sensorNodes['vibration-a']!;
-    final vibrationB = _sensorNodes['vibration-b']!;
 
     final now = DateTime.now();
 
-    _sensorNodes['flow-1'] = flow.copyWith(
-      lastValue: (flow.lastValue + _jitter(0.3)).clamp(0.0, 12.0),
-      lastUpdated: now,
-    );
+    // Pressure has no hardware behind it yet, so it stays on the simulator.
     _sensorNodes['pressure-1'] = pressure.copyWith(
       lastValue: (pressure.lastValue + _jitter(1.2)).clamp(10.0, 75.0),
       lastUpdated: now,
     );
-    _sensorNodes['vibration-a'] = vibrationA.copyWith(
-      lastValue: (vibrationA.lastValue + _jitter(0.8)).clamp(0.0, 40.0),
-      lastUpdated: now,
-    );
-    _sensorNodes['vibration-b'] = vibrationB.copyWith(
-      lastValue: (vibrationB.lastValue + _jitter(0.8)).clamp(0.0, 40.0),
-      lastUpdated: now,
-    );
+
+    _refreshLiveSensors();
 
     for (final sensor in _sensorNodes.values) {
       _recordHistory(sensor);
@@ -346,6 +385,7 @@ class MockDataService {
 
   void dispose() {
     _ticker.cancel();
+    _telemetrySubscription?.cancel();
     _segmentController.close();
     _sensorController.close();
     _alertController.close();
