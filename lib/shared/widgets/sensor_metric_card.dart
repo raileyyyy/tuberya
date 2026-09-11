@@ -9,6 +9,9 @@ class SensorMetricCard extends StatelessWidget {
   final String unit;
   final Color color;
 
+  final bool isSimulated;
+  final bool isOffline;
+
   const SensorMetricCard({
     super.key,
     required this.icon,
@@ -16,6 +19,8 @@ class SensorMetricCard extends StatelessWidget {
     required this.value,
     required this.unit,
     required this.color,
+    this.isSimulated = false,
+    this.isOffline = false,
   });
 
   @override
@@ -54,6 +59,10 @@ class SensorMetricCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (isSimulated || isOffline) ...[
+                const SizedBox(width: 6),
+                _SourceBadge(label: isSimulated ? 'simulated' : 'offline'),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -70,6 +79,30 @@ class SensorMetricCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Small muted chip qualifying where a reading came from.
+class _SourceBadge extends StatelessWidget {
+  final String label;
+
+  const _SourceBadge({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ThemeColors.getTextTertiary(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600),
       ),
     );
   }

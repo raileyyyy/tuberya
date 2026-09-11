@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/theme_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../models/leak_alert.dart';
 import '../../../models/pipe_segment.dart';
@@ -14,8 +13,8 @@ import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/live_sensor_cards.dart';
 import '../../../shared/widgets/segment_status_row.dart';
-import '../../../shared/widgets/sensor_metric_card.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -81,44 +80,7 @@ class DashboardScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final flowCard = SensorMetricCard(
-                                icon: Icons.water_drop_rounded,
-                                label: 'Flow Rate',
-                                value: _readingValue(sensors, SensorNode.typeFlow),
-                                unit: 'L/min',
-                                color: ThemeColors.getFlowColor(context),
-                              );
-                              final pressureCard = SensorMetricCard(
-                                icon: Icons.speed_rounded,
-                                label: 'Pressure',
-                                value: _readingValue(sensors, SensorNode.typePressure),
-                                unit: 'PSI',
-                                color: ThemeColors.getPressureColor(context),
-                              );
-
-                              if (constraints.maxWidth < 420) {
-                                return Column(children: [flowCard, const SizedBox(height: 14), pressureCard]);
-                              }
-
-                              return Row(
-                                children: [
-                                  Expanded(child: flowCard),
-                                  const SizedBox(width: 14),
-                                  Expanded(child: pressureCard),
-                                ],
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          SensorMetricCard(
-                            icon: Icons.graphic_eq_rounded,
-                            label: 'Vibration Intensity',
-                            value: _readingValue(sensors, SensorNode.typeVibration),
-                            unit: 'Hz',
-                            color: ThemeColors.getVibrationColor(context),
-                          ),
+                          LiveSensorCards(sensors: sensors),
                           const SizedBox(height: 26),
                           AppSectionHeader(
                             title: 'Recent Alerts',
@@ -167,14 +129,5 @@ class DashboardScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String _readingValue(List<SensorNode> sensors, String type) {
-    for (final sensor in sensors) {
-      if (sensor.type == type) {
-        return sensor.lastValue.toStringAsFixed(1);
-      }
-    }
-    return '--';
   }
 }
