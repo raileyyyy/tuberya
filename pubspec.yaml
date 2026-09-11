@@ -29,6 +29,9 @@ dependencies:
   firebase_core: ^4.14.0
   firebase_auth: ^6.6.1
   cloud_firestore: ^6.9.0
+
+  # Realtime Database (live ESP32 telemetry)
+  firebase_database: ^12.1.0
   google_sign_in: ^7.2.0
   flutter_dotenv: ^6.0.1
 
