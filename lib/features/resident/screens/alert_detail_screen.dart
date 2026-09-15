@@ -28,7 +28,10 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _alert = _alert.copyWith(status: LeakAlert.statusResolved, resolvedAt: DateTime.now());
+        _alert = _alert.copyWith(
+          status: LeakAlert.statusResolved,
+          resolvedAt: DateTime.now(),
+        );
       });
       if (!mounted) return;
       DialogHelper.showSnackbarSuccess(context, 'Alert marked as resolved.');
@@ -64,18 +67,29 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                     Row(
                       children: [
                         Icon(
-                          _alert.isLeakDetected ? Icons.error_outline : Icons.warning_amber_outlined,
+                          _alert.isLeakDetected
+                              ? Icons.error_outline
+                              : Icons.warning_amber_outlined,
                           color: color,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          _alert.isLeakDetected ? 'Leak Detected' : 'Suspect Condition',
-                          style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w700),
+                          _alert.isLeakDetected
+                              ? 'Leak Detected'
+                              : 'Suspect Condition',
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(_alert.segmentLabel, style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      _alert.segmentLabel,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ],
                 ),
               ),
@@ -124,7 +138,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                   child: ElevatedButton.icon(
                     onPressed: _isResolving ? null : _resolve,
                     icon: const Icon(Icons.check),
-                    label: Text(_isResolving ? 'Resolving...' : 'Mark as Resolved'),
+                    label: Text(
+                      _isResolving ? 'Resolving...' : 'Mark as Resolved',
+                    ),
                   ),
                 ),
             ],
@@ -140,7 +156,11 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _DetailRow({required this.icon, required this.label, required this.value});
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +175,13 @@ class _DetailRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: ThemeColors.getTextTertiary(context),
+                    fontSize: 12,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(value, style: Theme.of(context).textTheme.bodyMedium),
               ],
