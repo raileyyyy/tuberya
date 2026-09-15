@@ -142,6 +142,21 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.manage_accounts_outlined),
+                      title: const Text('Manage Accounts'),
+                      subtitle: const Text(
+                        'View, edit, or disable resident accounts.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.adminUserManagement,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   const AppSectionHeader(title: 'Appearance'),
                   const SizedBox(height: 12),

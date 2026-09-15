@@ -4,8 +4,8 @@ import '../../core/theme/theme_colors.dart';
 import '../../features/admin/screens/admin_settings_screen.dart';
 import '../../features/admin/screens/analysis_screen.dart';
 import '../../features/admin/screens/dashboard_screen.dart';
+import '../../features/admin/screens/reports_screen.dart';
 import '../../features/admin/screens/system_config_screen.dart';
-
 
 class AdminShell extends StatefulWidget {
   final int initialIndex;
@@ -36,13 +36,16 @@ class AdminShellState extends State<AdminShell> {
         children: const [
           DashboardScreen(),
           AnalysisScreen(),
+          AdminReportsScreen(),
           SystemConfigScreen(),
           AdminSettingsScreen(),
         ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: ThemeColors.getBorderColor(context))),
+          border: Border(
+            top: BorderSide(color: ThemeColors.getBorderColor(context)),
+          ),
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
@@ -60,6 +63,11 @@ class AdminShellState extends State<AdminShell> {
               icon: Icon(Icons.insights_outlined),
               activeIcon: Icon(Icons.insights),
               label: 'Analysis',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.description_outlined),
+              activeIcon: Icon(Icons.description),
+              label: 'Reports',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.tune),

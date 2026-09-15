@@ -55,7 +55,11 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
-      _goToLanding(user);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        _authService.landingRouteFor(user),
+        (route) => false,
+      );
     } on AuthException catch (error) {
       if (!mounted) return;
       DialogHelper.showSnackbarError(context, AuthService.getLoginErrorMessage(error));

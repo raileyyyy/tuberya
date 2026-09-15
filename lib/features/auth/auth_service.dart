@@ -160,6 +160,64 @@ class AuthService {
     }
   }
 
+  Stream<List<AppUser>> watchAllProfiles() {
+    return _profiles.snapshots().map((snapshot) {
+      final users = snapshot.docs
+          .map((doc) => AppUser.fromProfile(doc.id, doc.data()))
+          .toList();
+      users.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return users;
+    });
+  }
+
+  Future<void> updateUserProfile(
+    AppUser target, {
+    required String name,
+    required String? phone,
+    required String role,
+  }) async {
+    if (target.role != AppConstants.roleResident) {
+      throw const AuthException(
+          'not-allowed', 'Only resident accounts can be edited.');
+    }
+    if (target.id == currentUser?.id) {
+      throw const AuthException(
+          'not-allowed', 'You cannot edit your own account here.');
+    }
+    try {
+      await _profiles.doc(target.id).update({
+        'name': name.trim(),
+        'phone': phone,
+        'role': role,
+      });
+    } on FirebaseException catch (error) {
+      throw AuthException('update-failed',
+          error.message ?? 'Could not update this profile.');
+    }
+  }
+
+  Future<void> setUserDisabled(AppUser target, {required bool disabled}) async {
+    if (target.role != AppConstants.roleResident) {
+      throw const AuthException(
+          'not-allowed', 'Only resident accounts can be disabled.');
+    }
+    if (target.id == currentUser?.id) {
+      throw const AuthException(
+          'not-allowed', 'You cannot disable your own account.');
+    }
+    try {
+      await _profiles.doc(target.id).update({
+        'status': disabled
+            ? AppConstants.statusDisabled
+            : AppConstants.statusApproved,
+      });
+    } on FirebaseException catch (error) {
+      throw AuthException('disable-failed',
+          error.message ?? 'Could not update this account.');
+    }
+  }
+
   Future<AppUser> signInWithEmailAndPassword({
     required String email,
     required String password,

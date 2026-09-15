@@ -11,6 +11,7 @@ import '../models/sensing_schedule.dart';
 import '../models/sensor_node.dart';
 import '../models/threshold_config.dart';
 import 'telemetry_service.dart';
+import '../models/report_entry.dart';
 
 /// Front-end data source for sensors, segments, alerts and analytics.
 ///
@@ -39,9 +40,13 @@ class MockDataService {
   final List<LeakAlert> _alerts = [];
   final Map<String, ThresholdConfig> _thresholds = {};
   final Map<String, SensingSchedule> _schedules = {};
+  final List<ReportEntry> _reports = [];
+  final _reportController = StreamController<List<ReportEntry>>.broadcast();
 
-  final _segmentController = StreamController<Map<String, PipeSegment>>.broadcast();
-  final _sensorController = StreamController<Map<String, SensorNode>>.broadcast();
+  final _segmentController =
+      StreamController<Map<String, PipeSegment>>.broadcast();
+  final _sensorController =
+      StreamController<Map<String, SensorNode>>.broadcast();
   final _alertController = StreamController<List<LeakAlert>>.broadcast();
 
   static const String defaultHouseholdId = 'household-1';
@@ -120,8 +125,12 @@ class MockDataService {
       updatedAt: now,
     );
 
-    _thresholds[defaultHouseholdId] = ThresholdConfig.defaults(defaultHouseholdId);
-    _schedules[defaultHouseholdId] = SensingSchedule.defaults(defaultHouseholdId);
+    _thresholds[defaultHouseholdId] = ThresholdConfig.defaults(
+      defaultHouseholdId,
+    );
+    _schedules[defaultHouseholdId] = SensingSchedule.defaults(
+      defaultHouseholdId,
+    );
 
     _alerts.add(
       LeakAlert(
@@ -134,7 +143,8 @@ class MockDataService {
         resolvedAt: now.subtract(const Duration(days: 2, hours: 2)),
         explanation:
             'Vibration on Sensor A briefly exceeded the suspect threshold during quiescent hours.',
-        suggestedAction: 'Inspected pipe joint near the main valve; no visible damage found.',
+        suggestedAction:
+            'Inspected pipe joint near the main valve; no visible damage found.',
         createdBy: 'system',
         resolvedBy: 'user-admin-1',
       ),
@@ -217,11 +227,13 @@ class MockDataService {
     }
   }
 
-  double _jitter(double magnitude) => (_random.nextDouble() - 0.5) * 2 * magnitude;
+  double _jitter(double magnitude) =>
+      (_random.nextDouble() - 0.5) * 2 * magnitude;
 
   List<Household> get households => List.unmodifiable(_households);
 
-  Household? getHousehold(String id) => _households.where((h) => h.id == id).firstOrNull;
+  Household? getHousehold(String id) =>
+      _households.where((h) => h.id == id).firstOrNull;
 
   Stream<List<SensorNode>> watchSensorNodes(String householdId) async* {
     yield currentSensorNodes(householdId);
@@ -231,7 +243,9 @@ class MockDataService {
   }
 
   List<SensorNode> currentSensorNodes(String householdId) {
-    return _sensorNodes.values.where((n) => n.householdId == householdId).toList();
+    return _sensorNodes.values
+        .where((n) => n.householdId == householdId)
+        .toList();
   }
 
   /// Recent readings for [sensorId], oldest first, for sparkline trends.
@@ -247,7 +261,9 @@ class MockDataService {
   PipeSegment? currentSegment(String segmentId) => _pipeSegments[segmentId];
 
   List<PipeSegment> segmentsForHousehold(String householdId) {
-    return _pipeSegments.values.where((s) => s.householdId == householdId).toList();
+    return _pipeSegments.values
+        .where((s) => s.householdId == householdId)
+        .toList();
   }
 
   List<LeakAlert> _filterAndSortAlerts(List<LeakAlert> alerts, String? status) {
@@ -259,6 +275,33 @@ class MockDataService {
     return filtered;
   }
 
+  List<ReportEntry> _sortReports(List<ReportEntry> reports) {
+  final copy = List<ReportEntry>.of(reports);
+  copy.sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+  return copy;
+}
+
+Stream<List<ReportEntry>> watchReports() async* {
+  yield _sortReports(_reports);
+  yield* _reportController.stream.map(_sortReports);
+}
+
+Future<void> submitReport(ReportEntry report) async {
+  final withId = report.copyWith(
+    id: 'report-${DateTime.now().microsecondsSinceEpoch}',
+    householdId: defaultHouseholdId,
+  );
+  _reports.add(withId);
+  _reportController.add(List.unmodifiable(_reports));
+}
+
+Future<void> updateReportStatus(String reportId, String status) async {
+  final index = _reports.indexWhere((r) => r.id == reportId);
+  if (index == -1) return;
+  _reports[index] = _reports[index].copyWith(status: status);
+  _reportController.add(List.unmodifiable(_reports));
+}
+
   /// Emits the current snapshot immediately on subscribe, then live updates.
   ///
   /// A plain `_alertController.stream.map(...)` would miss its first event:
@@ -266,8 +309,11 @@ class MockDataService {
   /// called before the caller attaches a listener is simply dropped.
   Stream<List<LeakAlert>> watchAlerts({String? status}) async* {
     yield _filterAndSortAlerts(_alerts, status);
-    yield* _alertController.stream.map((alerts) => _filterAndSortAlerts(alerts, status));
+    yield* _alertController.stream.map(
+      (alerts) => _filterAndSortAlerts(alerts, status),
+    );
   }
+
 
   Future<void> resolveAlert(String alertId, {String? resolvedBy}) async {
     final index = _alerts.indexWhere((a) => a.id == alertId);
@@ -288,7 +334,10 @@ class MockDataService {
     final now = DateTime.now();
     final segment = _pipeSegments[defaultSegmentId]!;
 
-    _pipeSegments[defaultSegmentId] = segment.copyWith(currentStatus: severity, updatedAt: now);
+    _pipeSegments[defaultSegmentId] = segment.copyWith(
+      currentStatus: severity,
+      updatedAt: now,
+    );
     _segmentController.add(Map.unmodifiable(_pipeSegments));
 
     final isLeak = severity == SensorThresholds.statusLeakDetected;
@@ -336,7 +385,9 @@ class MockDataService {
     if (error != null) {
       throw StateError(error);
     }
-    _thresholds[config.householdId] = config.copyWith(updatedAt: DateTime.now());
+    _thresholds[config.householdId] = config.copyWith(
+      updatedAt: DateTime.now(),
+    );
   }
 
   SensingSchedule getSchedule(String householdId) {
@@ -369,9 +420,22 @@ class MockDataService {
       _ => 7,
     };
     final rnd = Random(period.hashCode);
-    final leakIncidentCounts = List.generate(barCount, (_) => 1.0 + rnd.nextInt(5));
+    final leakIncidentCounts = List.generate(
+      barCount,
+      (_) => 1.0 + rnd.nextInt(5),
+    );
 
-    const averagePressureTrend = [69.0, 71.0, 70.0, 63.0, 56.0, 58.0, 65.0, 71.0, 72.0];
+    const averagePressureTrend = [
+      69.0,
+      71.0,
+      70.0,
+      63.0,
+      56.0,
+      58.0,
+      65.0,
+      71.0,
+      72.0,
+    ];
 
     return AnalyticsSummary(
       totalIncidents: total,
@@ -384,11 +448,11 @@ class MockDataService {
   }
 
   void dispose() {
-    _ticker.cancel();
-    _telemetrySubscription?.cancel();
-    _segmentController.close();
-    _sensorController.close();
-    _alertController.close();
+  _ticker.cancel();
+  _segmentController.close();
+  _sensorController.close();
+  _alertController.close();
+  _reportController.close(); // add this
   }
 }
 
