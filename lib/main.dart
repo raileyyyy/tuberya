@@ -10,6 +10,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/admin/screens/node_management_screen.dart';
 import 'features/admin/screens/registration_approvals_screen.dart';
+import 'features/admin/screens/user_management_screen.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/screens/link_phone_screen.dart';
 import 'features/auth/screens/login_screen.dart';
@@ -84,15 +85,23 @@ class TuBeryaApp extends StatelessWidget {
       case AppRoutes.residentHome:
         return MaterialPageRoute(builder: (_) => const ResidentShell());
       case AppRoutes.alerts:
-        return MaterialPageRoute(builder: (_) => const ResidentShell(initialIndex: 1));
+        return MaterialPageRoute(
+          builder: (_) => const ResidentShell(initialIndex: 1),
+        );
       case AppRoutes.alertHistory:
-        return MaterialPageRoute(builder: (_) => const ResidentShell(initialIndex: 2));
+        return MaterialPageRoute(
+          builder: (_) => const ResidentShell(initialIndex: 2),
+        );
       case AppRoutes.reports:
-        return MaterialPageRoute(builder: (_) => const ResidentShell(initialIndex: 3));
+        return MaterialPageRoute(
+          builder: (_) => const ResidentShell(initialIndex: 3),
+        );
       case AppRoutes.settings:
         return CupertinoPageRoute(builder: (_) => const SettingsScreen());
       case AppRoutes.sensorConnections:
-        return CupertinoPageRoute(builder: (_) => const SensorConnectionsScreen());
+        return CupertinoPageRoute(
+          builder: (_) => const SensorConnectionsScreen(),
+        );
       case AppRoutes.alertDetail:
         final alert = settings.arguments as LeakAlert?;
         if (alert != null) {
@@ -105,16 +114,27 @@ class TuBeryaApp extends StatelessWidget {
       case AppRoutes.adminDashboard:
         return MaterialPageRoute(builder: (_) => const AdminShell());
       case AppRoutes.adminAnalysis:
-        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 1));
+        return MaterialPageRoute(
+          builder: (_) => const AdminShell(initialIndex: 1),
+        );
       case AppRoutes.adminConfig:
-        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 2));
+        return MaterialPageRoute(
+          builder: (_) => const AdminShell(initialIndex: 2),
+        );
       case AppRoutes.adminSettings:
-        return MaterialPageRoute(builder: (_) => const AdminShell(initialIndex: 3));
+        return MaterialPageRoute(
+          builder: (_) => const AdminShell(initialIndex: 3),
+        );
       case AppRoutes.adminNodeManagement:
         return CupertinoPageRoute(builder: (_) => const NodeManagementScreen());
       case AppRoutes.adminApprovals:
         return CupertinoPageRoute(
-            builder: (_) => const RegistrationApprovalsScreen());
+          builder: (_) => const RegistrationApprovalsScreen(),
+        );
+      case AppRoutes.adminUserManagement:
+        return CupertinoPageRoute(
+          builder: (_) => const UserManagementScreen(),
+        );
 
       default:
         return _errorRoute('Page not found');
@@ -130,7 +150,6 @@ class TuBeryaApp extends StatelessWidget {
     );
   }
 }
-
 
 class StartupScreen extends StatefulWidget {
   const StartupScreen({super.key});
