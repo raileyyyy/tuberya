@@ -20,6 +20,9 @@ class SensorNode {
   final DateTime lastUpdated;
   final bool isOnline;
 
+  /// True when [lastValue] comes from the in-app simulator, not real hardware.
+  final bool isSimulated;
+
   const SensorNode({
     required this.id,
     required this.householdId,
@@ -31,6 +34,7 @@ class SensorNode {
     required this.unit,
     required this.lastUpdated,
     this.isOnline = true,
+    this.isSimulated = false,
   });
 
   SensorNode copyWith({
@@ -44,6 +48,7 @@ class SensorNode {
     String? unit,
     DateTime? lastUpdated,
     bool? isOnline,
+    bool? isSimulated,
   }) {
     return SensorNode(
       id: id ?? this.id,
@@ -56,6 +61,7 @@ class SensorNode {
       unit: unit ?? this.unit,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       isOnline: isOnline ?? this.isOnline,
+      isSimulated: isSimulated ?? this.isSimulated,
     );
   }
 }

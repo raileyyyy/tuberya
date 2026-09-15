@@ -22,6 +22,12 @@ class SensorReadingCard extends StatelessWidget {
     }
   }
 
+  String get _statusLine {
+    if (sensor.isSimulated) return 'Simulated — no hardware fitted';
+    if (!sensor.isOnline) return 'Offline';
+    return 'Updated ${Helpers.getRelativeTime(sensor.lastUpdated)}';
+  }
+
   Color _color(BuildContext context) {
     switch (sensor.type) {
       case SensorNode.typeFlow:
@@ -60,7 +66,7 @@ class SensorReadingCard extends StatelessWidget {
                   Text(sensor.label, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 2),
                   Text(
-                    sensor.isOnline ? 'Updated ${Helpers.getRelativeTime(sensor.lastUpdated)}' : 'Offline',
+                    _statusLine,
                     style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
                   ),
                 ],

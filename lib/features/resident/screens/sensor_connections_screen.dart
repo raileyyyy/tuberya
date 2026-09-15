@@ -114,7 +114,12 @@ class _SensorConnectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = sensor.isOnline ? ThemeColors.getNormal(context) : ThemeColors.getTextTertiary(context);
+    final statusColor = sensor.isOnline && !sensor.isSimulated
+        ? ThemeColors.getNormal(context)
+        : ThemeColors.getTextTertiary(context);
+    final statusLabel = sensor.isSimulated
+        ? 'simulated'
+        : (sensor.isOnline ? 'online' : 'offline');
     final readingColor = _readingColor(context);
     final history = MockDataService.instance.sensorHistory(sensor.id);
 
@@ -150,7 +155,9 @@ class _SensorConnectionCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Icon(
-                          sensor.isOnline ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                          sensor.isSimulated
+                              ? Icons.science_outlined
+                              : (sensor.isOnline ? Icons.check_circle_rounded : Icons.cancel_rounded),
                           color: statusColor,
                           size: 16,
                         ),
@@ -177,7 +184,7 @@ class _SensorConnectionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  sensor.isOnline ? 'online' : 'offline',
+                  statusLabel,
                   style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
