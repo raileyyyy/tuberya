@@ -6,7 +6,6 @@ import '../../features/resident/screens/alerts_screen.dart';
 import '../../features/resident/screens/home_screen.dart';
 import '../../features/resident/screens/reports_screen.dart';
 
-
 class ResidentShell extends StatefulWidget {
   final int initialIndex;
 
@@ -17,6 +16,10 @@ class ResidentShell extends StatefulWidget {
 
   static void switchTab(BuildContext context, int index) {
     context.findAncestorStateOfType<ResidentShellState>()?.switchTab(index);
+  }
+
+  static ResidentShellState? maybeOf(BuildContext context) {
+    return context.findAncestorStateOfType<ResidentShellState>();
   }
 }
 
@@ -34,15 +37,19 @@ class ResidentShellState extends State<ResidentShell> {
       body: IndexedStack(
         index: _currentIndex,
         children: const [
-          HomeScreen(),
-          AlertsScreen(),
-          AlertHistoryScreen(),
-          ReportsScreen(),
+          HomeScreen(),          // 0 - Dashboard
+          AlertsScreen(),        // 1 - Alerts
+          AlertHistoryScreen(),  // 2 - History
+          ReportsScreen(),       // 3 - Reports
         ],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: ThemeColors.getBorderColor(context))),
+          border: Border(
+            top: BorderSide(
+              color: ThemeColors.getBorderColor(context),
+            ),
+          ),
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
