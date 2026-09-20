@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/report_entry.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/report_service.dart';
 import '../../../shared/layouts/resident_shell.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
@@ -26,6 +26,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
   PipeIssueSubtype? _selectedPipeSubtype;
   bool _isSubmitting = false;
 
+  late final Stream<List<ReportEntry>> _myReports =
+      ReportService.instance.watchMyReports();
+
   @override
   void dispose() {
     _locationController.dispose();
@@ -44,7 +47,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
 
     final report = ReportEntry(
-      id: '', // assigned by MockDataService.submitReport
+      id: '', // assigned by Firestore when the document is created
       type: _selectedType,
       pipeSubtype: _selectedType == ReportType.pipeRepair
           ? _selectedPipeSubtype
@@ -56,7 +59,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      await MockDataService.instance.submitReport(report);
+      await ReportService.instance.submitReport(report);
       _locationController.clear();
       _descriptionController.clear();
       setState(() {
@@ -68,11 +71,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           context,
         ).showSnackBar(const SnackBar(content: Text('Report sent to admin')));
       }
-    } catch (e) {
+    } on ReportException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Failed to send report: $e')));
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -203,7 +206,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ),
                       const SizedBox(height: 32),
                       StreamBuilder<List<ReportEntry>>(
-                        stream: MockDataService.instance.watchReports(),
+                        stream: _myReports,
                         builder: (context, snapshot) {
                           final reports = snapshot.data ?? const <ReportEntry>[];
                           return Column(

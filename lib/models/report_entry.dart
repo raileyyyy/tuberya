@@ -1,7 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 enum ReportType { leak, pipeRepair }
 
 extension ReportTypeX on ReportType {
   String get label => this == ReportType.leak ? 'Leak Detected' : 'Pipe Repair';
+
+  /// Stored value, kept snake_case to match the rest of the Firestore schema.
+  String get wireValue => this == ReportType.leak ? 'leak' : 'pipe_repair';
 }
 
 enum PipeIssueSubtype { burst, jointLeak, valveMalfunction, corrosion, other }
@@ -19,6 +24,21 @@ extension PipeIssueSubtypeX on PipeIssueSubtype {
         return 'Corrosion / Rust';
       case PipeIssueSubtype.other:
         return 'Other';
+    }
+  }
+
+  String get wireValue {
+    switch (this) {
+      case PipeIssueSubtype.burst:
+        return 'burst';
+      case PipeIssueSubtype.jointLeak:
+        return 'joint_leak';
+      case PipeIssueSubtype.valveMalfunction:
+        return 'valve_malfunction';
+      case PipeIssueSubtype.corrosion:
+        return 'corrosion';
+      case PipeIssueSubtype.other:
+        return 'other';
     }
   }
 }
@@ -53,6 +73,49 @@ class ReportEntry {
   String get typeLabel => type == ReportType.pipeRepair && pipeSubtype != null
       ? '${type.label} · ${pipeSubtype!.label}'
       : type.label;
+
+  factory ReportEntry.fromDocument(String id, Map<String, dynamic> row) {
+    return ReportEntry(
+      id: id,
+      type: _typeFromWire(row['type']),
+      pipeSubtype: _subtypeFromWire(row['pipe_subtype']),
+      location: row['location'] as String? ?? '',
+      description: row['description'] as String? ?? '',
+      submittedAt: _asDateTime(row['submitted_at']) ?? DateTime.now(),
+      status: row['status'] as String? ?? statusPending,
+      householdId: row['household_id'] as String?,
+      reportedBy: row['reported_by'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toDocument() {
+    return {
+      'type': type.wireValue,
+      'pipe_subtype': pipeSubtype?.wireValue,
+      'location': location,
+      'description': description,
+      'status': status,
+    };
+  }
+
+  static ReportType _typeFromWire(Object? value) {
+    return value == ReportType.pipeRepair.wireValue
+        ? ReportType.pipeRepair
+        : ReportType.leak;
+  }
+
+  static PipeIssueSubtype? _subtypeFromWire(Object? value) {
+    for (final subtype in PipeIssueSubtype.values) {
+      if (subtype.wireValue == value) return subtype;
+    }
+    return null;
+  }
+
+  static DateTime? _asDateTime(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
 
   ReportEntry copyWith({
     String? id,

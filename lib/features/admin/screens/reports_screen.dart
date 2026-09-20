@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/dialog_helper.dart';
 import '../../../models/report_entry.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/report_service.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/empty_state.dart';
 
-class AdminReportsScreen extends StatelessWidget {
+class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
+
+  @override
+  State<AdminReportsScreen> createState() => _AdminReportsScreenState();
+}
+
+class _AdminReportsScreenState extends State<AdminReportsScreen> {
+  late final Stream<List<ReportEntry>> _reports =
+      ReportService.instance.watchReports();
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +38,7 @@ class AdminReportsScreen extends StatelessWidget {
             bottom: 0,
             child: AppContentCard(
               child: StreamBuilder<List<ReportEntry>>(
-                stream: MockDataService.instance.watchReports(),
+                stream: _reports,
                 builder: (context, snapshot) {
                   final reports = snapshot.data ?? const <ReportEntry>[];
 
@@ -220,7 +229,25 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
     ReportEntry.statusResolved,
   ];
 
+  /// The live document, so the dialog follows a change made elsewhere while
+  /// it is open.
+  late final Stream<ReportEntry?> _report =
+      ReportService.instance.watchReport(widget.report.id);
+
   late String _pendingStatus = widget.report.status;
+  bool _isSaving = false;
+
+  Future<void> _saveStatus(String reportId) async {
+    setState(() => _isSaving = true);
+    try {
+      await ReportService.instance.updateReportStatus(reportId, _pendingStatus);
+      if (mounted) Navigator.of(context).pop();
+    } on ReportException catch (error) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      DialogHelper.showSnackbarError(context, error.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -231,15 +258,12 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: StreamBuilder<List<ReportEntry>>(
-            stream: MockDataService.instance.watchReports(),
-            initialData: const [],
+          child: StreamBuilder<ReportEntry?>(
+            stream: _report,
+            initialData: widget.report,
             builder: (context, snapshot) {
               // Keep dialog in sync if the underlying report changes elsewhere.
-              final latest = (snapshot.data ?? const <ReportEntry>[])
-                  .where((r) => r.id == widget.report.id)
-                  .cast<ReportEntry?>()
-                  .firstWhere((_) => true, orElse: () => widget.report) ?? widget.report;
+              final latest = snapshot.data ?? widget.report;
 
               final pillColor = _statusColor(_pendingStatus);
               final hasPendingChange = _pendingStatus != latest.status;
@@ -349,15 +373,8 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
 
                       // Confirm button
                       ElevatedButton.icon(
-                        onPressed: hasPendingChange
-                            ? () {
-                                MockDataService.instance.updateReportStatus(
-                                  latest.id,
-                                  _pendingStatus,
-                                );
-
-                                Navigator.of(context).pop();
-                              }
+                        onPressed: hasPendingChange && !_isSaving
+                            ? () => _saveStatus(latest.id)
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0B84A5),

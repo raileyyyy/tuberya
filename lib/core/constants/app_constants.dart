@@ -15,6 +15,8 @@ class AppConstants {
   static const String statusRejected = 'rejected';
   static const String statusDisabled = 'disabled';
 
+  static const String defaultHouseholdId = 'household-1';
+
   static const String timeFormat = 'hh:mm a';
   static const String dateFormat = 'MMM d';
   static const String fullDateFormat = 'MMM d, yyyy';
