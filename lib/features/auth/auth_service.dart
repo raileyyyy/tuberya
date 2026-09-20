@@ -517,6 +517,7 @@ class AuthService {
       requestedRole: normalisedRequest,
       status: AppConstants.statusPending,
       householdId: null,
+      createdAt: DateTime.now(),
     );
     _publish(user);
     return user;

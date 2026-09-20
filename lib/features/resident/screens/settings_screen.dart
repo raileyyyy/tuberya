@@ -155,12 +155,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            // No account-age or sensor-uptime metric exists in the
-                            // data model yet — these two are illustrative
-                            // placeholders (same convention as the rest of
-                            // MockDataService's seeded demo values) pending a
-                            // real backing field.
-                            const Expanded(child: _StatTile(value: '45', label: 'Days Active')),
+                            Expanded(
+                              child: _StatTile(
+                                value: user?.daysActive?.toString() ?? '—',
+                                label: 'Days Active',
+                              ),
+                            ),
                             const SizedBox(width: 12),
                             const Expanded(child: _StatTile(value: '99.2%', label: 'Uptime')),
                           ],

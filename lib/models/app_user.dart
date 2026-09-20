@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../core/constants/app_constants.dart';
 
 class AppUser {
@@ -9,6 +11,7 @@ class AppUser {
   final String requestedRole;
   final String status;
   final String? householdId;
+  final DateTime? createdAt;
 
   const AppUser({
     required this.id,
@@ -19,6 +22,7 @@ class AppUser {
     required this.requestedRole,
     required this.status,
     this.householdId,
+    this.createdAt,
   });
 
   bool get isAdmin => role == AppConstants.roleAdmin;
@@ -33,6 +37,12 @@ class AppUser {
 
   String get displayIdentifier => email ?? phone ?? '—';
 
+  int? get daysActive {
+    final createdAt = this.createdAt;
+    if (createdAt == null) return null;
+    return DateTime.now().difference(createdAt).inDays;
+  }
+
   factory AppUser.fromProfile(String id, Map<String, dynamic> row) {
     return AppUser(
       id: id,
@@ -44,7 +54,14 @@ class AppUser {
           row['requested_role'] as String? ?? AppConstants.roleResident,
       status: row['status'] as String? ?? AppConstants.statusPending,
       householdId: row['household_id'] as String?,
+      createdAt: _asDateTime(row['created_at']),
     );
+  }
+
+  static DateTime? _asDateTime(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
   }
 
   AppUser copyWith({
@@ -56,6 +73,7 @@ class AppUser {
     String? requestedRole,
     String? status,
     String? householdId,
+    DateTime? createdAt,
   }) {
     return AppUser(
       id: id ?? this.id,
@@ -66,6 +84,7 @@ class AppUser {
       requestedRole: requestedRole ?? this.requestedRole,
       status: status ?? this.status,
       householdId: householdId ?? this.householdId,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 }
