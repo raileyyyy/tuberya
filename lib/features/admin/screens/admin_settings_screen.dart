@@ -5,7 +5,9 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
+import '../../../models/user_settings.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/settings_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
@@ -22,7 +24,8 @@ class AdminSettingsScreen extends StatefulWidget {
 }
 
 class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
-  bool _pushNotificationsEnabled = true;
+  late final Stream<UserSettings> _settings =
+      SettingsService.instance.watchSettings();
 
   Future<void> _handleLogout() async {
     final confirmed = await DialogHelper.showConfirmationDialog(
@@ -171,16 +174,25 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   const SizedBox(height: 26),
                   const AppSectionHeader(title: 'Notifications'),
                   const SizedBox(height: 12),
-                  Card(
-                    child: SwitchListTile(
-                      title: const Text('Push Notifications'),
-                      subtitle: const Text(
-                        'Get notified when a suspect condition or leak is detected.',
-                      ),
-                      value: _pushNotificationsEnabled,
-                      onChanged: (value) =>
-                          setState(() => _pushNotificationsEnabled = value),
-                    ),
+                  StreamBuilder<UserSettings>(
+                    stream: _settings,
+                    initialData: SettingsService.instance.settings,
+                    builder: (context, snapshot) {
+                      final settings =
+                          snapshot.data ?? SettingsService.instance.settings;
+
+                      return Card(
+                        child: SwitchListTile(
+                          title: const Text('Push Notifications'),
+                          subtitle: const Text(
+                            'Get notified when a suspect condition or leak is detected.',
+                          ),
+                          value: settings.pushNotifications,
+                          onChanged: (value) => SettingsService.instance
+                              .setPushNotifications(value),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 26),
                   CustomButton(

@@ -25,6 +25,7 @@ import 'features/resident/screens/settings_screen.dart';
 import 'models/leak_alert.dart';
 import 'routes/app_routes.dart';
 import 'services/onboarding_service.dart';
+import 'services/settings_service.dart';
 import 'shared/layouts/admin_shell.dart';
 import 'shared/layouts/resident_shell.dart';
 
@@ -34,6 +35,7 @@ Future<void> main() async {
   await Env.load();
 
   await Firebase.initializeApp(options: Env.firebaseOptions);
+  await SettingsService.instance.init();
   await ThemeProvider().init();
   runApp(const TuBeryaApp());
 }
