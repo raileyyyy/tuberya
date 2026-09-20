@@ -1,22 +1,17 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../core/constants/app_constants.dart';
 import '../core/constants/sensor_thresholds.dart';
 import '../models/analytics_summary.dart';
 import '../models/household.dart';
 import '../models/leak_alert.dart';
 import '../models/pipe_segment.dart';
 import '../models/pipe_telemetry.dart';
-import '../models/sensing_schedule.dart';
 import '../models/sensor_node.dart';
 import '../models/threshold_config.dart';
 import 'telemetry_service.dart';
-import '../models/report_entry.dart';
 
-/// Front-end data source for sensors, segments, alerts and analytics.
-///
-/// Flow and both vibration sensors are live, fed by [TelemetryService].
-/// Pressure, alerts, thresholds, schedules and analytics are still simulated.
 class MockDataService {
   MockDataService._internal() {
     _seed();
@@ -39,9 +34,6 @@ class MockDataService {
   final Map<String, PipeSegment> _pipeSegments = {};
   final List<LeakAlert> _alerts = [];
   final Map<String, ThresholdConfig> _thresholds = {};
-  final Map<String, SensingSchedule> _schedules = {};
-  final List<ReportEntry> _reports = [];
-  final _reportController = StreamController<List<ReportEntry>>.broadcast();
 
   final _segmentController =
       StreamController<Map<String, PipeSegment>>.broadcast();
@@ -49,7 +41,7 @@ class MockDataService {
       StreamController<Map<String, SensorNode>>.broadcast();
   final _alertController = StreamController<List<LeakAlert>>.broadcast();
 
-  static const String defaultHouseholdId = 'household-1';
+  static const String defaultHouseholdId = AppConstants.defaultHouseholdId;
   static const String defaultSegmentId = 'segment-1';
 
   void _seed() {
@@ -126,9 +118,6 @@ class MockDataService {
     );
 
     _thresholds[defaultHouseholdId] = ThresholdConfig.defaults(
-      defaultHouseholdId,
-    );
-    _schedules[defaultHouseholdId] = SensingSchedule.defaults(
       defaultHouseholdId,
     );
 
@@ -275,33 +264,6 @@ class MockDataService {
     return filtered;
   }
 
-  List<ReportEntry> _sortReports(List<ReportEntry> reports) {
-  final copy = List<ReportEntry>.of(reports);
-  copy.sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
-  return copy;
-}
-
-Stream<List<ReportEntry>> watchReports() async* {
-  yield _sortReports(_reports);
-  yield* _reportController.stream.map(_sortReports);
-}
-
-Future<void> submitReport(ReportEntry report) async {
-  final withId = report.copyWith(
-    id: 'report-${DateTime.now().microsecondsSinceEpoch}',
-    householdId: defaultHouseholdId,
-  );
-  _reports.add(withId);
-  _reportController.add(List.unmodifiable(_reports));
-}
-
-Future<void> updateReportStatus(String reportId, String status) async {
-  final index = _reports.indexWhere((r) => r.id == reportId);
-  if (index == -1) return;
-  _reports[index] = _reports[index].copyWith(status: status);
-  _reportController.add(List.unmodifiable(_reports));
-}
-
   /// Emits the current snapshot immediately on subscribe, then live updates.
   ///
   /// A plain `_alertController.stream.map(...)` would miss its first event:
@@ -390,14 +352,6 @@ Future<void> updateReportStatus(String reportId, String status) async {
     );
   }
 
-  SensingSchedule getSchedule(String householdId) {
-    return _schedules[householdId] ?? SensingSchedule.defaults(householdId);
-  }
-
-  Future<void> updateSchedule(SensingSchedule schedule) async {
-    _schedules[schedule.householdId] = schedule;
-  }
-
   /// Illustrative admin analytics for the given reporting period — not yet
   /// wired to a real aggregation pipeline, so figures are scaled from the
   /// '7 Days' reference numbers rather than derived from [_alerts], which
@@ -452,7 +406,6 @@ Future<void> updateReportStatus(String reportId, String status) async {
   _segmentController.close();
   _sensorController.close();
   _alertController.close();
-  _reportController.close(); // add this
   }
 }
 

@@ -6,15 +6,13 @@ import '../../../core/utils/helpers.dart';
 import '../../../models/pipe_segment.dart';
 import '../../../models/sensing_schedule.dart';
 import '../../../models/sensor_node.dart';
+import '../../../services/config_service.dart';
 import '../../../services/mock_data_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/custom_button.dart';
 
-/// Device metadata isn't modeled yet — same "illustrative placeholder"
-/// convention as the resident Settings screen's usage stats, pending real
-/// device-registration fields.
 const String _deviceId = 'HP-2026-A1B2';
 const String _firmwareVersion = 'v1.2.4';
 
@@ -26,9 +24,33 @@ class SystemConfigScreen extends StatefulWidget {
 }
 
 class _SystemConfigScreenState extends State<SystemConfigScreen> {
-  static const String _householdId = MockDataService.defaultHouseholdId;
+  late final String _householdId = ConfigService.instance.currentHouseholdId;
 
-  late SensingSchedule _schedule = MockDataService.instance.getSchedule(_householdId);
+  late SensingSchedule _schedule = SensingSchedule.defaults(_householdId);
+
+  late SensingSchedule _savedSchedule = _schedule;
+
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSchedule();
+  }
+
+  Future<void> _loadSchedule() async {
+    try {
+      final schedule = await ConfigService.instance.loadSchedule(_householdId);
+      if (!mounted) return;
+      setState(() {
+        _schedule = schedule;
+        _savedSchedule = schedule;
+      });
+    } on ConfigException catch (error) {
+      if (!mounted) return;
+      DialogHelper.showSnackbarError(context, error.message);
+    }
+  }
 
   Future<void> _pickTime({required bool isStart}) async {
     final initial = isStart ? _schedule.inactiveStart : _schedule.inactiveEnd;
@@ -41,14 +63,22 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
   }
 
   Future<void> _handleSave() async {
-    await MockDataService.instance.updateSchedule(_schedule);
-    if (mounted) {
+    setState(() => _isSaving = true);
+    try {
+      await ConfigService.instance.saveSchedule(_schedule);
+      if (!mounted) return;
+      setState(() => _savedSchedule = _schedule);
       DialogHelper.showSnackbarSuccess(context, 'Configuration saved.');
+    } on ConfigException catch (error) {
+      if (!mounted) return;
+      DialogHelper.showSnackbarError(context, error.message);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   void _handleCancel() {
-    setState(() => _schedule = MockDataService.instance.getSchedule(_householdId));
+    setState(() => _schedule = _savedSchedule);
     AdminShell.switchTab(context, 0);
   }
 
@@ -175,9 +205,18 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  CustomButton(label: 'Save Configuration', icon: Icons.save_outlined, onPressed: _handleSave),
+                  CustomButton(
+                    label: 'Save Configuration',
+                    icon: Icons.save_outlined,
+                    isLoading: _isSaving,
+                    onPressed: _handleSave,
+                  ),
                   const SizedBox(height: 12),
-                  CustomButton(label: 'Cancel', isOutlined: true, onPressed: _handleCancel),
+                  CustomButton(
+                    label: 'Cancel',
+                    isOutlined: true,
+                    onPressed: _isSaving ? null : _handleCancel,
+                  ),
                 ],
               ),
             ),
