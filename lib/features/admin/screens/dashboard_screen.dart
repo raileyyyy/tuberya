@@ -1,3 +1,4 @@
+import '../../../core/theme/theme_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,109 +25,141 @@ class DashboardScreen extends StatelessWidget {
     final data = MockDataService.instance;
     const householdId = MockDataService.defaultHouseholdId;
     final themeProvider = context.watch<ThemeProvider>();
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
     return SizedBox.expand(
-      child: Stack(
-        children: [
-          AppHeaderBanner(
-            title: 'TuBerya',
-            subtitle: 'Admin monitoring',
-            actions: [
-              AppHeaderIconButton(
-                onPressed: themeProvider.toggleTheme,
-                tooltip: themeProvider.isDarkMode ? 'Light Mode' : 'Dark Mode',
-                icon: themeProvider.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              ),
-            ],
-          ),
-          Positioned(
-            top: cardTop,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppContentCard(
-              child: StreamBuilder<PipeSegment?>(
-                stream: data.watchPipeSegment(MockDataService.defaultSegmentId),
-                initialData: data.currentSegment(MockDataService.defaultSegmentId),
-                builder: (context, segmentSnapshot) {
-                  final segment = segmentSnapshot.data;
+      child: AppPageLayout(
+        header: AppHeaderBanner(
+          title: 'TuBerya',
+          subtitle: 'Admin monitoring',
+          actions: [
+            AppHeaderIconButton(
+              onPressed: themeProvider.toggleTheme,
+              tooltip: themeProvider.isDarkMode ? 'Light Mode' : 'Dark Mode',
+              icon: themeProvider.isDarkMode
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+          ],
+        ),
+        child: AppContentCard(
+          child: StreamBuilder<PipeSegment?>(
+            stream: data.watchPipeSegment(MockDataService.defaultSegmentId),
+            initialData: data.currentSegment(MockDataService.defaultSegmentId),
+            builder: (context, segmentSnapshot) {
+              final segment = segmentSnapshot.data;
 
-                  return StreamBuilder<List<SensorNode>>(
-                    stream: data.watchSensorNodes(householdId),
-                    initialData: data.currentSensorNodes(householdId),
-                    builder: (context, sensorSnapshot) {
-                      final sensors = sensorSnapshot.data ?? const <SensorNode>[];
+              return StreamBuilder<List<SensorNode>>(
+                stream: data.watchSensorNodes(householdId),
+                initialData: data.currentSensorNodes(householdId),
+                builder: (context, sensorSnapshot) {
+                  final sensors = sensorSnapshot.data ?? const <SensorNode>[];
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const AppSectionHeader(title: 'System Status'),
-                          const SizedBox(height: 12),
-                          SegmentStatusRow(segment: segment),
-                          const SizedBox(height: 26),
-                          AppSectionHeader(
-                            title: 'Live Sensor Data',
-                            trailing: TextButton.icon(
-                              onPressed: () => Navigator.pushNamed(context, AppRoutes.adminNodeManagement),
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: const Size(0, 0),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              icon: const Icon(Icons.sensors_rounded, size: 16),
-                              label: const Text('Manage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppSectionHeader(title: 'System Status'),
+                      const SizedBox(height: 12),
+                      SegmentStatusRow(segment: segment),
+                      if (sensors
+                              .where((sensor) => !sensor.isSimulated)
+                              .isNotEmpty &&
+                          sensors
+                              .where((sensor) => !sensor.isSimulated)
+                              .every((sensor) => !sensor.isOnline)) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          'Sensors are offline. Status may be out of date.',
+                          style: TextStyle(
+                            color: ThemeColors.getTextSecondary(context),
+                            fontSize: 12,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 26),
+                      AppSectionHeader(
+                        title: 'Live Sensor Data',
+                        trailing: TextButton.icon(
+                          onPressed: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.adminNodeManagement,
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 0),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.sensors_rounded, size: 16),
+                          label: const Text(
+                            'Manage',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          LiveSensorCards(sensors: sensors),
-                          const SizedBox(height: 26),
-                          AppSectionHeader(
-                            title: 'Recent Alerts',
-                            trailing: TextButton(
-                              onPressed: () => AdminShell.switchTab(context, 1),
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: const Size(0, 0),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: const Text('View All', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      LiveSensorCards(sensors: sensors),
+                      const SizedBox(height: 26),
+                      AppSectionHeader(
+                        title: 'Recent Alerts',
+                        trailing: TextButton(
+                          onPressed: () => AdminShell.switchTab(context, 1),
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 0),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            'View All',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          StreamBuilder<List<LeakAlert>>(
-                            stream: data.watchAlerts(status: LeakAlert.statusActive),
-                            builder: (context, alertSnapshot) {
-                              final alerts = (alertSnapshot.data ?? const <LeakAlert>[]).take(2).toList();
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      StreamBuilder<List<LeakAlert>>(
+                        stream: data.watchAlerts(
+                          status: LeakAlert.statusActive,
+                        ),
+                        builder: (context, alertSnapshot) {
+                          final alerts =
+                              (alertSnapshot.data ?? const <LeakAlert>[])
+                                  .take(2)
+                                  .toList();
 
-                              if (alerts.isEmpty) {
-                                return const EmptyState(
-                                  icon: Icons.check_circle_outline,
-                                  message: 'No active alerts. The system is currently normal.',
-                                );
-                              }
+                          if (alerts.isEmpty) {
+                            return const EmptyState(
+                              icon: Icons.check_circle_outline,
+                              message: 'No active alerts to display.',
+                            );
+                          }
 
-                              return Column(
-                                children: [
-                                  for (final alert in alerts)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 10),
-                                      child: AlertPreviewCard(alert: alert, onTap: () => AdminShell.switchTab(context, 1)),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      );
-                    },
+                          return Column(
+                            children: [
+                              for (final alert in alerts)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: AlertPreviewCard(
+                                    alert: alert,
+                                    onTap: () =>
+                                        AdminShell.switchTab(context, 1),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                   );
                 },
-              ),
-            ),
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }

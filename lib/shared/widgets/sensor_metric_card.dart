@@ -1,17 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/theme_colors.dart';
 
-
 class SensorMetricCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final String unit;
-  final Color color;
-
-  final bool isSimulated;
-  final bool isOffline;
-
   const SensorMetricCard({
     super.key,
     required this.icon,
@@ -22,87 +12,92 @@ class SensorMetricCard extends StatelessWidget {
     this.isSimulated = false,
     this.isOffline = false,
   });
-
+  final IconData icon;
+  final String label, value, unit;
+  final Color color;
+  final bool isSimulated, isOffline;
   @override
   Widget build(BuildContext context) {
+    final accent = ThemeColors.getPrimary(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: ThemeColors.getCardBackground(context),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: ThemeColors.getBorderColor(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  color: accent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 18),
+                child: Icon(icon, color: accent, size: 22),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: ThemeColors.getTextPrimary(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              const Spacer(),
+              if (isSimulated || isOffline)
+                Flexible(
+                  flex: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(
+                      isSimulated ? 'Sample' : 'Offline',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 10,
+                        height: 1.4,
+                        color: ThemeColors.getTextTertiary(context),
+                      ),
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              if (isSimulated || isOffline) ...[
-                const SizedBox(width: 6),
-                _SourceBadge(label: isSimulated ? 'simulated' : 'offline'),
-              ],
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          const SizedBox(height: 16),
+          Text(
+            label,
+            style: TextStyle(
+              color: ThemeColors.getTextSecondary(context),
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 4,
             children: [
-              Text(value, style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w800)),
-              const SizedBox(width: 4),
               Text(
-                unit,
-                style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 13, fontWeight: FontWeight.w600),
+                isOffline ? '—' : value,
+                style: TextStyle(
+                  fontSize: 28,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.8,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: ThemeColors.getTextPrimary(context),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  unit,
+                  style: TextStyle(
+                    color: ThemeColors.getTextTertiary(context),
+                    fontSize: 12,
+                  ),
+                ),
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Small muted chip qualifying where a reading came from.
-class _SourceBadge extends StatelessWidget {
-  final String label;
-
-  const _SourceBadge({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ThemeColors.getTextTertiary(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600),
       ),
     );
   }

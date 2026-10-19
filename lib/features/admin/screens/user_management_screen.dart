@@ -60,7 +60,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       title: willDisable ? 'Disable account?' : 'Re-enable account?',
       message: willDisable
           ? '${user.name} will be blocked from signing in. '
-              'Their profile is kept and you can re-enable it later.'
+                'Their profile is kept and you can re-enable it later.'
           : '${user.name} will be able to sign in again.',
       confirmText: willDisable ? 'Disable' : 'Enable',
       isDangerous: willDisable,
@@ -73,9 +73,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       if (!mounted) return;
       DialogHelper.showSnackbarSuccess(
         context,
-        willDisable
-            ? '${user.name} disabled.'
-            : '${user.name} re-enabled.',
+        willDisable ? '${user.name} disabled.' : '${user.name} re-enabled.',
       );
     } on AuthException catch (error) {
       if (!mounted) return;
@@ -87,75 +85,64 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
-
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            AppHeaderBanner(
-              leading: AppHeaderBackButton(
-                onPressed: () => Navigator.pop(context),
-              ),
-              title: 'Manage Accounts',
-              subtitle: 'View, edit, or disable resident accounts',
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.pop(context),
             ),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: StreamBuilder<List<AppUser>>(
-                  stream: _authService.watchAllProfiles(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const EmptyState(
-                        icon: Icons.lock_outline,
-                        message:
-                            'Could not load accounts. Only an approved '
-                            'admin can view this list.',
-                      );
-                    }
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const LoadingIndicator();
-                    }
+            title: 'Manage Accounts',
+            subtitle: 'View, edit, or disable resident accounts',
+          ),
+          child: AppContentCard(
+            child: StreamBuilder<List<AppUser>>(
+              stream: _authService.watchAllProfiles(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const EmptyState(
+                    icon: Icons.lock_outline,
+                    message:
+                        'Could not load accounts. Only an approved '
+                        'admin can view this list.',
+                  );
+                }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LoadingIndicator();
+                }
 
-                    final users = snapshot.data ?? const <AppUser>[];
-                    if (users.isEmpty) {
-                      return const EmptyState(
-                        icon: Icons.people_outline,
-                        message: 'No accounts found.',
-                      );
-                    }
+                final users = snapshot.data ?? const <AppUser>[];
+                if (users.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.people_outline,
+                    message: 'No accounts found.',
+                  );
+                }
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSectionHeader(
-                          title: 'All Accounts',
-                          subtitle: '${users.length} total',
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppSectionHeader(
+                      title: 'All Accounts',
+                      subtitle: '${users.length} total',
+                    ),
+                    const SizedBox(height: 16),
+                    for (final user in users)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _UserRowCard(
+                          user: user,
+                          isEditable: _isEditable(user),
+                          isBusy: _busy.contains(user.id),
+                          onEdit: () => _edit(user),
+                          onToggleDisabled: () => _toggleDisabled(user),
                         ),
-                        const SizedBox(height: 16),
-                        for (final user in users)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _UserRowCard(
-                              user: user,
-                              isEditable: _isEditable(user),
-                              isBusy: _busy.contains(user.id),
-                              onEdit: () => _edit(user),
-                              onToggleDisabled: () => _toggleDisabled(user),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+                      ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -222,11 +209,7 @@ class _UserRowCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 10),
-          Row(
-            children: [
-              _RoleBadge(role: user.role),
-            ],
-          ),
+          Row(children: [_RoleBadge(role: user.role)]),
           const SizedBox(height: 14),
           if (isBusy)
             const Padding(
@@ -338,8 +321,9 @@ class _RoleBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAdmin = role == AppConstants.roleAdmin;
-    final color =
-        isAdmin ? ThemeColors.getPrimaryDark(context) : ThemeColors.getTextSecondary(context);
+    final color = isAdmin
+        ? ThemeColors.getPrimaryDark(context)
+        : ThemeColors.getTextSecondary(context);
     final label = isAdmin ? 'Admin' : 'Resident';
 
     return Container(
@@ -475,10 +459,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: const Text('Save'),
-        ),
+        FilledButton(onPressed: _submit, child: const Text('Save')),
       ],
     );
   }

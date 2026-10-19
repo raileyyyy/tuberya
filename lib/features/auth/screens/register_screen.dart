@@ -1,3 +1,4 @@
+import '../../../shared/widgets/app_header_banner.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_colors.dart';
@@ -76,7 +77,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      DialogHelper.showSnackbarError(context, AuthService.getRegisterErrorMessage(error));
+      DialogHelper.showSnackbarError(
+        context,
+        AuthService.getRegisterErrorMessage(error),
+      );
     }
   }
 
@@ -111,7 +115,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             _isLoading = false;
             _awaitingSmsCode = true;
           });
-          DialogHelper.showSnackbarError(context, AuthService.getPhoneErrorMessage(error));
+          DialogHelper.showSnackbarError(
+            context,
+            AuthService.getPhoneErrorMessage(error),
+          );
         },
       );
     } on AuthException catch (error) {
@@ -120,7 +127,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _isLoading = false;
         _awaitingSmsCode = true;
       });
-      DialogHelper.showSnackbarError(context, AuthService.getPhoneErrorMessage(error));
+      DialogHelper.showSnackbarError(
+        context,
+        AuthService.getPhoneErrorMessage(error),
+      );
     }
   }
 
@@ -141,7 +151,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _goToLanding(user);
     } on AuthException catch (error) {
       if (!mounted) return;
-      DialogHelper.showSnackbarError(context, AuthService.getPhoneErrorMessage(error));
+      DialogHelper.showSnackbarError(
+        context,
+        AuthService.getPhoneErrorMessage(error),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -155,173 +168,220 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAuthHeaderContentHeight - kAuthCardOverlap;
-
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            const AuthHeaderBanner(),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: _awaitingSmsCode
-                    ? _buildCodeStep(context)
-                    : Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Create Account',
-                        style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Sign up to get started',
-                        style: TextStyle(color: ThemeColors.getTextSecondary(context)),
-                      ),
-                      const SizedBox(height: 28),
-                      LabeledTextField(
-                        label: 'Name',
-                        controller: _nameController,
-                        hintText: 'Full Name',
-                        icon: Icons.person_outline,
-                        validator: (value) =>
-                            (value == null || value.trim().isEmpty) ? 'Name is required.' : null,
-                      ),
-                      const SizedBox(height: 16),
-                      LabeledTextField(
-                        label: 'Email',
-                        controller: _emailController,
-                        hintText: 'your.email@example.com',
-                        icon: Icons.email_outlined,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) return 'Email is required.';
-                          if (!value.contains('@')) return 'Enter a valid email.';
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      LabeledTextField(
-                        label: 'Password',
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        icon: Icons.lock_outline,
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+        child: AppPageLayout(
+          header: const AuthHeaderBanner(),
+          child: AppContentCard(
+            child: _awaitingSmsCode
+                ? _buildCodeStep(context)
+                : Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Create Account',
+                          style: Theme.of(context).textTheme.displaySmall
+                              ?.copyWith(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) return 'Password is required.';
-                          if (value.length < 6) return 'Password must be at least 6 characters.';
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      LabeledTextField(
-                        label: 'Confirm Password',
-                        controller: _confirmPasswordController,
-                        obscureText: _obscureConfirmPassword,
-                        icon: Icons.lock_outline,
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        const SizedBox(height: 6),
+                        Text(
+                          'Sign up to get started',
+                          style: TextStyle(
+                            color: ThemeColors.getTextSecondary(context),
                           ),
-                          onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                         ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) return 'Please confirm your password.';
-                          if (value != _passwordController.text) return 'Passwords do not match.';
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      LabeledTextField(
-                        label: 'Phone Number',
-                        controller: _phoneController,
-                        hintText: '+639171234567',
-                        icon: Icons.smartphone_outlined,
-                        keyboardType: TextInputType.phone,
-                        validator: (value) {
-                          final trimmed = value?.trim() ?? '';
-                          if (trimmed.isEmpty) return 'Phone number is required.';
-                          // Firebase requires E.164, so the country code is not optional.
-                          if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(trimmed)) {
-                            return 'Use the international format, e.g. +639171234567.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      Text('Role', style: Theme.of(context).textTheme.labelLarge),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _RoleOption(
-                              label: 'Resident',
-                              icon: Icons.home_outlined,
-                              isSelected: _selectedRole == AppConstants.roleResident,
-                              onTap: () => setState(
-                                  () => _selectedRole = AppConstants.roleResident),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _RoleOption(
-                              label: 'Admin',
-                              icon: Icons.engineering_outlined,
-                              isSelected: _selectedRole == AppConstants.roleAdmin,
-                              onTap: () => setState(
-                                  () => _selectedRole = AppConstants.roleAdmin),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        _selectedRole == AppConstants.roleAdmin
-                            ? 'Admin accounts are granted by an existing administrator. '
-                                'Your request will be reviewed after you verify your email.'
-                            : 'An administrator reviews every new account before it can sign in.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: ThemeColors.getTextSecondary(context),
+                        const SizedBox(height: 28),
+                        LabeledTextField(
+                          label: 'Name',
+                          controller: _nameController,
+                          hintText: 'Full Name',
+                          icon: Icons.person_outline,
+                          validator: (value) =>
+                              (value == null || value.trim().isEmpty)
+                              ? 'Name is required.'
+                              : null,
                         ),
-                      ),
-                      const SizedBox(height: 28),
-                      CustomButton(label: 'Create Account', isLoading: _isLoading, onPressed: _handleRegister),
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Already have an account? ', style: TextStyle(color: ThemeColors.getTextSecondary(context))),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        const SizedBox(height: 16),
+                        LabeledTextField(
+                          label: 'Email',
+                          controller: _emailController,
+                          hintText: 'your.email@example.com',
+                          icon: Icons.email_outlined,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Email is required.';
+                            }
+                            if (!value.contains('@')) {
+                              return 'Enter a valid email.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        LabeledTextField(
+                          label: 'Password',
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          icon: Icons.lock_outline,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
                             ),
-                            onPressed: () => Navigator.pushReplacementNamed(context, AppRoutes.login),
-                            child: const Text('Sign in', style: TextStyle(decoration: TextDecoration.underline)),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                           ),
-                        ],
-                      ),
-                    ],
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Password is required.';
+                            }
+                            if (value.length < 6) {
+                              return 'Password must be at least 6 characters.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        LabeledTextField(
+                          label: 'Confirm Password',
+                          controller: _confirmPasswordController,
+                          obscureText: _obscureConfirmPassword,
+                          icon: Icons.lock_outline,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscureConfirmPassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscureConfirmPassword =
+                                  !_obscureConfirmPassword,
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please confirm your password.';
+                            }
+                            if (value != _passwordController.text) {
+                              return 'Passwords do not match.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        LabeledTextField(
+                          label: 'Phone Number',
+                          controller: _phoneController,
+                          hintText: '+639171234567',
+                          icon: Icons.smartphone_outlined,
+                          keyboardType: TextInputType.phone,
+                          validator: (value) {
+                            final trimmed = value?.trim() ?? '';
+                            if (trimmed.isEmpty) {
+                              return 'Phone number is required.';
+                            }
+                            // Firebase requires E.164, so the country code is not optional.
+                            if (!RegExp(
+                              r'^\+[1-9]\d{7,14}$',
+                            ).hasMatch(trimmed)) {
+                              return 'Use the international format, e.g. +639171234567.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Role',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _RoleOption(
+                                label: 'Resident',
+                                icon: Icons.home_outlined,
+                                isSelected:
+                                    _selectedRole == AppConstants.roleResident,
+                                onTap: () => setState(
+                                  () =>
+                                      _selectedRole = AppConstants.roleResident,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _RoleOption(
+                                label: 'Admin',
+                                icon: Icons.engineering_outlined,
+                                isSelected:
+                                    _selectedRole == AppConstants.roleAdmin,
+                                onTap: () => setState(
+                                  () => _selectedRole = AppConstants.roleAdmin,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _selectedRole == AppConstants.roleAdmin
+                              ? 'Admin accounts are granted by an existing administrator. '
+                                    'Your request will be reviewed after you verify your email.'
+                              : 'An administrator reviews every new account before it can sign in.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ThemeColors.getTextSecondary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        CustomButton(
+                          label: 'Create Account',
+                          isLoading: _isLoading,
+                          onPressed: _handleRegister,
+                        ),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              'Already have an account? ',
+                              style: TextStyle(
+                                color: ThemeColors.getTextSecondary(context),
+                              ),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () => Navigator.pushReplacementNamed(
+                                context,
+                                AppRoutes.login,
+                              ),
+                              child: const Text(
+                                'Sign in',
+                                style: TextStyle(
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -336,9 +396,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           Text(
             'Verify Your Phone',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                ),
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -402,7 +462,9 @@ class _RoleOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = ThemeColors.getPrimary(context);
-    final borderColor = isSelected ? primary : ThemeColors.getBorderColor(context);
+    final borderColor = isSelected
+        ? primary
+        : ThemeColors.getBorderColor(context);
 
     return InkWell(
       onTap: onTap,
@@ -412,16 +474,25 @@ class _RoleOption extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: borderColor, width: isSelected ? 2 : 1),
-          color: isSelected ? primary.withValues(alpha: 0.08) : ThemeColors.getCardBackground(context),
+          color: isSelected
+              ? primary.withValues(alpha: 0.08)
+              : ThemeColors.getCardBackground(context),
         ),
         child: Column(
           children: [
-            Icon(icon, color: isSelected ? primary : ThemeColors.getTextSecondary(context)),
+            Icon(
+              icon,
+              color: isSelected
+                  ? primary
+                  : ThemeColors.getTextSecondary(context),
+            ),
             const SizedBox(height: 6),
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? primary : ThemeColors.getTextSecondary(context),
+                color: isSelected
+                    ? primary
+                    : ThemeColors.getTextSecondary(context),
                 fontWeight: FontWeight.w600,
               ),
             ),

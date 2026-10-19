@@ -112,31 +112,21 @@ class _LinkPhoneScreenState extends State<LinkPhoneScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
-
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            AppHeaderBanner(
-              leading: AppHeaderBackButton(
-                onPressed: () => Navigator.pop(context),
-              ),
-              title: 'Phone Number',
-              subtitle: 'Verify your number',
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.pop(context),
             ),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child:
-                    _awaitingCode ? _buildCodeStep(context) : _buildNumberStep(context),
-              ),
-            ),
-          ],
+            title: 'Phone Number',
+            subtitle: 'Verify your number',
+          ),
+          child: AppContentCard(
+            child: _awaitingCode
+                ? _buildCodeStep(context)
+                : _buildNumberStep(context),
+          ),
         ),
       ),
     );
@@ -150,9 +140,9 @@ class _LinkPhoneScreenState extends State<LinkPhoneScreen> {
         children: [
           Text(
             'Add your phone number',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
@@ -198,9 +188,9 @@ class _LinkPhoneScreenState extends State<LinkPhoneScreen> {
         children: [
           Text(
             'Enter the code',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
@@ -240,9 +230,9 @@ class _LinkPhoneScreenState extends State<LinkPhoneScreen> {
             onPressed: _isLoading
                 ? null
                 : () => setState(() {
-                      _awaitingCode = false;
-                      _codeController.clear();
-                    }),
+                    _awaitingCode = false;
+                    _codeController.clear();
+                  }),
             child: const Text('Use a different number'),
           ),
         ],

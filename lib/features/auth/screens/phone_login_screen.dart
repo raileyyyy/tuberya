@@ -1,3 +1,4 @@
+import '../../../shared/widgets/app_header_banner.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme_colors.dart';
@@ -123,34 +124,19 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAuthHeaderContentHeight - kAuthCardOverlap;
-
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            const AuthHeaderBanner(),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: _step == _Step.enterNumber
-                    ? _buildNumberStep(context)
-                    : _buildCodeStep(context),
-              ),
+        child: AppPageLayout(
+          header: AuthHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.maybePop(context),
             ),
-            Positioned(
-              top: topInset + 4,
-              left: 4,
-              child: BackButton(
-                color: Colors.white,
-                onPressed: () => Navigator.maybePop(context),
-              ),
-            ),
-          ],
+          ),
+          child: AppContentCard(
+            child: _step == _Step.enterNumber
+                ? _buildNumberStep(context)
+                : _buildCodeStep(context),
+          ),
         ),
       ),
     );
@@ -165,9 +151,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           Text(
             'Sign in with Phone',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                ),
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -221,9 +207,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           Text(
             'Enter Code',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                ),
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -263,9 +249,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             onPressed: _isLoading
                 ? null
                 : () => setState(() {
-                      _step = _Step.enterNumber;
-                      _codeController.clear();
-                    }),
+                    _step = _Step.enterNumber;
+                    _codeController.clear();
+                  }),
             child: const Text('Use a different number'),
           ),
         ],

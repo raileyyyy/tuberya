@@ -1,48 +1,41 @@
 import 'package:flutter/material.dart';
-
 import '../../core/constants/sensor_thresholds.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../models/pipe_segment.dart';
 import 'status_pill.dart';
 
-/// The status pill + refresh affordance shown at the top of both the
-/// resident and admin dashboards.
 class SegmentStatusRow extends StatelessWidget {
-  final PipeSegment? segment;
-
   const SegmentStatusRow({super.key, required this.segment});
-
+  final PipeSegment? segment;
   @override
   Widget build(BuildContext context) {
-    final status = segment?.currentStatus ?? SensorThresholds.statusNormal;
-    final color = ThemeColors.getStatusColor(context, status);
-    final background = ThemeColors.getStatusBackground(context, status);
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        StatusPill(label: _statusLabel(status), color: color, backgroundColor: background, icon: Icons.circle),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: ThemeColors.getCardBackground(context),
-            shape: BoxShape.circle,
-            border: Border.all(color: ThemeColors.getBorderColor(context)),
-          ),
-          child: Icon(Icons.refresh_rounded, color: ThemeColors.getTextSecondary(context), size: 18),
-        ),
-      ],
+    final status = segment?.currentStatus;
+    final known =
+        status == SensorThresholds.statusNormal ||
+        status == SensorThresholds.statusSuspect ||
+        status == SensorThresholds.statusLeakDetected;
+    final color = known
+        ? ThemeColors.getStatusColor(context, status!)
+        : ThemeColors.getTextSecondary(context);
+    final label = !known
+        ? 'Unavailable'
+        : status == SensorThresholds.statusLeakDetected
+        ? 'Leak Detected'
+        : status == SensorThresholds.statusSuspect
+        ? 'Suspect'
+        : 'Normal';
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: StatusPill(
+        label: label,
+        color: color,
+        backgroundColor: color.withValues(alpha: 0.12),
+        icon: !known
+            ? Icons.help_outline_rounded
+            : status == SensorThresholds.statusNormal
+            ? Icons.check_circle_outline_rounded
+            : Icons.warning_amber_rounded,
+      ),
     );
-  }
-
-  String _statusLabel(String status) {
-    switch (status) {
-      case SensorThresholds.statusLeakDetected:
-        return 'Leak Detected';
-      case SensorThresholds.statusSuspect:
-        return 'Suspect';
-      default:
-        return 'Normal';
-    }
   }
 }

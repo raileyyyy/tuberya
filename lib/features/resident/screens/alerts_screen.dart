@@ -15,63 +15,60 @@ class AlertsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
-
     return SizedBox.expand(
-      child: Stack(
-        children: [
-          AppHeaderBanner(
-            leading: AppHeaderBackButton(
-              onPressed: () => ResidentShell.switchTab(context, 0),
-            ),
-            title: 'Active Alerts',
-            subtitle: 'Issues that need your attention',
+      child: AppPageLayout(
+        header: AppHeaderBanner(
+          leading: AppHeaderBackButton(
+            onPressed: () => ResidentShell.switchTab(context, 0),
           ),
-          Positioned(
-            top: cardTop,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppContentCard(
-              child: StreamBuilder<List<LeakAlert>>(
-                stream: MockDataService.instance.watchAlerts(status: LeakAlert.statusActive),
-                builder: (context, snapshot) {
-                  final alerts = snapshot.data ?? const <LeakAlert>[];
+          title: 'Active Alerts',
+          subtitle: 'Issues that need your attention',
+        ),
+        child: AppContentCard(
+          child: StreamBuilder<List<LeakAlert>>(
+            stream: MockDataService.instance.watchAlerts(
+              status: LeakAlert.statusActive,
+            ),
+            builder: (context, snapshot) {
+              final alerts = snapshot.data ?? const <LeakAlert>[];
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppSectionHeader(
-                        title: 'Current Issues',
-                        subtitle: '${alerts.length} active alert${alerts.length == 1 ? '' : 's'}',
-                      ),
-                      const SizedBox(height: 16),
-                      if (alerts.isEmpty)
-                        const EmptyState(
-                          icon: Icons.check_circle_outline,
-                          message: 'No active alerts. Your pipeline is currently normal.',
-                        )
-                      else
-                        Column(
-                          children: [
-                            for (final alert in alerts)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: AlertCard(
-                                  alert: alert,
-                                  onTap: () => Navigator.pushNamed(context, AppRoutes.alertDetail, arguments: alert),
-                                ),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSectionHeader(
+                    title: 'Current Issues',
+                    subtitle:
+                        '${alerts.length} active alert${alerts.length == 1 ? '' : 's'}',
+                  ),
+                  const SizedBox(height: 16),
+                  if (alerts.isEmpty)
+                    const EmptyState(
+                      icon: Icons.check_circle_outline,
+                      message:
+                          'No active alerts. Your pipeline is currently normal.',
+                    )
+                  else
+                    Column(
+                      children: [
+                        for (final alert in alerts)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: AlertCard(
+                              alert: alert,
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.alertDetail,
+                                arguments: alert,
                               ),
-                          ],
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }

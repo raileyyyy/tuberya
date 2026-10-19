@@ -1,41 +1,29 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/theme_colors.dart';
 
-/// The TuBerya wordmark + water-drop icon, used on the splash and auth
-/// screens in place of a static image asset.
 class TuBeryaLogo extends StatelessWidget {
+  const TuBeryaLogo({super.key, this.iconSize = 72, this.fontSize = 32});
   final double iconSize;
   final double fontSize;
-
-  const TuBeryaLogo({super.key, this.iconSize = 56, this.fontSize = 32});
-
   @override
-  Widget build(BuildContext context) {
-    final primary = ThemeColors.getPrimary(context);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: iconSize + 44,
-          height: iconSize + 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: primary.withValues(alpha: 0.15),
-          ),
-          child: Icon(Icons.water_drop_rounded, size: iconSize, color: primary),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Image.asset(
+        'assets/branding/tuberya-mark.png',
+        width: iconSize + 44,
+        height: iconSize + 44,
+      ),
+      const SizedBox(height: 24),
+      Text(
+        'TuBerya',
+        style: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: fontSize,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          letterSpacing: -0.7,
         ),
-        const SizedBox(height: 16),
-        Text(
-          'TuBerya',
-          style: TextStyle(
-            color: primary,
-            fontSize: fontSize,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }

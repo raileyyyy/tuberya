@@ -57,135 +57,159 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
     final themeProvider = context.watch<ThemeProvider>();
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppAvatarHeaderContentHeight - kAppCardOverlap;
 
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            AppHeaderBanner(
-              leading: AppHeaderBackButton(onPressed: () => Navigator.pop(context)),
-              titleContent: AppHeaderAvatarTitle(
-                name: user?.name ?? 'Resident',
-                subtitle: user?.isAdmin == true ? 'Admin Account' : 'Resident Account',
-              ),
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.pop(context),
             ),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: StreamBuilder<List<LeakAlert>>(
-                  stream: MockDataService.instance.watchAlerts(),
-                  builder: (context, snapshot) {
-                    final alerts = snapshot.data ?? const <LeakAlert>[];
-                    final leakCount = alerts.where((a) => a.isLeakDetected).length;
+            titleContent: AppHeaderAvatarTitle(
+              name: user?.name ?? 'Resident',
+              subtitle: user?.isAdmin == true
+                  ? 'Admin Account'
+                  : 'Resident Account',
+            ),
+          ),
+          child: AppContentCard(
+            child: StreamBuilder<List<LeakAlert>>(
+              stream: MockDataService.instance.watchAlerts(),
+              builder: (context, snapshot) {
+                final alerts = snapshot.data ?? const <LeakAlert>[];
+                final leakCount = alerts.where((a) => a.isLeakDetected).length;
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const AppSectionHeader(title: 'Account Information'),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: ThemeColors.getCardBackground(context),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: ThemeColors.getBorderColor(context)),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppSectionHeader(title: 'Account Information'),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: ThemeColors.getCardBackground(context),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: ThemeColors.getBorderColor(context),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          InfoTile(
+                            icon: Icons.email_outlined,
+                            label: 'Email',
+                            value: user?.email ?? '—',
                           ),
-                          child: Column(
-                            children: [
-                              InfoTile(icon: Icons.email_outlined, label: 'Email', value: user?.email ?? '—'),
-                              const SizedBox(height: 16),
-                              InfoTile(
-                                icon: Icons.smartphone_outlined,
-                                label: 'Phone Number',
-                                value: user?.phone ?? 'Not verified',
-                              ),
-                              if (user?.phone == null) ...[
-                                const SizedBox(height: 12),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: OutlinedButton.icon(
-                                    onPressed: _verifyPhone,
-                                    icon: const Icon(Icons.verified_outlined, size: 18),
-                                    label: const Text('Verify phone number'),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: ThemeColors.getPrimary(context),
-                                      side: BorderSide(color: ThemeColors.getPrimary(context)),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
+                          const SizedBox(height: 16),
+                          InfoTile(
+                            icon: Icons.smartphone_outlined,
+                            label: 'Phone Number',
+                            value: user?.phone ?? 'Not verified',
+                          ),
+                          if (user?.phone == null) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _verifyPhone,
+                                icon: const Icon(
+                                  Icons.verified_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Verify phone number'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: ThemeColors.getPrimary(
+                                    context,
+                                  ),
+                                  side: BorderSide(
+                                    color: ThemeColors.getPrimary(context),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 16),
-                              InfoTile(
-                                icon: Icons.badge_outlined,
-                                label: 'Role',
-                                value: user?.isAdmin == true ? 'Admin' : 'Resident',
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 26),
-                        const AppSectionHeader(title: 'Appearance'),
-                        const SizedBox(height: 12),
-                        Card(
-                          child: SwitchListTile(
-                            title: const Text('Dark Mode'),
-                            subtitle: const Text('Switch between light and dark theme.'),
-                            value: themeProvider.isDarkMode,
-                            onChanged: (value) => themeProvider.setDarkMode(value),
-                          ),
-                        ),
-                        const SizedBox(height: 26),
-                        const AppSectionHeader(title: 'Usage Statistics'),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(child: _StatTile(value: '${alerts.length}', label: 'Total Alerts')),
-                            const SizedBox(width: 12),
-                            Expanded(child: _StatTile(value: '$leakCount', label: 'Leaks Detected')),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _StatTile(
-                                value: user?.daysActive?.toString() ?? '—',
-                                label: 'Days Active',
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            const Expanded(child: _StatTile(value: '99.2%', label: 'Uptime')),
                           ],
+                          const SizedBox(height: 16),
+                          InfoTile(
+                            icon: Icons.badge_outlined,
+                            label: 'Role',
+                            value: user?.isAdmin == true ? 'Admin' : 'Resident',
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    const AppSectionHeader(title: 'Appearance'),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: SwitchListTile(
+                        title: const Text('Dark Mode'),
+                        subtitle: const Text(
+                          'Switch between light and dark theme.',
                         ),
-                        const SizedBox(height: 26),
-                        CustomButton(
-                          label: 'Sign Out',
-                          icon: Icons.logout,
-                          isOutlined: true,
-                          onPressed: _handleLogout,
+                        value: themeProvider.isDarkMode,
+                        onChanged: (value) => themeProvider.setDarkMode(value),
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    const AppSectionHeader(title: 'Usage Statistics'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _StatTile(
+                            value: '${alerts.length}',
+                            label: 'Total Alerts',
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                        Center(
-                          child: Text(
-                            '${AppConstants.appName} v${AppConstants.appVersion}',
-                            style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _StatTile(
+                            value: '$leakCount',
+                            label: 'Leaks Detected',
                           ),
                         ),
                       ],
-                    );
-                  },
-                ),
-              ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _StatTile(
+                            value: user?.daysActive?.toString() ?? '—',
+                            label: 'Days Active',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: _StatTile(value: '—', label: 'Uptime'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    CustomButton(
+                      label: 'Sign Out',
+                      icon: Icons.logout,
+                      isOutlined: true,
+                      onPressed: _handleLogout,
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        '${AppConstants.appName} v${AppConstants.appVersion}',
+                        style: TextStyle(
+                          color: ThemeColors.getTextTertiary(context),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -212,10 +236,20 @@ class _StatTile extends StatelessWidget {
         children: [
           Text(
             value,
-            style: TextStyle(color: ThemeColors.getTextPrimary(context), fontSize: 22, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              color: ThemeColors.getTextPrimary(context),
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(color: ThemeColors.getTextSecondary(context), fontSize: 12)),
+          Text(
+            label,
+            style: TextStyle(
+              color: ThemeColors.getTextSecondary(context),
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );
