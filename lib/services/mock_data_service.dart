@@ -403,6 +403,7 @@ class MockDataService {
 
   void dispose() {
   _ticker.cancel();
+  _telemetrySubscription?.cancel();
   _segmentController.close();
   _sensorController.close();
   _alertController.close();
