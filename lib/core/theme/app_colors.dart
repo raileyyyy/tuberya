@@ -39,18 +39,18 @@ class AppColors {
   static const Color lightSuspectBackground = Color(0xFFFCF0D2);
   static const Color lightLeakBackground = Color(0xFFFBE1E1);
 
-  static const Color darkBackground = Color(0xFF121212);
-  static const Color darkCardBackground = Color(0xFF1A1A1A);
-  static const Color darkCardBackgroundAlt = Color(0xFF222222);
-  static const Color darkTextPrimary = Color(0xFFE5E7EB);
-  static const Color darkTextSecondary = Color(0xFFB5BBC5);
-  static const Color darkTextTertiary = Color(0xFF9CA3AF);
-  static const Color darkBorderColor = Color(0xFF2A2A2A);
-  static const Color darkDividerColor = Color(0xFF2A2A2A);
+  static const Color darkBackground = Color(0xFF0D171F);
+  static const Color darkCardBackground = Color(0xFF16232D);
+  static const Color darkCardBackgroundAlt = Color(0xFF1C2C37);
+  static const Color darkTextPrimary = Color(0xFFEEF4F7);
+  static const Color darkTextSecondary = Color(0xFFB3C2CD);
+  static const Color darkTextTertiary = Color(0xFF99ADB9);
+  static const Color darkBorderColor = Color(0xFF283A46);
+  static const Color darkDividerColor = Color(0xFF283A46);
   static const Color darkNormalBackground = Color(0xFF102D25);
   static const Color darkSuspectBackground = Color(0xFF2B2518);
   static const Color darkLeakBackground = Color(0xFF2D1D1A);
-  static const Color darkInputBackground = Color(0xFF2A2A2A);
+  static const Color darkInputBackground = Color(0xFF1B2B36);
 
   static const Color sky = Color(0xFF2FB8FF);
   static const Color skyDeep = Color(0xFF0B6FD6);
