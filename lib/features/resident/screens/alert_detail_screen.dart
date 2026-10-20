@@ -73,14 +73,16 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                           color: color,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          _alert.isLeakDetected
-                              ? 'Leak Detected'
-                              : 'Suspect Condition',
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Text(
+                            _alert.isLeakDetected
+                                ? 'Leak Detected'
+                                : 'Suspect Condition',
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],

@@ -56,14 +56,14 @@ class TuBeryaApp extends StatelessWidget {
                 ? AppTheme.darkTheme
                 : AppTheme.lightTheme,
             initialRoute: AppRoutes.startup,
-            onGenerateRoute: _onGenerateRoute,
+            onGenerateRoute: onGenerateRoute,
           );
         },
       ),
     );
   }
 
-  Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case AppRoutes.startup:
         return MaterialPageRoute(builder: (_) => const StartupScreen());
@@ -121,11 +121,11 @@ class TuBeryaApp extends StatelessWidget {
         );
       case AppRoutes.adminConfig:
         return MaterialPageRoute(
-          builder: (_) => const AdminShell(initialIndex: 2),
+          builder: (_) => const AdminShell(initialIndex: 3),
         );
       case AppRoutes.adminSettings:
         return MaterialPageRoute(
-          builder: (_) => const AdminShell(initialIndex: 3),
+          builder: (_) => const AdminShell(initialIndex: 4),
         );
       case AppRoutes.adminNodeManagement:
         return CupertinoPageRoute(builder: (_) => const NodeManagementScreen());
@@ -134,16 +134,14 @@ class TuBeryaApp extends StatelessWidget {
           builder: (_) => const RegistrationApprovalsScreen(),
         );
       case AppRoutes.adminUserManagement:
-        return CupertinoPageRoute(
-          builder: (_) => const UserManagementScreen(),
-        );
+        return CupertinoPageRoute(builder: (_) => const UserManagementScreen());
 
       default:
         return _errorRoute('Page not found');
     }
   }
 
-  Route<dynamic> _errorRoute(String message) {
+  static Route<dynamic> _errorRoute(String message) {
     return MaterialPageRoute(
       builder: (_) => Scaffold(
         appBar: AppBar(title: const Text('Error')),

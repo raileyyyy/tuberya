@@ -308,25 +308,39 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidget = Text(
           label,
           style: TextStyle(
             color: ThemeColors.getTextSecondary(context),
             fontSize: 13,
           ),
-        ),
-        Text(
+        );
+        final valueWidget = Text(
           value,
           style: TextStyle(
             color: ThemeColors.getTextPrimary(context),
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
-        ),
-      ],
+        );
+        if (constraints.maxWidth < 260 ||
+            MediaQuery.textScalerOf(context).scale(13) > 19.5) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [labelWidget, const SizedBox(height: 4), valueWidget],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: labelWidget),
+            const SizedBox(width: 12),
+            Flexible(child: valueWidget),
+          ],
+        );
+      },
     );
   }
 }
