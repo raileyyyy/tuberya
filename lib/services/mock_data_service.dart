@@ -26,7 +26,12 @@ class MockDataService {
   late Timer _ticker;
   StreamSubscription<PipeTelemetry?>? _telemetrySubscription;
 
-  static const List<String> _liveSensorIds = ['flow-1', 'vibration-a', 'vibration-b'];
+  static const List<String> _liveSensorIds = [
+    'flow-1',
+    'pressure-1',
+    'vibration-a',
+    'vibration-b',
+  ];
 
   final List<Household> _households = [];
   final Map<String, SensorNode> _sensorNodes = {};
@@ -73,10 +78,10 @@ class MockDataService {
       pipeSegmentId: defaultSegmentId,
       type: SensorNode.typePressure,
       label: 'Main Line Pressure',
-      lastValue: 70.0,
+      lastValue: 0.0,
       unit: 'PSI',
       lastUpdated: now,
-      isSimulated: true,
+      isOnline: false,
     );
     _sensorNodes['vibration-a'] = SensorNode(
       id: 'vibration-a',
@@ -148,7 +153,7 @@ class MockDataService {
     _sensorController.add(Map.unmodifiable(_sensorNodes));
   }
 
-  /// Copies the latest telemetry onto the three hardware-backed sensors.
+  /// Copies the latest telemetry onto the hardware-backed sensors.
   ///
   /// Also runs on every [_tick]: a stopped ESP32 emits no further events, so
   /// only a periodic re-check can flip its nodes to offline.
@@ -166,33 +171,32 @@ class MockDataService {
     final readingTime = telemetry.recordedAt ?? DateTime.now();
 
     _sensorNodes['flow-1'] = _sensorNodes['flow-1']!.copyWith(
-      lastValue: telemetry.flowLpm,
+      lastValue: telemetry.flowInLpm,
       lastUpdated: readingTime,
       isOnline: isFresh,
     );
-    _sensorNodes['vibration-a'] = _sensorNodes['vibration-a']!.copyWith(
-      lastValue: telemetry.mpu1.vibrationMagnitude,
+    final pressure = _sensorNodes['pressure-1']!;
+    _sensorNodes['pressure-1'] = pressure.copyWith(
+      lastValue: telemetry.pressurePsi ?? pressure.lastValue,
       lastUpdated: readingTime,
-      isOnline: isFresh && telemetry.mpu1.connected,
+      isOnline: isFresh && telemetry.pressurePsi != null,
+    );
+    _sensorNodes['vibration-a'] = _sensorNodes['vibration-a']!.copyWith(
+      lastValue: telemetry.vibrationA.vibrationMagnitude,
+      lastUpdated: readingTime,
+      isOnline: isFresh && telemetry.vibrationA.connected,
     );
     _sensorNodes['vibration-b'] = _sensorNodes['vibration-b']!.copyWith(
-      lastValue: telemetry.mpu2.vibrationMagnitude,
+      lastValue: telemetry.vibrationB.vibrationMagnitude,
       lastUpdated: readingTime,
-      isOnline: isFresh && telemetry.mpu2.connected,
+      isOnline: isFresh && telemetry.vibrationB.connected,
     );
   }
 
   void _tick() {
     final segment = _pipeSegments[defaultSegmentId]!;
-    final pressure = _sensorNodes['pressure-1']!;
 
     final now = DateTime.now();
-
-    // Pressure has no hardware behind it yet, so it stays on the simulator.
-    _sensorNodes['pressure-1'] = pressure.copyWith(
-      lastValue: (pressure.lastValue + _jitter(1.2)).clamp(10.0, 75.0),
-      lastUpdated: now,
-    );
 
     _refreshLiveSensors();
 
@@ -215,9 +219,6 @@ class MockDataService {
       history.removeAt(0);
     }
   }
-
-  double _jitter(double magnitude) =>
-      (_random.nextDouble() - 0.5) * 2 * magnitude;
 
   List<Household> get households => List.unmodifiable(_households);
 
