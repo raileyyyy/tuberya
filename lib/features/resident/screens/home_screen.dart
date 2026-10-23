@@ -4,6 +4,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../models/leak_alert.dart';
 import '../../../models/sensor_node.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/alert_service.dart';
 import '../../../services/mock_data_service.dart';
 import '../../../shared/layouts/resident_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
@@ -24,7 +25,10 @@ class _HomeScreenState extends State<HomeScreen> {
       AuthService.instance.currentUser?.householdId ??
       MockDataService.defaultHouseholdId;
   late final _sensors = _data.watchSensorNodes(_household);
-  late final _alerts = _data.watchAlerts(status: LeakAlert.statusActive);
+  late final _alerts = AlertService.instance.watchAlerts(
+    householdId: _household,
+    status: LeakAlert.statusActive,
+  );
 
   @override
   Widget build(BuildContext context) {
