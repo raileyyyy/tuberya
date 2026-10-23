@@ -5,6 +5,7 @@ import '../../../models/leak_alert.dart';
 import '../../../models/sensor_node.dart';
 import '../../../models/report_entry.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/alert_service.dart';
 import '../../../services/mock_data_service.dart';
 import '../../../services/report_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
@@ -24,7 +25,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late final _sensors = _data.watchSensorNodes(
     MockDataService.defaultHouseholdId,
   );
-  late final _alerts = _data.watchAlerts(status: LeakAlert.statusActive);
+  late final _alerts = AlertService.instance.watchAlerts(
+    status: LeakAlert.statusActive,
+  );
   late final _reports = ReportService.instance.watchReports();
 
   @override
