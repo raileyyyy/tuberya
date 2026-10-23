@@ -1,0 +1,7 @@
+# Compiled output and dependencies
+lib/
+node_modules/
+
+# Emulator and debug logs
+*.log
+*.local
