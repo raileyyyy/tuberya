@@ -3,7 +3,7 @@ import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../models/leak_alert.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/alert_service.dart';
 import '../../auth/auth_service.dart';
 
 class AlertDetailScreen extends StatefulWidget {
@@ -22,7 +22,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
   Future<void> _resolve() async {
     setState(() => _isResolving = true);
     try {
-      await MockDataService.instance.resolveAlert(
+      await AlertService.instance.resolveAlert(
         _alert.id,
         resolvedBy: AuthService.instance.currentUser?.id,
       );
@@ -35,6 +35,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
       });
       if (!mounted) return;
       DialogHelper.showSnackbarSuccess(context, 'Alert marked as resolved.');
+    } on AlertException catch (error) {
+      if (!mounted) return;
+      DialogHelper.showSnackbarError(context, error.message);
     } finally {
       if (mounted) setState(() => _isResolving = false);
     }
