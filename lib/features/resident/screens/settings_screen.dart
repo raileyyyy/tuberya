@@ -7,7 +7,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../models/leak_alert.dart';
 import '../../../routes/app_routes.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/alert_service.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/custom_button.dart';
@@ -23,6 +23,11 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  // Created once so rebuilds do not reopen the Firestore listener.
+  late final _alerts = AlertService.instance.watchAlerts(
+    householdId: AlertService.instance.currentHouseholdId,
+  );
+
   Future<void> _handleLogout() async {
     final confirmed = await DialogHelper.showConfirmationDialog(
       context,
@@ -74,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           child: AppContentCard(
             child: StreamBuilder<List<LeakAlert>>(
-              stream: MockDataService.instance.watchAlerts(),
+              stream: _alerts,
               builder: (context, snapshot) {
                 final alerts = snapshot.data ?? const <LeakAlert>[];
                 final leakCount = alerts.where((a) => a.isLeakDetected).length;
@@ -160,14 +165,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Expanded(
                           child: _StatTile(
-                            value: '${alerts.length}',
+                            value: snapshot.hasData ? '${alerts.length}' : '—',
                             label: 'Total Alerts',
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: _StatTile(
-                            value: '$leakCount',
+                            value: snapshot.hasData ? '$leakCount' : '—',
                             label: 'Leaks Detected',
                           ),
                         ),
