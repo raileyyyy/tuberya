@@ -22,7 +22,6 @@ class MockDataService {
 
   static final MockDataService instance = MockDataService._internal();
 
-  final _random = Random();
   late Timer _ticker;
   StreamSubscription<PipeTelemetry?>? _telemetrySubscription;
 
@@ -312,7 +311,8 @@ class MockDataService {
         severity: severity,
         triggeredAt: now,
         status: LeakAlert.statusActive,
-        tdoaLagMs: isLeak ? 3.2 + _random.nextDouble() * 2 : null,
+        // No TDOA lag: a demo alert has no paired recording to measure one
+        // from, and a made-up value would read as a real measurement.
         explanation: isLeak
             ? 'Flow, pressure, and vibration readings crossed leak thresholds simultaneously.'
             : 'Vibration readings on Sensor A are trending above the suspect threshold.',

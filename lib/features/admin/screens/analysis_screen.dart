@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme_colors.dart';
 import '../../../services/mock_data_service.dart';
+import '../../../services/tdoa_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
+import '../../../shared/widgets/tdoa_localization_panel.dart';
 
 class AnalysisScreen extends StatefulWidget {
   const AnalysisScreen({super.key});
@@ -20,6 +22,12 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   static const _periods = ['Today', '7 Days', '30 Days', 'Custom'];
 
   String _selectedPeriod = '7 Days';
+
+  // Created once so period changes do not resubscribe the live streams.
+  late final _tdoaStates = TdoaService.instance.watchLive();
+  late final _sensors = MockDataService.instance.watchSensorNodes(
+    MockDataService.defaultHouseholdId,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +42,31 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             onPressed: () => AdminShell.switchTab(context, 0),
           ),
           title: 'Analysis',
-          subtitle: 'System analytics · sample data',
+          subtitle: 'Leak localization and system analytics',
         ),
         child: AppContentCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const AppSectionHeader(
+                title: 'Leak Localization',
+                subtitle: 'Time difference of arrival between Sensor A and B',
+              ),
+              const SizedBox(height: 12),
+              TdoaLocalizationPanel(
+                liveStates: _tdoaStates,
+                initialLive: TdoaService.instance.current,
+                sensorNodes: _sensors,
+                initialSensorNodes: MockDataService.instance.currentSensorNodes(
+                  MockDataService.defaultHouseholdId,
+                ),
+              ),
+              const SizedBox(height: 26),
+              const AppSectionHeader(
+                title: 'Incident Analytics',
+                subtitle: 'Illustrative sample data',
+              ),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
