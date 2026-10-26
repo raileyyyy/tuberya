@@ -36,6 +36,12 @@ export function buildAlertDocument(
     household_id: target.householdId,
     pipe_segment_id: target.segmentId,
     segment_label: target.segmentLabel,
+    location_estimate: {
+      kind: "segment",
+      segment_id: target.segmentId,
+      distance_from_a_m: null,
+      hardware_validated: false,
+    },
     severity,
     status: STATUS_ACTIVE,
     triggered_at: evaluation.at,

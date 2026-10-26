@@ -63,5 +63,11 @@
     "trigger_frames": 3,
     "min_groups_for_leak": 2,
     "thresholds_provisional": true
+  },
+  "location_estimate": {
+    "kind": "segment",
+    "segment_id": "segment-1",
+    "distance_from_a_m": null,
+    "hardware_validated": false
   }
 }

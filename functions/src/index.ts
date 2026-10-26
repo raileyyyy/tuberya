@@ -19,6 +19,8 @@ import { processFrame } from "./process";
 
 initializeApp();
 
+export { createAlertNotifications, deliverAlertPush } from "./notifications";
+
 export const DATABASE_REGION = "asia-southeast1";
 
 // The Firebase emulator only fires v2 database triggers registered in

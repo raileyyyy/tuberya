@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    function isApproved() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.status == 'approved';
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidPhone(phone) {
+      return phone is string
+        && phone.size() <= 16
+        && phone.matches("^\\+[1-9][0-9]{7,14}$");
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'role', 'requested_role', 'status', 'household_id', 'created_at'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'role', 'requested_role', 'status', 'household_id', 'created_at'])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && (data.email == null || isValidEmail(data.email))
+        && (data.phone == null || isValidPhone(data.phone))
+        && (data.email != null || data.phone != null)
+        && data.role in ['user', 'admin']
+        && data.requested_role in ['user', 'admin']
+        && data.status in ['pending', 'approved', 'rejected', 'disabled']
+        && (data.household_id == null ||
+            (data.household_id is string
+              && data.household_id.size() >= 1
+              && data.household_id.size() <= 128))
+        && data.created_at is timestamp;
+    }
+
+    function identityMatchesToken(data) {
+      return (data.email == null || data.email == request.auth.token.email)
+        && (data.phone == null || data.phone == request.auth.token.phone_number);
+    }
+
+    function isValidTimeOfDay(value) {
+      return value is string && value.matches("^([01][0-9]|2[0-3]):[0-5][0-9]$");
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['type', 'pipe_subtype', 'location', 'description', 'status', 'household_id', 'reported_by', 'submitted_at'])
+        && data.keys().hasOnly(['type', 'pipe_subtype', 'location', 'description', 'status', 'household_id', 'reported_by', 'submitted_at'])
+        && data.type in ['leak', 'pipe_repair']
+        && (data.pipe_subtype == null ||
+            data.pipe_subtype in ['burst', 'joint_leak', 'valve_malfunction', 'corrosion', 'other'])
+        && data.location is string
+        && data.location.size() >= 1
+        && data.location.size() <= 200
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 2000
+        && data.status in ['pending', 'in_progress', 'resolved']
+        && data.household_id is string
+        && data.household_id.size() >= 1
+        && data.household_id.size() <= 128
+        && data.reported_by is string
+        && data.submitted_at is timestamp;
+    }
+
+    function positiveThreshold(value) {
+      return value is number && value > 0 && value < 1000000000000;
+    }
+
+    function isValidThresholds(t) {
+      return t is map
+        && t.keys().hasOnly(['flow_suspect_lpm', 'flow_leak_lpm', 'pressure_baseline_psi',
+          'pressure_drop_suspect_psi', 'pressure_drop_leak_psi', 'vibration_suspect_m_s2', 'vibration_leak_m_s2'])
+        && positiveThreshold(t.flow_suspect_lpm) && positiveThreshold(t.flow_leak_lpm)
+        && positiveThreshold(t.pressure_baseline_psi)
+        && positiveThreshold(t.pressure_drop_suspect_psi) && positiveThreshold(t.pressure_drop_leak_psi)
+        && positiveThreshold(t.vibration_suspect_m_s2) && positiveThreshold(t.vibration_leak_m_s2)
+        && t.flow_leak_lpm > t.flow_suspect_lpm
+        && t.pressure_drop_leak_psi > t.pressure_drop_suspect_psi
+        && t.vibration_leak_m_s2 > t.vibration_suspect_m_s2;
+    }
+
+    function isValidConfig(data) {
+      return data.keys().hasAll(['inactive_start', 'inactive_end', 'boost_multiplier', 'is_enabled', 'updated_at', 'updated_by'])
+        && data.keys().hasOnly(['inactive_start', 'inactive_end', 'boost_multiplier', 'is_enabled', 'updated_at', 'updated_by', 'alert_thresholds'])
+        && isValidTimeOfDay(data.inactive_start)
+        && isValidTimeOfDay(data.inactive_end)
+        && data.boost_multiplier is number
+        && data.boost_multiplier >= 1
+        && data.boost_multiplier <= 10
+        && data.is_enabled is bool
+        && (!('alert_thresholds' in data) || isValidThresholds(data.alert_thresholds))
+        && data.updated_at == request.time
+        && data.updated_by == request.auth.uid;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll(['dark_mode', 'push_notifications'])
+        && data.keys().hasOnly(['dark_mode', 'push_notifications', 'notification_details'])
+        && data.dark_mode is bool
+        && data.push_notifications is bool
+        && data.get('notification_details', false) is bool;
+    }
+
+    // Residents without a household_id belong to the default household,
+    // as the app assumes (AlertService.currentHouseholdId).
+    function inMyHousehold(householdId) {
+      let mine = get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('household_id', null);
+      return householdId == mine || (mine == null && householdId == 'household-1');
+    }
+
+    match /profiles/{uid} {
+
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && isValidProfile(request.resource.data)
+        && request.resource.data.role == 'user'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.household_id == null
+        && identityMatchesToken(request.resource.data)
+        && request.resource.data.created_at == request.time;
+
+      allow update: if isValidProfile(request.resource.data)
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.requested_role == resource.data.requested_role
+        && (
+             (
+               isOwner(uid)
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+             )
+             ||
+             (
+               isOwner(uid)
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone'])
+               && resource.data.phone == null
+               && request.resource.data.phone != null
+               && request.resource.data.phone == request.auth.token.phone_number
+             )
+             ||
+             (
+               isAdmin()
+               && !isOwner(uid)
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'household_id', 'name'])
+             )
+           );
+
+      allow delete: if false;
+
+      match /notifications/{notificationId} {
+        allow read: if isOwner(uid) && isApproved();
+        allow update: if isOwner(uid) && isApproved()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read_at'])
+          && request.resource.data.read_at == request.time;
+        allow create, delete: if false;
+      }
+
+      match /devices/{deviceId} {
+        allow read: if isOwner(uid) && isApproved();
+        allow create, update: if isOwner(uid) && isApproved()
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'updated_at'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 0 && request.resource.data.token.size() < 1000
+          && request.resource.data.platform in ['android', 'web']
+          && request.resource.data.updated_at == request.time;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /reports/{reportId} {
+
+      allow read: if isAdmin()
+        || (isApproved() && resource.data.reported_by == request.auth.uid);
+
+      allow create: if isApproved()
+        && isValidReport(request.resource.data)
+        && request.resource.data.reported_by == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.submitted_at == request.time;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at', 'updated_by'])
+        && request.resource.data.status in ['pending', 'in_progress', 'resolved']
+        && request.resource.data.updated_at == request.time
+        && request.resource.data.updated_by == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    match /configs/{householdId} {
+
+      allow read: if isApproved();
+
+      allow create, update: if isAdmin()
+        && isValidConfig(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    match /user_settings/{uid} {
+
+      allow read: if isOwner(uid);
+
+      allow create, update: if isOwner(uid)
+        && isValidUserSettings(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // Leak alerts. Only the evaluateLeakAlerts Cloud Function creates or
+    // edits them (the Admin SDK bypasses these rules); admins may resolve.
+    match /alerts/{alertId} {
+
+      allow read: if isAdmin()
+        || (isApproved() && inMyHousehold(resource.data.household_id));
+
+      allow update: if isAdmin()
+        && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolved_at', 'resolved_by'])
+        && request.resource.data.status == 'resolved'
+        && request.resource.data.resolved_at == request.time
+        && request.resource.data.resolved_by == request.auth.uid;
+
+      allow create, delete: if false;
+    }
+
+    // The function's internal counters; never read or written by the app.
+    match /alert_state/{doc} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
