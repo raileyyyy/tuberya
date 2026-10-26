@@ -9,7 +9,11 @@ class _OnboardingSlide {
   final String title;
   final String description;
 
-  const _OnboardingSlide({required this.icon, required this.title, required this.description});
+  const _OnboardingSlide({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
 }
 
 class OnboardingScreen extends StatefulWidget {
@@ -27,17 +31,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingSlide(
       icon: Icons.sensors,
       title: 'Monitor Your Pipeline',
-      description: 'Flow, pressure, and vibration sensors watch your water pipe around the clock.',
+      description:
+          'Flow, pressure, and vibration sensors watch your water pipe around the clock.',
     ),
     _OnboardingSlide(
       icon: Icons.my_location,
       title: 'Locate Leaks Faster',
-      description: 'TDOA localization narrows a leak down to the segment between two sensors.',
+      description:
+          'TDOA localization narrows a leak down to the segment between two sensors.',
     ),
     _OnboardingSlide(
       icon: Icons.notifications_active_outlined,
       title: 'Get Notified Instantly',
-      description: 'Receive alerts the moment a condition looks suspect or a leak is confirmed.',
+      description:
+          'Receive alerts the moment a condition looks suspect or a leak is confirmed.',
     ),
   ];
 
@@ -78,33 +85,55 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 itemBuilder: (context, index) {
                   final slide = _slides[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 140,
-                          height: 140,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: ThemeColors.getPrimary(context).withValues(alpha: 0.12),
+                  return LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 16,
                           ),
-                          child: Icon(slide.icon, size: 64, color: ThemeColors.getPrimary(context)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 140,
+                                height: 140,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: ThemeColors.getPrimary(
+                                    context,
+                                  ).withValues(alpha: 0.12),
+                                ),
+                                child: Icon(
+                                  slide.icon,
+                                  size: 64,
+                                  color: ThemeColors.getPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(height: 32),
+                              Text(
+                                slide.title,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.displaySmall,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                slide.description,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: ThemeColors.getTextSecondary(context),
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 32),
-                        Text(
-                          slide.title,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.displaySmall,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          slide.description,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: ThemeColors.getTextSecondary(context), fontSize: 15),
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },

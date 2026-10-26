@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import '../theme/theme_colors.dart';
 
 /// Helper for showing error/success snackbars and confirmation dialogs
@@ -6,18 +7,15 @@ import '../theme/theme_colors.dart';
 class DialogHelper {
   DialogHelper._();
 
+  // Snackbars sit on a dark surface in both themes, so their icons always
+  // use the bright (dark-theme) status colors.
+
   static void showSnackbarError(
     BuildContext context,
     String message, {
     Duration duration = const Duration(seconds: 4),
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: ThemeColors.getLeakDetected(context),
-        duration: duration,
-      ),
-    );
+    _show(context, message, icon: Icons.error_outline, iconColor: AppColors.darkLeakDetected, duration: duration);
   }
 
   static void showSnackbarSuccess(
@@ -25,11 +23,35 @@ class DialogHelper {
     String message, {
     Duration duration = const Duration(seconds: 3),
   }) {
+    _show(context, message, icon: Icons.check_circle_outline, iconColor: AppColors.darkNormal, duration: duration);
+  }
+
+  static void showSnackbarInfo(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    _show(context, message, icon: Icons.info_outline, iconColor: AppColors.darkPrimary, duration: duration);
+  }
+
+  static void _show(
+    BuildContext context,
+    String message, {
+    required IconData icon,
+    required Color iconColor,
+    required Duration duration,
+  }) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: ThemeColors.getNormal(context),
         duration: duration,
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: iconColor, size: 20),
+            const SizedBox(width: 12),
+            Expanded(child: Text(message)),
+          ],
+        ),
       ),
     );
   }
@@ -51,6 +73,7 @@ class DialogHelper {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
+              style: TextButton.styleFrom(foregroundColor: ThemeColors.getTextSecondary(context)),
               child: Text(cancelText),
             ),
             TextButton(

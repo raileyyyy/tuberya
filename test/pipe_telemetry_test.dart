@@ -1,51 +1,108 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/models/pipe_telemetry.dart';
 
-/// A real frame read back from `/pipe_monitor/latest`, kept verbatim so these
-/// tests fail if the firmware's JSON shape ever drifts from the parser.
+/// A frame in the shape `tuberya_final.ino`'s `buildPayload` writes to
+/// `/water_monitoring/current`, so these tests fail if the firmware's JSON
+/// shape ever drifts from the parser.
 Map<Object?, Object?> _liveFrame() => <Object?, Object?>{
-      'flow_lpm': 0.0,
-      'mpu1': <Object?, Object?>{
-        'connected': true,
-        'acceleration': <Object?, Object?>{'x': -3.024, 'y': -0.385, 'z': 10.099},
-        'gyroscope': <Object?, Object?>{'x': -0.018, 'y': 0.004, 'z': -0.002},
+      'device': <Object?, Object?>{
+        'online': true,
+        'uptime_ms': 125000,
+        'wifi_connected': true,
       },
-      'mpu2': <Object?, Object?>{
-        'connected': true,
-        'acceleration': <Object?, Object?>{'x': -1.178, 'y': -2.861, 'z': -9.316},
-        'gyroscope': <Object?, Object?>{'x': -0.047, 'y': -0.009, 'z': -0.005},
+      'flow_in': <Object?, Object?>{'flow_rate_lpm': 2.4, 'total_liters': 13.1},
+      'flow_out': <Object?, Object?>{'flow_rate_lpm': 2.1, 'total_liters': 12.7},
+      'pressure': <Object?, Object?>{
+        'available': true,
+        'pressure_kpa': 413.7,
+        'pressure_bar': 4.137,
+        'pressure_psi': 60.0,
       },
-      'timestamp': 1789121808244,
+      'vibration_a': <Object?, Object?>{
+        'available': true,
+        'ax_m_s2': -3.024,
+        'ay_m_s2': -0.385,
+        'az_m_s2': 10.099,
+        'rms_m_s2': 0.31,
+        'peak_m_s2': 0.92,
+        'sample_count': 250,
+      },
+      'vibration_b': <Object?, Object?>{'available': false},
+      'sensor_health': <Object?, Object?>{
+        'pressure': true,
+        'flow_in': true,
+        'flow_out': true,
+        'mpu6050_a': true,
+        'mpu6050_b': false,
+      },
     };
 
 void main() {
   group('PipeTelemetry.fromSnapshotValue', () {
-    test('reads a real ESP32 frame', () {
+    test('reads a tuberya_final.ino frame', () {
       final telemetry = PipeTelemetry.fromSnapshotValue(_liveFrame())!;
 
-      expect(telemetry.flowLpm, 0.0);
-      expect(telemetry.mpu1.connected, isTrue);
-      expect(telemetry.mpu1.accelZ, 10.099);
-      expect(telemetry.mpu2.gyroX, -0.047);
-      expect(telemetry.recordedAt, DateTime.fromMillisecondsSinceEpoch(1789121808244));
+      expect(telemetry.flowInLpm, 2.4);
+      expect(telemetry.flowOutLpm, 2.1);
+      expect(telemetry.pressurePsi, 60.0);
+      expect(telemetry.uptimeMs, 125000);
+      expect(telemetry.vibrationA.connected, isTrue);
+      expect(telemetry.vibrationA.accelZ, 10.099);
+      expect(telemetry.vibrationA.peak, 0.92);
+      expect(telemetry.vibrationB.connected, isFalse);
     });
 
-    test('derives vibration as net acceleration above gravity', () {
+    test('has no recorded time unless the caller dates it', () {
+      final receivedAt = DateTime(2026, 10, 22, 9, 30);
+
+      expect(PipeTelemetry.fromSnapshotValue(_liveFrame())!.recordedAt, isNull);
+      expect(
+        PipeTelemetry.fromSnapshotValue(_liveFrame(), receivedAt: receivedAt)!
+            .recordedAt,
+        receivedAt,
+      );
+    });
+
+    test('prefers a timestamp in the frame over the received time', () {
+      final frame = _liveFrame()..['timestamp'] = 1789121808244;
+
+      final telemetry = PipeTelemetry.fromSnapshotValue(
+        frame,
+        receivedAt: DateTime(2026, 10, 22),
+      )!;
+
+      expect(
+        telemetry.recordedAt,
+        DateTime.fromMillisecondsSinceEpoch(1789121808244),
+      );
+    });
+
+    test("uses the board's windowed RMS as the vibration magnitude", () {
       final telemetry = PipeTelemetry.fromSnapshotValue(_liveFrame())!;
 
-      expect(telemetry.mpu2.vibrationMagnitude, closeTo(0.010, 0.001));
-      expect(telemetry.mpu1.vibrationMagnitude, closeTo(0.742, 0.001));
+      expect(telemetry.vibrationA.vibrationMagnitude, 0.31);
+    });
+
+    test('falls back to net acceleration above gravity without an RMS', () {
+      final reading = MpuReading.fromMap(<Object?, Object?>{
+        'available': true,
+        'ax_m_s2': -1.178,
+        'ay_m_s2': -2.861,
+        'az_m_s2': -9.316,
+      });
+
+      expect(reading.vibrationMagnitude, closeTo(0.010, 0.001));
     });
 
     test('is orientation-independent at rest', () {
       for (final axes in [
-        <Object?, Object?>{'x': 9.80665, 'y': 0.0, 'z': 0.0},
-        <Object?, Object?>{'x': 0.0, 'y': -9.80665, 'z': 0.0},
-        <Object?, Object?>{'x': 0.0, 'y': 0.0, 'z': 9.80665},
+        <Object?, Object?>{'ax_m_s2': 9.80665, 'ay_m_s2': 0.0, 'az_m_s2': 0.0},
+        <Object?, Object?>{'ax_m_s2': 0.0, 'ay_m_s2': -9.80665, 'az_m_s2': 0.0},
+        <Object?, Object?>{'ax_m_s2': 0.0, 'ay_m_s2': 0.0, 'az_m_s2': 9.80665},
       ]) {
         final reading = MpuReading.fromMap(<Object?, Object?>{
-          'connected': true,
-          'acceleration': axes,
+          'available': true,
+          ...axes,
         });
         expect(reading.vibrationMagnitude, closeTo(0.0, 1e-9));
       }
@@ -53,16 +110,27 @@ void main() {
 
     test('handles integers, which the database returns for whole numbers', () {
       final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{
-        'flow_lpm': 3,
-        'mpu1': <Object?, Object?>{
-          'connected': true,
-          'acceleration': <Object?, Object?>{'x': 0, 'y': 0, 'z': 10},
+        'flow_in': <Object?, Object?>{'flow_rate_lpm': 3},
+        'pressure': <Object?, Object?>{'available': true, 'pressure_psi': 70},
+        'vibration_a': <Object?, Object?>{
+          'available': true,
+          'ax_m_s2': 0,
+          'ay_m_s2': 0,
+          'az_m_s2': 10,
         },
-        'timestamp': 1789121808244,
       })!;
 
-      expect(telemetry.flowLpm, 3.0);
-      expect(telemetry.mpu1.accelZ, 10.0);
+      expect(telemetry.flowInLpm, 3.0);
+      expect(telemetry.pressurePsi, 70.0);
+      expect(telemetry.vibrationA.accelZ, 10.0);
+    });
+
+    test('reports no pressure when the sensor is unavailable', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{
+        'pressure': <Object?, Object?>{'available': false, 'pressure_psi': 0},
+      })!;
+
+      expect(telemetry.pressurePsi, isNull);
     });
 
     test('treats a missing or malformed payload as no data', () {
@@ -70,23 +138,23 @@ void main() {
       expect(PipeTelemetry.fromSnapshotValue('unexpected'), isNull);
     });
 
-    test('reports a disconnected MPU when the node omits it', () {
+    test('reports disconnected MPUs when the node omits them', () {
       final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{
-        'flow_lpm': 1.5,
-        'timestamp': 1789121808244,
+        'flow_in': <Object?, Object?>{'flow_rate_lpm': 1.5},
       })!;
 
-      expect(telemetry.mpu1.connected, isFalse);
-      expect(telemetry.mpu2.connected, isFalse);
-      expect(telemetry.mpu1.vibrationMagnitude, closeTo(9.80665, 1e-9));
+      expect(telemetry.vibrationA.connected, isFalse);
+      expect(telemetry.vibrationB.connected, isFalse);
+      expect(telemetry.pressurePsi, isNull);
+      expect(telemetry.uptimeMs, isNull);
     });
   });
 
   group('staleness', () {
     PipeTelemetry frameAgedBy(Duration age) => PipeTelemetry(
-          flowLpm: 1.0,
-          mpu1: MpuReading.disconnected,
-          mpu2: MpuReading.disconnected,
+          flowInLpm: 1.0,
+          vibrationA: MpuReading.disconnected,
+          vibrationB: MpuReading.disconnected,
           recordedAt: DateTime.now().subtract(age),
         );
 
@@ -98,11 +166,11 @@ void main() {
       expect(frameAgedBy(PipeTelemetry.staleAfter * 2).isStale, isTrue);
     });
 
-    test('an unresolved timestamp counts as stale', () {
+    test('an undated frame counts as stale', () {
       const telemetry = PipeTelemetry(
-        flowLpm: 1.0,
-        mpu1: MpuReading.disconnected,
-        mpu2: MpuReading.disconnected,
+        flowInLpm: 1.0,
+        vibrationA: MpuReading.disconnected,
+        vibrationB: MpuReading.disconnected,
       );
       expect(telemetry.isStale, isTrue);
     });

@@ -25,7 +25,9 @@ class CustomButton extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: isOutlined ? ThemeColors.getPrimary(context) : Colors.white,
+              color: isOutlined
+                  ? ThemeColors.getPrimary(context)
+                  : Colors.white,
             ),
           )
         : Row(
@@ -35,7 +37,7 @@ class CustomButton extends StatelessWidget {
                 Icon(icon, size: 18),
                 const SizedBox(width: 8),
               ],
-              Text(label),
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
             ],
           );
 
@@ -46,9 +48,11 @@ class CustomButton extends StatelessWidget {
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
             foregroundColor: ThemeColors.getPrimary(context),
-            side: BorderSide(color: ThemeColors.getPrimary(context)),
+            side: BorderSide(color: ThemeColors.getBorderColor(context)),
             padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
           child: child,
         ),

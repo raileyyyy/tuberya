@@ -50,3 +50,17 @@ flutter:
     # Firebase project identifiers, loaded by Env.load() in main().
     # Copy .env.example to .env and fill it in before running the app.
     - .env
+    - assets/branding/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
