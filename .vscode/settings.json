@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "C:/Users/Kerby/Documents/GitHub/Tuberya/tuberya/windows"
+    "cmake.sourceDirectory": "C:/Users/Kerby/Documents/GitHub/Tuberya/tuberya/windows",
+    "python.terminal.useEnvFile": true
 }
