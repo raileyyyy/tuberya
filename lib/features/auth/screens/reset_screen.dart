@@ -96,7 +96,7 @@ class _ResetScreenState extends State<ResetScreen> {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAuthHeaderContentHeight - kAuthCardOverlap;
+    final cardTop = topInset + 120.0 - 24.0;
 
     return Scaffold(
       body: SizedBox.expand(
