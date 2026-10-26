@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import '../core/constants/app_constants.dart';
 import '../core/constants/sensor_thresholds.dart';
@@ -353,49 +352,89 @@ class MockDataService {
     );
   }
 
-  /// Illustrative admin analytics for the given reporting period — not yet
-  /// wired to a real aggregation pipeline, so figures are scaled from the
-  /// '7 Days' reference numbers rather than derived from [_alerts], which
-  /// only carries a couple of seed/demo entries.
+  /// Historical admin analytics for the given reporting period, computed from
+  /// the recorded [`_alerts`] and [`_sensorHistory`] rather than scaled mock
+  /// values. Buckets are per-day (today) or weekly (30 days); the long trend
+  /// line derives from the historical pressure samples kept by every tick.
   AnalyticsSummary getAnalyticsSummary(String period) {
-    final scale = switch (period) {
-      'Today' => 0.25,
-      '30 Days' => 3.5,
-      'Custom' => 1.6,
-      _ => 1.0, // '7 Days'
-    };
+    final now = DateTime.now();
 
-    final total = (24 * scale).round();
-    final resolved = (18 * scale).round().clamp(0, total);
-    final resolutionRate = total == 0 ? 0.0 : resolved / total;
+    DateTime windowStart;
+    Duration windowStep;
+    int targetBucketCount;
+    switch (period) {
+      case 'Today':
+        windowStart = now.subtract(const Duration(hours: 24));
+        windowStep = const Duration(hours: 1);
+        targetBucketCount = 6;
+        break;
+      case '7 Days':
+        windowStart = now.subtract(const Duration(days: 7));
+        windowStep = const Duration(days: 1);
+        targetBucketCount = 7;
+        break;
+      case '30 Days':
+        windowStart = now.subtract(const Duration(days: 30));
+        windowStep = const Duration(days: 7);
+        targetBucketCount = 10;
+        break;
+      default:
+        // 'Custom' falls back to the full recorded history window.
+        windowStart =
+            DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+        windowStep = const Duration(days: 1);
+        targetBucketCount = 7;
+    }
 
-    final barCount = switch (period) {
-      'Today' => 6,
-      '30 Days' => 10,
-      _ => 7,
-    };
-    final rnd = Random(period.hashCode);
-    final leakIncidentCounts = List.generate(
-      barCount,
-      (_) => 1.0 + rnd.nextInt(5),
-    );
+    final msPerStep = windowStep.inMilliseconds;
 
-    const averagePressureTrend = [
-      69.0,
-      71.0,
-      70.0,
-      63.0,
-      56.0,
-      58.0,
-      65.0,
-      71.0,
-      72.0,
+    // --- Alert counts -------------------------------------------------------
+    var totalIncidents = 0;
+    var resolvedIncidents = 0;
+    final incidentCounts = List<int>.filled(targetBucketCount, 0);
+
+    for (final alert in _alerts) {
+      final triggerMs =
+          alert.triggeredAt.millisecondsSinceEpoch - windowStart.millisecondsSinceEpoch;
+      if (triggerMs < 0) continue;
+      final index = triggerMs ~/ msPerStep;
+      if (index >= 0 && index < targetBucketCount) {
+        incidentCounts[index]++;
+      }
+      totalIncidents++;
+      if (alert.status == LeakAlert.statusResolved) resolvedIncidents++;
+    }
+
+    // Bucket order ascending (oldest → newest) for the chart.
+    final leakIncidentCounts = incidentCounts.reversed
+        .map<double>((v) => v.toDouble())
+        .toList();
+
+    // Trim to the most recent [targetBucketCount] buckets so short windows
+    // don't leave the chart empty.
+    while (leakIncidentCounts.length > targetBucketCount &&
+        leakIncidentCounts.isNotEmpty) {
+      leakIncidentCounts.removeLast();
+    }
+
+    // --- Pressure trend (historical samples) ------------------------------
+    final pressureHistory = _sensorHistory['pressure-1'] ?? const [];
+    final pressureCutoff = pressureHistory.length > 40
+        ? pressureHistory.length - 40
+        : 0;
+    final averagePressureTrend = [
+      for (var i = pressureCutoff; i < pressureHistory.length; i++)
+        pressureHistory[i],
     ];
 
+    final resolutionRate = totalIncidents == 0
+        ? 0.0
+        : resolvedIncidents / totalIncidents;
+
     return AnalyticsSummary(
-      totalIncidents: total,
-      newIncidentsThisPeriod: (4 * scale).round(),
-      resolvedIncidents: resolved,
+      totalIncidents: totalIncidents,
+      newIncidentsThisPeriod: totalIncidents - resolvedIncidents,
+      resolvedIncidents: resolvedIncidents,
       resolutionRate: resolutionRate,
       leakIncidentCounts: leakIncidentCounts,
       averagePressureTrend: averagePressureTrend,
