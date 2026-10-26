@@ -1,3 +1,4 @@
+import '../../../shared/widgets/app_header_banner.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -114,75 +115,65 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAuthHeaderContentHeight - kAuthCardOverlap;
     final email = _authService.currentUser?.email ?? 'your email address';
 
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            const AuthHeaderBanner(),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(
-                      Icons.mark_email_unread_outlined,
-                      size: 56,
-                      color: ThemeColors.getPrimary(context),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Verify Your Email',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'We sent a verification link to $email. Open it, then '
-                      'come back — this screen updates on its own.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: ThemeColors.getTextSecondary(context),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    CustomButton(
-                      label: "I've Verified",
-                      isLoading: _isChecking,
-                      onPressed: _isChecking ? null : _check,
-                    ),
-                    const SizedBox(height: 12),
-                    CustomButton(
-                      label: _cooldownRemaining > 0
-                          ? 'Resend Email (${_cooldownRemaining}s)'
-                          : 'Resend Email',
-                      isOutlined: true,
-                      isLoading: _isResending,
-                      onPressed: (_cooldownRemaining > 0 || _isResending)
-                          ? null
-                          : _resend,
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: _signOut,
-                      child: const Text('Use a different account'),
-                    ),
-                  ],
+        child: AppPageLayout(
+          header: const AuthHeaderBanner(),
+          child: AppContentCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(
+                  Icons.mark_email_unread_outlined,
+                  size: 56,
+                  color: ThemeColors.getPrimary(context),
                 ),
-              ),
+                const SizedBox(height: 20),
+                Text(
+                  'Verify Your Email',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'We sent a verification link to $email. Open it, then '
+                  'come back — this screen updates on its own.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: ThemeColors.getTextSecondary(context),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                CustomButton(
+                  label: "I've Verified",
+                  isLoading: _isChecking,
+                  onPressed: _isChecking ? null : _check,
+                ),
+                const SizedBox(height: 12),
+                CustomButton(
+                  label: _cooldownRemaining > 0
+                      ? 'Resend Email (${_cooldownRemaining}s)'
+                      : 'Resend Email',
+                  isOutlined: true,
+                  isLoading: _isResending,
+                  onPressed: (_cooldownRemaining > 0 || _isResending)
+                      ? null
+                      : _resend,
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: _signOut,
+                  child: const Text('Use a different account'),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

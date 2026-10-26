@@ -29,7 +29,8 @@ class _RegistrationApprovalsScreenState
       final confirmed = await DialogHelper.showConfirmationDialog(
         context,
         title: 'Grant admin access?',
-        message: '${applicant.name} will be able to approve other '
+        message:
+            '${applicant.name} will be able to approve other '
             'registrations and read every resident profile.',
         confirmText: 'Grant Admin',
         isDangerous: true,
@@ -80,79 +81,68 @@ class _RegistrationApprovalsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
-
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            AppHeaderBanner(
-              leading: AppHeaderBackButton(
-                onPressed: () => Navigator.pop(context),
-              ),
-              title: 'Registrations',
-              subtitle: 'Approve new accounts',
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.pop(context),
             ),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: StreamBuilder<List<AppUser>>(
-                  stream: _authService.watchPendingRegistrations(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const EmptyState(
-                        icon: Icons.lock_outline,
-                        message:
-                            'Could not load registrations. Only an approved '
-                            'admin can review them.',
-                      );
-                    }
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const LoadingIndicator();
-                    }
+            title: 'Registrations',
+            subtitle: 'Approve new accounts',
+          ),
+          child: AppContentCard(
+            child: StreamBuilder<List<AppUser>>(
+              stream: _authService.watchPendingRegistrations(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const EmptyState(
+                    icon: Icons.lock_outline,
+                    message:
+                        'Could not load registrations. Only an approved '
+                        'admin can review them.',
+                  );
+                }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LoadingIndicator();
+                }
 
-                    final applicants = snapshot.data ?? const <AppUser>[];
-                    if (applicants.isEmpty) {
-                      return const EmptyState(
-                        icon: Icons.inbox_outlined,
-                        message: 'Nothing to review. New registrations will '
-                            'appear here.',
-                      );
-                    }
+                final applicants = snapshot.data ?? const <AppUser>[];
+                if (applicants.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.inbox_outlined,
+                    message:
+                        'Nothing to review. New registrations will '
+                        'appear here.',
+                  );
+                }
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSectionHeader(
-                          title: 'Pending Registrations',
-                          subtitle:
-                              '${applicants.length} awaiting review',
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppSectionHeader(
+                      title: 'Pending Registrations',
+                      subtitle: '${applicants.length} awaiting review',
+                    ),
+                    const SizedBox(height: 16),
+                    for (final applicant in applicants)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _ApplicantCard(
+                          applicant: applicant,
+                          isBusy: _busy.contains(applicant.id),
+                          onApproveResident: () =>
+                              _approve(applicant, grantAdmin: false),
+                          onApproveAdmin: () =>
+                              _approve(applicant, grantAdmin: true),
+                          onReject: () => _reject(applicant),
                         ),
-                        const SizedBox(height: 16),
-                        for (final applicant in applicants)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _ApplicantCard(
-                              applicant: applicant,
-                              isBusy: _busy.contains(applicant.id),
-                              onApproveResident: () =>
-                                  _approve(applicant, grantAdmin: false),
-                              onApproveAdmin: () =>
-                                  _approve(applicant, grantAdmin: true),
-                              onReject: () => _reject(applicant),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+                      ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -201,8 +191,10 @@ class _ApplicantCard extends StatelessWidget {
               ),
               if (askedForAdmin)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     color: ThemeColors.getSuspectBackground(context),

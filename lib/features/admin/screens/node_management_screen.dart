@@ -16,51 +16,49 @@ class NodeManagementScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = MockDataService.instance;
     const householdId = MockDataService.defaultHouseholdId;
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            AppHeaderBanner(
-              leading: AppHeaderBackButton(onPressed: () => Navigator.pop(context)),
-              title: 'Sensor Nodes',
-              subtitle: 'Manage connectivity and devices',
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.pop(context),
             ),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: StreamBuilder<List<SensorNode>>(
-                  stream: data.watchSensorNodes(householdId),
-                  initialData: data.currentSensorNodes(householdId),
-                  builder: (context, snapshot) {
-                    final sensors = snapshot.data ?? const <SensorNode>[];
-                    final segment = data.currentSegment(MockDataService.defaultSegmentId);
+            title: 'Sensor Nodes',
+            subtitle: 'Manage connectivity and devices',
+          ),
+          child: AppContentCard(
+            child: StreamBuilder<List<SensorNode>>(
+              stream: data.watchSensorNodes(householdId),
+              initialData: data.currentSensorNodes(householdId),
+              builder: (context, snapshot) {
+                final sensors = snapshot.data ?? const <SensorNode>[];
+                final segment = data.currentSegment(
+                  MockDataService.defaultSegmentId,
+                );
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (segment != null) _SegmentTopologyCard(segment: segment, sensors: sensors),
-                        const SizedBox(height: 20),
-                        Text('All Sensors', style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 10),
-                        ...sensors.map(
-                          (sensor) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: SensorReadingCard(sensor: sensor),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (segment != null)
+                      _SegmentTopologyCard(segment: segment, sensors: sensors),
+                    const SizedBox(height: 20),
+                    Text(
+                      'All Sensors',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 10),
+                    ...sensors.map(
+                      (sensor) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: SensorReadingCard(sensor: sensor),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -86,12 +84,31 @@ class _SegmentTopologyCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Pipe Segment Topology', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Pipe Segment Topology',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 12),
-            _TopologyRow(icon: Icons.water_drop_outlined, label: 'Flow Sensor', value: _labelFor(segment.flowSensorId)),
-            _TopologyRow(icon: Icons.speed_outlined, label: 'Pressure Sensor', value: _labelFor(segment.pressureSensorId)),
-            _TopologyRow(icon: Icons.graphic_eq, label: 'Vibration Sensor A', value: _labelFor(segment.vibrationSensorAId)),
-            _TopologyRow(icon: Icons.graphic_eq, label: 'Vibration Sensor B', value: _labelFor(segment.vibrationSensorBId)),
+            _TopologyRow(
+              icon: Icons.water_drop_outlined,
+              label: 'Flow Sensor',
+              value: _labelFor(segment.flowSensorId),
+            ),
+            _TopologyRow(
+              icon: Icons.speed_outlined,
+              label: 'Pressure Sensor',
+              value: _labelFor(segment.pressureSensorId),
+            ),
+            _TopologyRow(
+              icon: Icons.graphic_eq,
+              label: 'Vibration Sensor A',
+              value: _labelFor(segment.vibrationSensorAId),
+            ),
+            _TopologyRow(
+              icon: Icons.graphic_eq,
+              label: 'Vibration Sensor B',
+              value: _labelFor(segment.vibrationSensorBId),
+            ),
           ],
         ),
       ),
@@ -104,7 +121,11 @@ class _TopologyRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _TopologyRow({required this.icon, required this.label, required this.value});
+  const _TopologyRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -114,8 +135,19 @@ class _TopologyRow extends StatelessWidget {
         children: [
           Icon(icon, size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text(label)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

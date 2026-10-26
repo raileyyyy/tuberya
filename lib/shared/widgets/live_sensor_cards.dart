@@ -7,7 +7,7 @@ import 'sensor_metric_card.dart';
 /// The "Live Sensor Data" tile grid, shared by the resident home screen and
 /// the admin dashboard.
 class LiveSensorCards extends StatelessWidget {
-  static const double _stackBelowWidth = 420;
+  static const double _stackBelowWidth = 260;
 
   final List<SensorNode> sensors;
 
@@ -22,7 +22,9 @@ class LiveSensorCards extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final stacked = constraints.maxWidth < _stackBelowWidth;
+        final stacked =
+            constraints.maxWidth < _stackBelowWidth ||
+            MediaQuery.textScalerOf(context).scale(14) > 20;
 
         return Column(
           children: [
@@ -31,7 +33,7 @@ class LiveSensorCards extends StatelessWidget {
               first: _card(
                 context,
                 sensor: flow,
-                icon: Icons.water_drop_rounded,
+                icon: Icons.water_drop_outlined,
                 label: 'Flow Rate',
                 fallbackUnit: 'L/min',
                 color: ThemeColors.getFlowColor(context),
@@ -39,7 +41,7 @@ class LiveSensorCards extends StatelessWidget {
               second: _card(
                 context,
                 sensor: pressure,
-                icon: Icons.speed_rounded,
+                icon: Icons.speed_outlined,
                 label: 'Pressure',
                 fallbackUnit: 'PSI',
                 color: ThemeColors.getPressureColor(context),
@@ -71,7 +73,11 @@ class LiveSensorCards extends StatelessWidget {
     );
   }
 
-  Widget _pair({required bool stacked, required Widget first, required Widget second}) {
+  Widget _pair({
+    required bool stacked,
+    required Widget first,
+    required Widget second,
+  }) {
     if (stacked) {
       return Column(children: [first, const SizedBox(height: 14), second]);
     }

@@ -9,12 +9,14 @@ class TelemetryService {
 
   static final TelemetryService instance = TelemetryService._internal();
 
-  static const String latestPath = 'pipe_monitor/latest';
+  static const String latestPath = 'water_monitoring/current';
 
   Stream<PipeTelemetry?>? _stream;
 
   PipeTelemetry? get latest => _latest;
   PipeTelemetry? _latest;
+
+  int? _lastUptimeMs;
 
   Stream<PipeTelemetry?> watchLatest() {
     return _stream ??= _build();
@@ -26,8 +28,11 @@ class TelemetryService {
           .ref(latestPath)
           .onValue
           .map<PipeTelemetry?>((event) {
-            final telemetry =
-                PipeTelemetry.fromSnapshotValue(event.snapshot.value);
+            final value = event.snapshot.value;
+            final telemetry = PipeTelemetry.fromSnapshotValue(
+              value,
+              receivedAt: _isFreshWrite(value) ? DateTime.now() : null,
+            );
             _latest = telemetry;
             return telemetry;
           })
@@ -39,5 +44,19 @@ class TelemetryService {
       debugPrint('TelemetryService: unavailable — $error');
       return const Stream<PipeTelemetry?>.empty();
     }
+  }
+
+  /// Whether [value] is a write the board made just now.
+  ///
+  /// The frame has no wall-clock time. The first snapshot may be hours old,
+  /// so it stays undated (and therefore stale) until the board's uptime moves,
+  /// which only happens when it writes again.
+  bool _isFreshWrite(Object? value) {
+    final uptimeMs = PipeTelemetry.uptimeOf(value);
+    final isFresh = _lastUptimeMs != null &&
+        uptimeMs != null &&
+        uptimeMs != _lastUptimeMs;
+    _lastUptimeMs = uptimeMs;
+    return isFresh;
   }
 }

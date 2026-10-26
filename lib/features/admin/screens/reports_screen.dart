@@ -1,3 +1,4 @@
+import '../../../core/theme/theme_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/dialog_helper.dart';
@@ -16,65 +17,54 @@ class AdminReportsScreen extends StatefulWidget {
 }
 
 class _AdminReportsScreenState extends State<AdminReportsScreen> {
-  late final Stream<List<ReportEntry>> _reports =
-      ReportService.instance.watchReports();
+  late final Stream<List<ReportEntry>> _reports = ReportService.instance
+      .watchReports();
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
-
     return SizedBox.expand(
-      child: Stack(
-        children: [
-          const AppHeaderBanner(
-            title: 'Reports',
-            subtitle: 'Leak and pipe repair reports from residents',
-          ),
-          Positioned(
-            top: cardTop,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppContentCard(
-              child: StreamBuilder<List<ReportEntry>>(
-                stream: _reports,
-                builder: (context, snapshot) {
-                  final reports = snapshot.data ?? const <ReportEntry>[];
+      child: AppPageLayout(
+        header: const AppHeaderBanner(
+          title: 'Reports',
+          subtitle: 'Leak and pipe repair reports from residents',
+        ),
+        child: AppContentCard(
+          child: StreamBuilder<List<ReportEntry>>(
+            stream: _reports,
+            builder: (context, snapshot) {
+              final reports = snapshot.data ?? const <ReportEntry>[];
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppSectionHeader(
-                        title: 'All Reports',
-                        subtitle: '${reports.length} received',
-                      ),
-                      const SizedBox(height: 16),
-                      if (reports.isEmpty)
-                        const EmptyState(
-                          icon: Icons.description_outlined,
-                          message: 'No reports submitted yet.',
-                        )
-                      else
-                        Column(
-                          children: [
-                            for (final report in reports)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _AdminReportCard(
-                                  report: report,
-                                  onTap: () => _showReportDetails(context, report),
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSectionHeader(
+                    title: 'All Reports',
+                    subtitle: '${reports.length} received',
+                  ),
+                  const SizedBox(height: 16),
+                  if (reports.isEmpty)
+                    const EmptyState(
+                      icon: Icons.description_outlined,
+                      message: 'No reports submitted yet.',
+                    )
+                  else
+                    Column(
+                      children: [
+                        for (final report in reports)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _AdminReportCard(
+                              report: report,
+                              onTap: () => _showReportDetails(context, report),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }
@@ -120,8 +110,18 @@ String _formatDateTime(DateTime dt) {
 }
 
 const _monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 class _AdminReportCard extends StatelessWidget {
@@ -142,7 +142,7 @@ class _AdminReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _statusColor(report.status);
     return Material(
-      color: Colors.white,
+      color: ThemeColors.getCardBackground(context),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -170,25 +170,35 @@ class _AdminReportCard extends StatelessWidget {
                         ? Icons.water_drop_rounded
                         : Icons.plumbing_rounded,
                     size: 16,
-                    color: Colors.black54,
+                    color: ThemeColors.getTextSecondary(context),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       '${report.typeLabel} · ${report.location}',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       _statusLabel(report.status),
-                      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -196,14 +206,20 @@ class _AdminReportCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 report.description,
-                style: const TextStyle(color: Colors.black87, fontSize: 12.5),
+                style: TextStyle(
+                  color: ThemeColors.getTextPrimary(context),
+                  fontSize: 12.5,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 6),
               Text(
                 _timeAgo,
-                style: const TextStyle(color: Colors.black38, fontSize: 11),
+                style: TextStyle(
+                  color: ThemeColors.getTextSecondary(context),
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
@@ -231,8 +247,9 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
 
   /// The live document, so the dialog follows a change made elsewhere while
   /// it is open.
-  late final Stream<ReportEntry?> _report =
-      ReportService.instance.watchReport(widget.report.id);
+  late final Stream<ReportEntry?> _report = ReportService.instance.watchReport(
+    widget.report.id,
+  );
 
   late String _pendingStatus = widget.report.status;
   bool _isSaving = false;
@@ -278,13 +295,16 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                         latest.type == ReportType.leak
                             ? Icons.water_drop_rounded
                             : Icons.plumbing_rounded,
-                        color: const Color(0xFF0B84A5),
+                        color: ThemeColors.getPrimary(context),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           latest.typeLabel,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -296,7 +316,11 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                   ),
                   const SizedBox(height: 4),
                   const Divider(height: 24),
-                  _DetailRow(icon: Icons.location_on_outlined, label: 'Location', value: latest.location),
+                  _DetailRow(
+                    icon: Icons.location_on_outlined,
+                    label: 'Location',
+                    value: latest.location,
+                  ),
                   const SizedBox(height: 14),
                   _DetailRow(
                     icon: Icons.schedule_outlined,
@@ -304,25 +328,33 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                     value: _formatDateTime(latest.submittedAt),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Description',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: ThemeColors.getTextSecondary(context),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     latest.description,
-                    style: const TextStyle(fontSize: 13.5, color: Colors.black87, height: 1.4),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: ThemeColors.getTextPrimary(context),
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 20),
 
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         'Status',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black54,
+                          color: ThemeColors.getTextSecondary(context),
                         ),
                       ),
 
@@ -349,7 +381,9 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
-                            dropdownColor: Colors.white,
+                            dropdownColor: ThemeColors.getCardBackground(
+                              context,
+                            ),
                             items: _statuses
                                 .map(
                                   (s) => DropdownMenuItem(
@@ -377,10 +411,11 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                             ? () => _saveStatus(latest.id)
                             : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0B84A5),
+                          backgroundColor: ThemeColors.getPrimary(context),
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor:
-                              const Color(0xFF0B84A5).withValues(alpha: 0.35),
+                          disabledBackgroundColor: ThemeColors.getPrimary(
+                            context,
+                          ).withValues(alpha: 0.35),
                           disabledForegroundColor: Colors.white70,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -392,13 +427,10 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.check_circle_outline,
-                          size: 16,
-                        ),
+                        icon: const Icon(Icons.check_circle_outline, size: 16),
                         label: Text(
                           hasPendingChange ? 'Confirm' : 'No changes',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -421,22 +453,35 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _DetailRow({required this.icon, required this.label, required this.value});
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: Colors.black45),
+        Icon(icon, size: 18, color: ThemeColors.getTextSecondary(context)),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: ThemeColors.getTextSecondary(context),
+                ),
+              ),
               const SizedBox(height: 2),
-              Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+              Text(
+                value,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),

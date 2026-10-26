@@ -1,3 +1,4 @@
+import '../../../shared/widgets/app_header_banner.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -88,8 +89,6 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAuthHeaderContentHeight - kAuthCardOverlap;
     final user = _authService.currentUser;
     final rejected = user?.isRejected ?? false;
     final disabled = user?.isDisabled ?? false;
@@ -98,82 +97,74 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
 
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            const AuthHeaderBanner(),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(
-                      notAllowed
-                          ? Icons.cancel_outlined
-                          : Icons.hourglass_top_outlined,
-                      size: 56,
-                      color: notAllowed
-                          ? ThemeColors.getLeakDetected(context)
-                          : ThemeColors.getSuspect(context),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      disabled
-                          ? 'Account Disabled'
-                          : rejected
-                              ? 'Registration Declined'
-                              : 'Awaiting Approval',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      disabled
-                          ? 'This account has been disabled by an '
-                              'administrator. Contact your system administrator '
-                              'if you think this is a mistake.'
-                          : rejected
-                              ? 'An administrator declined this registration. '
-                                  'Contact your system administrator if you think '
-                                  'this is a mistake.'
-                              : askedForAdmin
-                                  ? 'Your email is verified. An administrator still '
-                                      'needs to review your request for an Admin '
-                                      'account before you can sign in.'
-                                  : 'Your email is verified. An administrator still '
-                                      'needs to approve your account before you can '
-                                      'sign in.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: ThemeColors.getTextSecondary(context),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    if (!notAllowed) ...[
-                      CustomButton(
-                        label: 'Check Again',
-                        isLoading: _isChecking,
-                        onPressed: _isChecking ? null : _check,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    CustomButton(
-                      label: 'Sign Out',
-                      isOutlined: true,
-                      onPressed: _signOut,
-                    ),
-                  ],
+        child: AppPageLayout(
+          header: const AuthHeaderBanner(),
+          child: AppContentCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(
+                  notAllowed
+                      ? Icons.cancel_outlined
+                      : Icons.hourglass_top_outlined,
+                  size: 56,
+                  color: notAllowed
+                      ? ThemeColors.getLeakDetected(context)
+                      : ThemeColors.getSuspect(context),
                 ),
-              ),
+                const SizedBox(height: 20),
+                Text(
+                  disabled
+                      ? 'Account Disabled'
+                      : rejected
+                      ? 'Registration Declined'
+                      : 'Awaiting Approval',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  disabled
+                      ? 'This account has been disabled by an '
+                            'administrator. Contact your system administrator '
+                            'if you think this is a mistake.'
+                      : rejected
+                      ? 'An administrator declined this registration. '
+                            'Contact your system administrator if you think '
+                            'this is a mistake.'
+                      : askedForAdmin
+                      ? 'Your email is verified. An administrator still '
+                            'needs to review your request for an Admin '
+                            'account before you can sign in.'
+                      : 'Your email is verified. An administrator still '
+                            'needs to approve your account before you can '
+                            'sign in.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: ThemeColors.getTextSecondary(context),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                if (!notAllowed) ...[
+                  CustomButton(
+                    label: 'Check Again',
+                    isLoading: _isChecking,
+                    onPressed: _isChecking ? null : _check,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                CustomButton(
+                  label: 'Sign Out',
+                  isOutlined: true,
+                  onPressed: _signOut,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

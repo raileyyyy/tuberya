@@ -1,28 +1,23 @@
 import 'package:flutter/material.dart';
 
 class AppContentCard extends StatelessWidget {
-  const AppContentCard({super.key, required this.child});
-
+  const AppContentCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(24, 30, 24, 32),
+  });
   final Widget child;
-
+  final EdgeInsetsGeometry padding;
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(36),
-          topRight: Radius.circular(36),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    decoration: BoxDecoration(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(padding: padding, child: child),
+    ),
+  );
 }

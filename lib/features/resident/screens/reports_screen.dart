@@ -1,3 +1,4 @@
+import '../../../core/theme/theme_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../models/report_entry.dart';
@@ -26,8 +27,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   PipeIssueSubtype? _selectedPipeSubtype;
   bool _isSubmitting = false;
 
-  late final Stream<List<ReportEntry>> _myReports =
-      ReportService.instance.watchMyReports();
+  late final Stream<List<ReportEntry>> _myReports = ReportService.instance
+      .watchMyReports();
 
   @override
   void dispose() {
@@ -84,157 +85,147 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
-
     return SizedBox.expand(
-      child: Stack(
-        children: [
-          AppHeaderBanner(
-            leading: AppHeaderBackButton(
-              onPressed: widget.onBack ?? () => ResidentShell.switchTab(context, 0),
-            ),
-            title: 'Reports',
-            subtitle: 'Report a leak or request a pipe repair',
+      child: AppPageLayout(
+        header: AppHeaderBanner(
+          leading: AppHeaderBackButton(
+            onPressed:
+                widget.onBack ?? () => ResidentShell.switchTab(context, 0),
           ),
-          Positioned(
-            top: cardTop,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppContentCard(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppSectionHeader(
-                        title: 'Report an Issue',
-                        subtitle: 'This goes straight to the admin.',
-                      ),
-                      const SizedBox(height: 16),
-                      _TypeSelector(
-                        selected: _selectedType,
-                        onChanged: (type) => setState(() {
-                          _selectedType = type;
-                          if (type == ReportType.leak) {
-                            _selectedPipeSubtype = null;
-                          }
-                        }),
-                      ),
-                      if (_selectedType == ReportType.pipeRepair) ...[
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<PipeIssueSubtype>(
-                          initialValue: _selectedPipeSubtype,
-                          decoration: const InputDecoration(
-                            labelText: 'Type of pipe issue',
-                            prefixIcon: Icon(Icons.build_outlined),
-                            border: OutlineInputBorder(),
-                          ),
-                          items: PipeIssueSubtype.values
-                              .map(
-                                (s) => DropdownMenuItem(
-                                  value: s,
-                                  child: Text(s.label),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (s) =>
-                              setState(() => _selectedPipeSubtype = s),
-                          validator: (s) => s == null ? 'Required' : null,
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _locationController,
-                        decoration: const InputDecoration(
-                          labelText: 'Location',
-                          hintText: 'e.g. Main line - Sensor A',
-                          prefixIcon: Icon(Icons.location_on_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? 'Required'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _descriptionController,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          labelText: 'Description',
-                          hintText: 'Describe what you noticed...',
-                          alignLabelWithHint: true,
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? 'Required'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _isSubmitting ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0B84A5),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                          ),
-                          icon: _isSubmitting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.send_rounded, size: 18),
-                          label: Text(
-                            _isSubmitting ? 'Sending...' : 'Send to Admin',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      StreamBuilder<List<ReportEntry>>(
-                        stream: _myReports,
-                        builder: (context, snapshot) {
-                          final reports = snapshot.data ?? const <ReportEntry>[];
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppSectionHeader(
-                                title: 'My Reports',
-                                subtitle: '${reports.length} submitted',
-                              ),
-                              const SizedBox(height: 12),
-                              if (reports.isEmpty)
-                                const EmptyState(
-                                  icon: Icons.description_outlined,
-                                  message: 'No reports yet',
-                                )
-                              else
-                                ...reports.map((report) => _ReportCard(report: report)),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
+          title: 'Reports',
+          subtitle: 'Report a leak or request a pipe repair',
+        ),
+        child: AppContentCard(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppSectionHeader(
+                    title: 'Report an Issue',
+                    subtitle: 'This goes straight to the admin.',
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  _TypeSelector(
+                    selected: _selectedType,
+                    onChanged: (type) => setState(() {
+                      _selectedType = type;
+                      if (type == ReportType.leak) {
+                        _selectedPipeSubtype = null;
+                      }
+                    }),
+                  ),
+                  if (_selectedType == ReportType.pipeRepair) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<PipeIssueSubtype>(
+                      initialValue: _selectedPipeSubtype,
+                      decoration: const InputDecoration(
+                        labelText: 'Type of pipe issue',
+                        prefixIcon: Icon(Icons.build_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: PipeIssueSubtype.values
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (s) =>
+                          setState(() => _selectedPipeSubtype = s),
+                      validator: (s) => s == null ? 'Required' : null,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _locationController,
+                    decoration: const InputDecoration(
+                      labelText: 'Location',
+                      hintText: 'e.g. Main line - Sensor A',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Required'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Describe what you noticed...',
+                      alignLabelWithHint: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Required'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSubmitting ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ThemeColors.getPrimary(context),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: _isSubmitting
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ThemeColors.getCardBackground(context),
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(
+                        _isSubmitting ? 'Sending...' : 'Send to Admin',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  StreamBuilder<List<ReportEntry>>(
+                    stream: _myReports,
+                    builder: (context, snapshot) {
+                      final reports = snapshot.data ?? const <ReportEntry>[];
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppSectionHeader(
+                            title: 'My Reports',
+                            subtitle: '${reports.length} submitted',
+                          ),
+                          const SizedBox(height: 12),
+                          if (reports.isEmpty)
+                            const EmptyState(
+                              icon: Icons.description_outlined,
+                              message: 'No reports yet',
+                            )
+                          else
+                            ...reports.map(
+                              (report) => _ReportCard(report: report),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -267,13 +258,13 @@ class _TypeSelector extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? const Color(0xFF0B84A5).withValues(alpha: 0.1)
-                      : Colors.white,
+                      ? ThemeColors.getPrimary(context).withValues(alpha: 0.1)
+                      : ThemeColors.getCardBackground(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isSelected
-                        ? const Color(0xFF0B84A5)
-                        : const Color(0xFFE0E4E8),
+                        ? ThemeColors.getPrimary(context)
+                        : ThemeColors.getBorderColor(context),
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
@@ -282,8 +273,8 @@ class _TypeSelector extends StatelessWidget {
                     Icon(
                       icon,
                       color: isSelected
-                          ? const Color(0xFF0B84A5)
-                          : Colors.black45,
+                          ? ThemeColors.getPrimary(context)
+                          : ThemeColors.getTextSecondary(context),
                       size: 22,
                     ),
                     const SizedBox(height: 6),
@@ -294,8 +285,8 @@ class _TypeSelector extends StatelessWidget {
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: isSelected
-                            ? const Color(0xFF0B84A5)
-                            : Colors.black54,
+                            ? ThemeColors.getPrimary(context)
+                            : ThemeColors.getTextSecondary(context),
                       ),
                     ),
                   ],
@@ -353,7 +344,7 @@ class _ReportCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: ThemeColors.getCardBackground(context),
         borderRadius: BorderRadius.circular(16),
         border: Border(left: BorderSide(color: color, width: 3)),
         boxShadow: const [
@@ -374,16 +365,13 @@ class _ReportCard extends StatelessWidget {
                     ? Icons.water_drop_rounded
                     : Icons.plumbing_rounded,
                 size: 16,
-                color: Colors.black54,
+                color: ThemeColors.getTextSecondary(context),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   '${report.typeLabel} · ${report.location}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -407,15 +395,21 @@ class _ReportCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             report.description,
-            style: const TextStyle(color: Colors.black87, fontSize: 12.5),
+            style: TextStyle(
+              color: ThemeColors.getTextPrimary(context),
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             _timeAgo,
-            style: const TextStyle(color: Colors.black38, fontSize: 11),
+            style: TextStyle(
+              color: ThemeColors.getTextSecondary(context),
+              fontSize: 11,
+            ),
           ),
         ],
       ),
     );
   }
-} 
+}

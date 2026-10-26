@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/theme_colors.dart';
+import '../widgets/tuberya_navigation_bar.dart';
 import '../../features/resident/screens/alert_history_screen.dart';
 import '../../features/resident/screens/alerts_screen.dart';
 import '../../features/resident/screens/home_screen.dart';
@@ -37,49 +37,37 @@ class ResidentShellState extends State<ResidentShell> {
       body: IndexedStack(
         index: _currentIndex,
         children: const [
-          HomeScreen(),          // 0 - Dashboard
-          AlertsScreen(),        // 1 - Alerts
-          AlertHistoryScreen(),  // 2 - History
-          ReportsScreen(),       // 3 - Reports
+          HomeScreen(), // 0 - Dashboard
+          AlertsScreen(), // 1 - Alerts
+          AlertHistoryScreen(), // 2 - History
+          ReportsScreen(), // 3 - Reports
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: ThemeColors.getBorderColor(context),
-            ),
+      bottomNavigationBar: TuBeryaNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: switchTab,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.dashboard_outlined),
+            activeIcon: Icon(Icons.dashboard),
+            label: 'Dashboard',
           ),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: switchTab,
-          type: BottomNavigationBarType.fixed,
-          selectedFontSize: 12,
-          unselectedFontSize: 12,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined),
-              activeIcon: Icon(Icons.dashboard),
-              label: 'Dashboard',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.notifications_outlined),
-              activeIcon: Icon(Icons.notifications),
-              label: 'Alerts',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.history),
-              activeIcon: Icon(Icons.history),
-              label: 'History',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.description_outlined),
-              activeIcon: Icon(Icons.description),
-              label: 'Reports',
-            ),
-          ],
-        ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.notifications_outlined),
+            activeIcon: Icon(Icons.notifications),
+            label: 'Alerts',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.history),
+            activeIcon: Icon(Icons.history),
+            label: 'History',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.description_outlined),
+            activeIcon: Icon(Icons.description),
+            label: 'Reports',
+          ),
+        ],
       ),
     );
   }

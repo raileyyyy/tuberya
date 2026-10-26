@@ -1,0 +1,67 @@
+{
+  "household_id": "household-1",
+  "pipe_segment_id": "segment-1",
+  "segment_label": "Main Line (Sensor A - Sensor B)",
+  "severity": "leak_detected",
+  "status": "active",
+  "triggered_at": 1792692000000,
+  "last_triggered_at": 1792692000000,
+  "escalated_at": null,
+  "resolved_at": null,
+  "resolved_by": null,
+  "created_by": "system",
+  "source": "water_monitoring/current",
+  "explanation": "Leak-level readings from 2 sensor types for 3 consecutive readings during inactive hours: inlet flow 6.00 L/min (leak level 5.00 L/min); vibration RMS at Sensor A 1.20 m/s² (leak level 1.00 m/s²).",
+  "suggested_action": "Shut off the main valve and inspect the pipe segment between Sensor A and Sensor B immediately.",
+  "inactive_hours": true,
+  "indicators": [
+    {
+      "id": "flow_in",
+      "label": "Inlet flow",
+      "level": "leak",
+      "value": 6,
+      "unit": "L/min",
+      "suspect_at": 2,
+      "leak_at": 5
+    },
+    {
+      "id": "pressure",
+      "label": "Pressure drop",
+      "level": "normal",
+      "value": 2,
+      "unit": "PSI",
+      "suspect_at": 5,
+      "leak_at": 12.5
+    },
+    {
+      "id": "vibration_a",
+      "label": "Vibration RMS at Sensor A",
+      "level": "leak",
+      "value": 1.2,
+      "unit": "m/s²",
+      "suspect_at": 0.4,
+      "leak_at": 1
+    },
+    {
+      "id": "vibration_b",
+      "label": "Vibration RMS at Sensor B",
+      "level": "normal",
+      "value": 0.3,
+      "unit": "m/s²",
+      "suspect_at": 0.4,
+      "leak_at": 1
+    }
+  ],
+  "readings": {
+    "flow_in_lpm": 6,
+    "flow_out_lpm": 0,
+    "pressure_psi": 68,
+    "vibration_a_rms_m_s2": 1.2,
+    "vibration_b_rms_m_s2": 0.3
+  },
+  "detection": {
+    "trigger_frames": 3,
+    "min_groups_for_leak": 2,
+    "thresholds_provisional": true
+  }
+}

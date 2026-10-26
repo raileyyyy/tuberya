@@ -25,70 +25,66 @@ class SensorConnectionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
     final householdId = user?.householdId ?? MockDataService.defaultHouseholdId;
-    final topInset = MediaQuery.of(context).padding.top;
-    final cardTop = topInset + kAppHeaderContentHeight - kAppCardOverlap;
 
     return Scaffold(
       body: SizedBox.expand(
-        child: Stack(
-          children: [
-            AppHeaderBanner(
-              leading: AppHeaderBackButton(onPressed: () => Navigator.pop(context)),
-              title: 'Sensors',
-              subtitle: 'Manage connectivity and devices',
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.pop(context),
             ),
-            Positioned(
-              top: cardTop,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppContentCard(
-                child: StreamBuilder<List<SensorNode>>(
-                  stream: MockDataService.instance.watchSensorNodes(householdId),
-                  initialData: MockDataService.instance.currentSensorNodes(householdId),
-                  builder: (context, snapshot) {
-                    final sensors = snapshot.data ?? const <SensorNode>[];
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSectionHeader(
-                          title: 'Connected Sensors',
-                          trailing: IconButton(
-                            onPressed: () => _showAddSensorInfo(context),
-                            tooltip: 'Add sensor',
-                            icon: const Icon(Icons.add_circle_outline_rounded),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        if (sensors.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: Text(
-                              'No sensors are registered to this household yet.',
-                              style: TextStyle(color: ThemeColors.getTextSecondary(context)),
-                            ),
-                          )
-                        else
-                          ...sensors.map(
-                            (sensor) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _SensorConnectionCard(sensor: sensor),
-                            ),
-                          ),
-                        const SizedBox(height: 12),
-                        CustomButton(
-                          label: 'Back to Dashboard',
-                          isOutlined: true,
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+            title: 'Sensors',
+            subtitle: 'Manage connectivity and devices',
+          ),
+          child: AppContentCard(
+            child: StreamBuilder<List<SensorNode>>(
+              stream: MockDataService.instance.watchSensorNodes(householdId),
+              initialData: MockDataService.instance.currentSensorNodes(
+                householdId,
               ),
+              builder: (context, snapshot) {
+                final sensors = snapshot.data ?? const <SensorNode>[];
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppSectionHeader(
+                      title: 'Connected Sensors',
+                      trailing: IconButton(
+                        onPressed: () => _showAddSensorInfo(context),
+                        tooltip: 'Add sensor',
+                        icon: const Icon(Icons.add_circle_outline_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (sensors.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          'No sensors are registered to this household yet.',
+                          style: TextStyle(
+                            color: ThemeColors.getTextSecondary(context),
+                          ),
+                        ),
+                      )
+                    else
+                      ...sensors.map(
+                        (sensor) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _SensorConnectionCard(sensor: sensor),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    CustomButton(
+                      label: 'Back to Dashboard',
+                      isOutlined: true,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -145,8 +141,8 @@ class _SensorConnectionCard extends StatelessWidget {
                         Flexible(
                           child: Text(
                             sensor.label,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: ThemeColors.getTextPrimary(context),
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
@@ -157,7 +153,9 @@ class _SensorConnectionCard extends StatelessWidget {
                         Icon(
                           sensor.isSimulated
                               ? Icons.science_outlined
-                              : (sensor.isOnline ? Icons.check_circle_rounded : Icons.cancel_rounded),
+                              : (sensor.isOnline
+                                    ? Icons.check_circle_rounded
+                                    : Icons.cancel_rounded),
                           color: statusColor,
                           size: 16,
                         ),
@@ -166,26 +164,39 @@ class _SensorConnectionCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       _typeLabel(sensor),
-                      style: TextStyle(color: ThemeColors.getTextSecondary(context), fontSize: 13),
+                      style: TextStyle(
+                        color: ThemeColors.getTextSecondary(context),
+                        fontSize: 13,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'ID: ${sensor.id}',
-                      style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
+                      style: TextStyle(
+                        color: ThemeColors.getTextTertiary(context),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   statusLabel,
-                  style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -196,14 +207,21 @@ class _SensorConnectionCard extends StatelessWidget {
             children: [
               Text(
                 Helpers.formatReading(sensor.lastValue, sensor.unit),
-                style: TextStyle(color: readingColor, fontSize: 17, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: readingColor,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: history.length < 2
                     ? Text(
                         'Collecting trend data...',
-                        style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
+                        style: TextStyle(
+                          color: ThemeColors.getTextTertiary(context),
+                          fontSize: 12,
+                        ),
                       )
                     : _Sparkline(values: history, color: readingColor),
               ),
@@ -260,7 +278,9 @@ class _SparklinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final minValue = values.reduce((a, b) => a < b ? a : b);
     final maxValue = values.reduce((a, b) => a > b ? a : b);
-    final range = (maxValue - minValue).abs() < 0.0001 ? 1.0 : maxValue - minValue;
+    final range = (maxValue - minValue).abs() < 0.0001
+        ? 1.0
+        : maxValue - minValue;
     final stepX = size.width / (values.length - 1);
 
     final line = Path();
