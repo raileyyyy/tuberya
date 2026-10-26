@@ -10,6 +10,7 @@ class AppRoutes {
   static const String verifyEmail = '/verify-email';
   static const String pendingApproval = '/pending-approval';
   static const String linkPhone = '/link-phone';
+  static const String forgotPassword = '/forgot-password';
 
   static const String residentHome = '/resident/home';
   static const String alerts = '/resident/alerts';
