@@ -1,3 +1,5 @@
+import 'sms_cooldown.dart';
+import '../../../core/utils/auth_validation.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
@@ -18,7 +20,8 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen>
+    with SmsCooldown<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -59,6 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleRegister() async {
+    if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -85,6 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _sendLinkCode({bool resend = false}) async {
+    if (_isLoading || (resend && !canResend)) return;
     setState(() => _isLoading = true);
 
     try {
@@ -94,6 +99,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         onCodeSent: (verificationId, resendToken) {
           if (!mounted) return;
           setState(() {
+            startSmsCooldown();
+            _codeController.clear();
             _verificationId = verificationId;
             _resendToken = resendToken;
             _awaitingSmsCode = true;
@@ -201,10 +208,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _nameController,
                           hintText: 'Full Name',
                           icon: Icons.person_outline,
-                          validator: (value) =>
-                              (value == null || value.trim().isEmpty)
-                              ? 'Name is required.'
-                              : null,
+                          validator: AuthValidation.name,
                         ),
                         const SizedBox(height: 16),
                         LabeledTextField(
@@ -213,15 +217,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           hintText: 'your.email@example.com',
                           icon: Icons.email_outlined,
                           keyboardType: TextInputType.emailAddress,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Email is required.';
-                            }
-                            if (!value.contains('@')) {
-                              return 'Enter a valid email.';
-                            }
-                            return null;
-                          },
+                          validator: AuthValidation.email,
                         ),
                         const SizedBox(height: 16),
                         LabeledTextField(
@@ -239,15 +235,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               () => _obscurePassword = !_obscurePassword,
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Password is required.';
-                            }
-                            if (value.length < 6) {
-                              return 'Password must be at least 6 characters.';
-                            }
-                            return null;
-                          },
+                          validator: AuthValidation.password,
                         ),
                         const SizedBox(height: 16),
                         LabeledTextField(
@@ -280,22 +268,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         LabeledTextField(
                           label: 'Phone Number',
                           controller: _phoneController,
+                          enabled: !_isLoading,
                           hintText: '+639171234567',
                           icon: Icons.smartphone_outlined,
                           keyboardType: TextInputType.phone,
-                          validator: (value) {
-                            final trimmed = value?.trim() ?? '';
-                            if (trimmed.isEmpty) {
-                              return 'Phone number is required.';
-                            }
-                            // Firebase requires E.164, so the country code is not optional.
-                            if (!RegExp(
-                              r'^\+[1-9]\d{7,14}$',
-                            ).hasMatch(trimmed)) {
-                              return 'Use the international format, e.g. +639171234567.';
-                            }
-                            return null;
-                          },
+                          validator: AuthValidation.phone,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Firebase uses your phone number for verification and abuse prevention. SMS rates may apply.',
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -402,7 +383,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Your account is created. Enter the code sent to '
+            'Your account is created. Enter the verification code for '
             '${_phoneController.text.trim()} to link this number, so you can '
             'also sign in by phone.',
             style: TextStyle(color: ThemeColors.getTextSecondary(context)),
@@ -411,29 +392,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
           LabeledTextField(
             label: 'Verification Code',
             controller: _codeController,
+            enabled: !_isLoading,
             hintText: '123456',
             icon: Icons.lock_outline,
             keyboardType: TextInputType.number,
-            validator: (value) {
-              final trimmed = value?.trim() ?? '';
-              if (trimmed.isEmpty) return 'Verification code is required.';
-              if (!RegExp(r'^\d{6}$').hasMatch(trimmed)) {
-                return 'The code is six digits.';
-              }
-              return null;
-            },
+            validator: AuthValidation.smsCode,
           ),
           const SizedBox(height: 28),
           CustomButton(
             label: 'Verify & Continue',
             isLoading: _isLoading,
-            onPressed: _isLoading ? null : _confirmLinkCode,
+            onPressed: _isLoading || _verificationId == null
+                ? null
+                : _confirmLinkCode,
           ),
           const SizedBox(height: 12),
           CustomButton(
-            label: 'Resend Code',
+            label: resendLabel,
             isOutlined: true,
-            onPressed: _isLoading ? null : () => _sendLinkCode(resend: true),
+            onPressed: _isLoading || !canResend
+                ? null
+                : () => _sendLinkCode(resend: true),
           ),
           const SizedBox(height: 12),
           TextButton(

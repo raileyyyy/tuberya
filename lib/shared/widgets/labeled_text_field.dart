@@ -33,6 +33,7 @@ class LabeledTextField extends StatelessWidget {
     this.suffixIcon,
     this.keyboardType,
     this.validator,
+    this.enabled = true,
   });
 
   final String label;
@@ -43,6 +44,7 @@ class LabeledTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class LabeledTextField extends StatelessWidget {
           obscureText: obscureText,
           keyboardType: keyboardType,
           validator: validator,
+          enabled: enabled,
           decoration: InputDecoration(
             hintText: hintText,
             prefixIcon: icon != null ? Icon(icon) : null,

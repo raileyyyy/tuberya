@@ -1,3 +1,5 @@
+import 'sms_cooldown.dart';
+import '../../../core/utils/auth_validation.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import 'package:flutter/material.dart';
 
@@ -19,7 +21,8 @@ class PhoneLoginScreen extends StatefulWidget {
 
 enum _Step { enterNumber, enterCode }
 
-class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
+class _PhoneLoginScreenState extends State<PhoneLoginScreen>
+    with SmsCooldown<PhoneLoginScreen> {
   final _numberFormKey = GlobalKey<FormState>();
   final _codeFormKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -49,6 +52,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   }
 
   Future<void> _sendCode({bool resend = false}) async {
+    if (_isLoading || (resend && !canResend)) return;
     if (!resend && !_numberFormKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -61,6 +65,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
         onCodeSent: (verificationId, resendToken) {
           if (!mounted) return;
           setState(() {
+            startSmsCooldown();
+            _codeController.clear();
             _verificationId = verificationId;
             _resendToken = resendToken;
             _step = _Step.enterCode;
@@ -166,28 +172,23 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             controller: _nameController,
             hintText: 'Full Name',
             icon: Icons.person_outline,
-            validator: (value) => (value == null || value.trim().isEmpty)
-                ? 'Name is required.'
-                : null,
+            validator: AuthValidation.name,
           ),
           const SizedBox(height: 16),
           LabeledTextField(
             label: 'Phone Number',
             controller: _phoneController,
+            enabled: !_isLoading,
             hintText: '+639171234567',
             icon: Icons.smartphone_outlined,
             keyboardType: TextInputType.phone,
-            validator: (value) {
-              final trimmed = value?.trim() ?? '';
-              if (trimmed.isEmpty) return 'Phone number is required.';
-              // Firebase requires E.164, so the country code is not optional.
-              if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(trimmed)) {
-                return 'Use the international format, e.g. +639171234567.';
-              }
-              return null;
-            },
+            validator: AuthValidation.phone,
           ),
           const SizedBox(height: 28),
+          const Text(
+            'Firebase uses your phone number for verification and abuse prevention. SMS rates may apply.',
+          ),
+          const SizedBox(height: 12),
           CustomButton(
             label: 'Send Code',
             isLoading: _isLoading,
@@ -220,17 +221,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           LabeledTextField(
             label: 'Verification Code',
             controller: _codeController,
+            enabled: !_isLoading,
             hintText: '123456',
             icon: Icons.lock_outline,
             keyboardType: TextInputType.number,
-            validator: (value) {
-              final trimmed = value?.trim() ?? '';
-              if (trimmed.isEmpty) return 'Verification code is required.';
-              if (!RegExp(r'^\d{6}$').hasMatch(trimmed)) {
-                return 'The code is six digits.';
-              }
-              return null;
-            },
+            validator: AuthValidation.smsCode,
           ),
           const SizedBox(height: 28),
           CustomButton(
@@ -240,9 +235,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           ),
           const SizedBox(height: 12),
           CustomButton(
-            label: 'Resend Code',
+            label: resendLabel,
             isOutlined: true,
-            onPressed: _isLoading ? null : () => _sendCode(resend: true),
+            onPressed: _isLoading || !canResend
+                ? null
+                : () => _sendCode(resend: true),
           ),
           const SizedBox(height: 12),
           TextButton(
@@ -250,6 +247,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 ? null
                 : () => setState(() {
                     _step = _Step.enterNumber;
+                    _verificationId = null;
+                    _resendToken = null;
                     _codeController.clear();
                   }),
             child: const Text('Use a different number'),

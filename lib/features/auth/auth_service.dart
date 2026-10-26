@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/config/env.dart';
 import '../../core/constants/app_constants.dart';
 import '../../models/app_user.dart';
+import '../../core/utils/auth_validation.dart';
 import '../../routes/app_routes.dart';
 
 class AuthException implements Exception {
@@ -41,6 +43,20 @@ class AuthService {
   Stream<AppUser?> authStateChanges() => _authStateController.stream;
 
   bool _googleInitialized = false;
+  Future<void> Function()? beforeSignOut;
+  final Map<String, fb.ConfirmationResult> _webPhoneChallenges = {};
+  final Map<String, DateTime> _lastSms = {};
+
+  void requireAdmin() {
+    if (currentUser?.isApproved != true ||
+        currentUser?.isAdmin != true ||
+        needsEmailVerification) {
+      throw const AuthException(
+        'not-allowed',
+        'An approved administrator is required.',
+      );
+    }
+  }
 
   String routeForRole(String role) {
     return role == AppConstants.roleAdmin
@@ -60,18 +76,17 @@ class AuthService {
       _publish(AppUser.fromProfile(authUser.uid, row));
       return true;
     } catch (_) {
-
       return false;
     }
   }
 
   Future<void> signOut() async {
+    await beforeSignOut?.call();
+    _webPhoneChallenges.clear();
     if (!kIsWeb && _googleInitialized) {
       try {
         await GoogleSignIn.instance.signOut();
-      } catch (_) {
-
-      }
+      } catch (_) {}
     }
     await _auth.signOut();
     _publish(null);
@@ -90,7 +105,9 @@ class AuthService {
       await authUser.sendEmailVerification();
     } on fb.FirebaseAuthException catch (error) {
       throw AuthException(
-          error.code, error.message ?? 'Could not send the verification email.');
+        error.code,
+        error.message ?? 'Could not send the verification email.',
+      );
     }
   }
 
@@ -125,38 +142,53 @@ class AuthService {
         .where('status', isEqualTo: AppConstants.statusPending)
         .snapshots()
         .map((snapshot) {
-      final users = snapshot.docs
-          .map((doc) => AppUser.fromProfile(doc.id, doc.data()))
-          .toList();
-      users.sort(
-          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      return users;
-    });
+          final users = snapshot.docs
+              .map((doc) => AppUser.fromProfile(doc.id, doc.data()))
+              .toList();
+          users.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
+          return users;
+        });
   }
 
   Future<void> approveRegistration(
     AppUser applicant, {
     required bool grantAdmin,
   }) async {
+    requireAdmin();
+    if (!applicant.isPending || applicant.id == currentUser?.id) {
+      throw const AuthException(
+        'not-allowed',
+        'Only pending registrations can be approved.',
+      );
+    }
     try {
       await _profiles.doc(applicant.id).update({
         'status': AppConstants.statusApproved,
+        'household_id':
+            applicant.householdId ?? AppConstants.defaultHouseholdId,
         'role': grantAdmin ? AppConstants.roleAdmin : AppConstants.roleResident,
       });
     } on FirebaseException catch (error) {
-      throw AuthException('approval-failed',
-          error.message ?? 'Could not approve this registration.');
+      throw AuthException(
+        'approval-failed',
+        error.message ?? 'Could not approve this registration.',
+      );
     }
   }
 
   Future<void> rejectRegistration(AppUser applicant) async {
+    requireAdmin();
     try {
       await _profiles.doc(applicant.id).update({
         'status': AppConstants.statusRejected,
       });
     } on FirebaseException catch (error) {
-      throw AuthException('rejection-failed',
-          error.message ?? 'Could not reject this registration.');
+      throw AuthException(
+        'rejection-failed',
+        error.message ?? 'Could not reject this registration.',
+      );
     }
   }
 
@@ -166,7 +198,8 @@ class AuthService {
           .map((doc) => AppUser.fromProfile(doc.id, doc.data()))
           .toList();
       users.sort(
-          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
       return users;
     });
   }
@@ -177,34 +210,56 @@ class AuthService {
     required String? phone,
     required String role,
   }) async {
+    requireAdmin();
+    final nameProblem = AuthValidation.name(name);
+    if (nameProblem != null) throw AuthException('invalid-name', nameProblem);
+    if (phone != target.phone) {
+      throw const AuthException(
+        'not-allowed',
+        'Phone numbers must be changed by their owner through verification.',
+      );
+    }
+    if (role != AppConstants.roleAdmin && role != AppConstants.roleResident) {
+      throw const AuthException('invalid-role', 'Choose a valid account role.');
+    }
     if (target.role != AppConstants.roleResident) {
       throw const AuthException(
-          'not-allowed', 'Only resident accounts can be edited.');
+        'not-allowed',
+        'Only resident accounts can be edited.',
+      );
     }
     if (target.id == currentUser?.id) {
       throw const AuthException(
-          'not-allowed', 'You cannot edit your own account here.');
+        'not-allowed',
+        'You cannot edit your own account here.',
+      );
     }
     try {
       await _profiles.doc(target.id).update({
         'name': name.trim(),
-        'phone': phone,
         'role': role,
       });
     } on FirebaseException catch (error) {
-      throw AuthException('update-failed',
-          error.message ?? 'Could not update this profile.');
+      throw AuthException(
+        'update-failed',
+        error.message ?? 'Could not update this profile.',
+      );
     }
   }
 
   Future<void> setUserDisabled(AppUser target, {required bool disabled}) async {
+    requireAdmin();
     if (target.role != AppConstants.roleResident) {
       throw const AuthException(
-          'not-allowed', 'Only resident accounts can be disabled.');
+        'not-allowed',
+        'Only resident accounts can be disabled.',
+      );
     }
     if (target.id == currentUser?.id) {
       throw const AuthException(
-          'not-allowed', 'You cannot disable your own account.');
+        'not-allowed',
+        'You cannot disable your own account.',
+      );
     }
     try {
       await _profiles.doc(target.id).update({
@@ -213,8 +268,10 @@ class AuthService {
             : AppConstants.statusApproved,
       });
     } on FirebaseException catch (error) {
-      throw AuthException('disable-failed',
-          error.message ?? 'Could not update this account.');
+      throw AuthException(
+        'disable-failed',
+        error.message ?? 'Could not update this account.',
+      );
     }
   }
 
@@ -232,7 +289,9 @@ class AuthService {
       throw AuthException(error.code, error.message ?? 'Sign in failed.');
     } on FirebaseException catch (error) {
       throw AuthException(
-          'profile-fetch-failed', error.message ?? 'Could not load profile.');
+        'profile-fetch-failed',
+        error.message ?? 'Could not load profile.',
+      );
     }
   }
 
@@ -243,6 +302,17 @@ class AuthService {
     String requestedRole = AppConstants.roleResident,
   }) async {
     final trimmedName = name.trim();
+    for (final problem in [
+      AuthValidation.name(name),
+      AuthValidation.email(email),
+      AuthValidation.password(password),
+    ]) {
+      if (problem != null) throw AuthException('invalid-registration', problem);
+    }
+    if (requestedRole != AppConstants.roleAdmin &&
+        requestedRole != AppConstants.roleResident) {
+      throw const AuthException('invalid-role', 'Choose a valid account role.');
+    }
 
     try {
       final credential = await _auth.createUserWithEmailAndPassword(
@@ -253,7 +323,9 @@ class AuthService {
       final authUser = credential.user;
       if (authUser == null) {
         throw const AuthException(
-            'registration-failed', 'Registration failed. Please try again.');
+          'registration-failed',
+          'Registration failed. Please try again.',
+        );
       }
 
       await authUser.updateDisplayName(trimmedName);
@@ -268,7 +340,9 @@ class AuthService {
       throw AuthException(error.code, error.message ?? 'Registration failed.');
     } on FirebaseException catch (error) {
       throw AuthException(
-          'profile-write-failed', error.message ?? 'Could not save profile.');
+        'profile-write-failed',
+        error.message ?? 'Could not save profile.',
+      );
     }
   }
 
@@ -277,7 +351,9 @@ class AuthService {
       await _auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
     } on fb.FirebaseAuthException catch (error) {
       throw AuthException(
-          error.code, error.message ?? 'Could not send the reset email.');
+        error.code,
+        error.message ?? 'Could not send the reset email.',
+      );
     }
   }
 
@@ -287,17 +363,23 @@ class AuthService {
       return email;
     } on fb.FirebaseAuthException catch (error) {
       throw AuthException(
-          error.code, error.message ?? 'Invalid or expired code.');
+        error.code,
+        error.message ?? 'Invalid or expired code.',
+      );
     }
   }
 
   Future<void> confirmPasswordReset(String code, String newPassword) async {
     try {
       await _auth.confirmPasswordReset(
-          code: code.trim(), newPassword: newPassword);
+        code: code.trim(),
+        newPassword: newPassword,
+      );
     } on fb.FirebaseAuthException catch (error) {
       throw AuthException(
-          error.code, error.message ?? 'Password reset failed.');
+        error.code,
+        error.message ?? 'Password reset failed.',
+      );
     }
   }
 
@@ -323,8 +405,10 @@ class AuthService {
         final idToken = googleAuth.idToken;
 
         if (idToken == null) {
-          throw const AuthException('google-missing-id-token',
-              'Google did not return an identity token. Please try again.');
+          throw const AuthException(
+            'google-missing-id-token',
+            'Google did not return an identity token. Please try again.',
+          );
         }
 
         credential = await _auth.signInWithCredential(
@@ -337,27 +421,70 @@ class AuthService {
       if (error.code == GoogleSignInExceptionCode.canceled) {
         throw const AuthException('cancelled', 'Sign in was cancelled.');
       }
-      throw AuthException('google-sign-in-failed',
-          error.description ?? 'Google sign-in failed.');
+      throw AuthException(
+        'google-sign-in-failed',
+        error.description ?? 'Google sign-in failed.',
+      );
     } on fb.FirebaseAuthException catch (error) {
-      throw AuthException(error.code, error.message ?? 'Google sign-in failed.');
+      throw AuthException(
+        error.code,
+        error.message ?? 'Google sign-in failed.',
+      );
     } on FirebaseException catch (error) {
       throw AuthException(
-          'profile-write-failed', error.message ?? 'Could not save profile.');
+        'profile-write-failed',
+        error.message ?? 'Could not save profile.',
+      );
     }
   }
 
   Future<void> _verifyPhoneNumber({
     required String phoneNumber,
     required Future<AppUser> Function(fb.PhoneAuthCredential credential)
-        onCredential,
+    onCredential,
     required void Function(String verificationId, int? resendToken) onCodeSent,
     required void Function(AuthException error) onFailed,
     void Function(AppUser user)? onAutoVerified,
     int? resendToken,
     Duration timeout = const Duration(seconds: 60),
+    bool link = false,
   }) async {
+    final number = phoneNumber.trim();
+    final problem = AuthValidation.phone(number);
+    if (problem != null) throw AuthException('invalid-phone-number', problem);
+    if (!kIsWeb &&
+        defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      throw const AuthException(
+        'unsupported-platform',
+        'Phone verification is available on Android, iOS, or the web.',
+      );
+    }
+    final lastSent = _lastSms[number];
+    if (lastSent != null &&
+        DateTime.now().difference(lastSent).inSeconds < 60) {
+      throw const AuthException(
+        'sms-cooldown',
+        'Wait 60 seconds before requesting another code.',
+      );
+    }
+    _lastSms[number] = DateTime.now();
     try {
+      if (kIsWeb) {
+        if (link && _auth.currentUser == null) {
+          throw const AuthException(
+            'no-session',
+            'Sign in again before linking a phone number.',
+          );
+        }
+        final confirmation = link
+            ? await _auth.currentUser!.linkWithPhoneNumber(number)
+            : await _auth.signInWithPhoneNumber(number);
+        _webPhoneChallenges.clear();
+        _webPhoneChallenges[confirmation.verificationId] = confirmation;
+        onCodeSent(confirmation.verificationId, null);
+        return;
+      }
       await _auth.verifyPhoneNumber(
         phoneNumber: phoneNumber.trim(),
         timeout: timeout,
@@ -369,24 +496,40 @@ class AuthService {
           } on AuthException catch (error) {
             onFailed(error);
           } on fb.FirebaseAuthException catch (error) {
-            onFailed(AuthException(
-                error.code, error.message ?? 'Phone sign-in failed.'));
+            onFailed(
+              AuthException(
+                error.code,
+                error.message ?? 'Phone sign-in failed.',
+              ),
+            );
           } on FirebaseException catch (error) {
-            onFailed(AuthException('profile-write-failed',
-                error.message ?? 'Could not save profile.'));
+            onFailed(
+              AuthException(
+                'profile-write-failed',
+                error.message ?? 'Could not save profile.',
+              ),
+            );
           }
         },
         verificationFailed: (fb.FirebaseAuthException error) {
-          onFailed(AuthException(
-              error.code, error.message ?? 'Phone verification failed.'));
+          _lastSms.remove(number);
+          onFailed(
+            AuthException(
+              error.code,
+              error.message ?? 'Phone verification failed.',
+            ),
+          );
         },
         codeSent: (String verificationId, int? token) =>
             onCodeSent(verificationId, token),
         codeAutoRetrievalTimeout: (String verificationId) {},
       );
     } on fb.FirebaseAuthException catch (error) {
+      _lastSms.remove(number);
       throw AuthException(
-          error.code, error.message ?? 'Phone verification failed.');
+        error.code,
+        error.message ?? 'Phone verification failed.',
+      );
     }
   }
 
@@ -423,6 +566,7 @@ class AuthService {
   }) {
     return _verifyPhoneNumber(
       phoneNumber: phoneNumber,
+      link: true,
       onCredential: _linkPhoneCredential,
       onCodeSent: onCodeSent,
       onFailed: onFailed,
@@ -437,16 +581,24 @@ class AuthService {
     required String smsCode,
     String? name,
   }) async {
+    final problem = AuthValidation.smsCode(smsCode);
+    if (problem != null) {
+      throw AuthException('invalid-verification-code', problem);
+    }
     try {
-      final result = await _auth.signInWithCredential(
-        _smsCredential(verificationId, smsCode),
-      );
+      final result = kIsWeb
+          ? await _confirmWebCode(verificationId, smsCode)
+          : await _auth.signInWithCredential(
+              _smsCredential(verificationId, smsCode),
+            );
       return await _resolveProfile(result.user!, nameHint: name);
     } on fb.FirebaseAuthException catch (error) {
       throw AuthException(error.code, error.message ?? 'Phone sign-in failed.');
     } on FirebaseException catch (error) {
       throw AuthException(
-          'profile-write-failed', error.message ?? 'Could not save profile.');
+        'profile-write-failed',
+        error.message ?? 'Could not save profile.',
+      );
     }
   }
 
@@ -454,17 +606,45 @@ class AuthService {
     required String verificationId,
     required String smsCode,
   }) async {
+    final problem = AuthValidation.smsCode(smsCode);
+    if (problem != null) {
+      throw AuthException('invalid-verification-code', problem);
+    }
     try {
+      if (kIsWeb) {
+        final linked = (await _confirmWebCode(verificationId, smsCode)).user!;
+        return await _saveLinkedPhone(linked);
+      }
       return await _linkPhoneCredential(
         _smsCredential(verificationId, smsCode),
       );
     } on fb.FirebaseAuthException catch (error) {
       throw AuthException(
-          error.code, error.message ?? 'Could not link that phone number.');
+        error.code,
+        error.message ?? 'Could not link that phone number.',
+      );
     } on FirebaseException catch (error) {
       throw AuthException(
-          'profile-write-failed', error.message ?? 'Could not save profile.');
+        'profile-write-failed',
+        error.message ?? 'Could not save profile.',
+      );
     }
+  }
+
+  Future<fb.UserCredential> _confirmWebCode(
+    String verificationId,
+    String smsCode,
+  ) async {
+    final challenge = _webPhoneChallenges[verificationId];
+    if (challenge == null) {
+      throw const AuthException(
+        'session-expired',
+        'Request a new verification code.',
+      );
+    }
+    final result = await challenge.confirm(smsCode.trim());
+    _webPhoneChallenges.remove(verificationId);
+    return result;
   }
 
   fb.PhoneAuthCredential _smsCredential(String verificationId, String smsCode) {
@@ -474,15 +654,22 @@ class AuthService {
     );
   }
 
-  Future<AppUser> _linkPhoneCredential(fb.PhoneAuthCredential credential) async {
+  Future<AppUser> _linkPhoneCredential(
+    fb.PhoneAuthCredential credential,
+  ) async {
     final authUser = _auth.currentUser;
     if (authUser == null) {
       throw const AuthException(
-          'no-session', 'Your session expired. Please sign in again.');
+        'no-session',
+        'Your session expired. Please sign in again.',
+      );
     }
 
     await authUser.linkWithCredential(credential);
+    return _saveLinkedPhone(authUser);
+  }
 
+  Future<AppUser> _saveLinkedPhone(fb.User authUser) async {
     await authUser.reload();
     final linked = _auth.currentUser ?? authUser;
     await linked.getIdToken(true);
@@ -507,6 +694,15 @@ class AuthService {
 
     if (row != null) {
       final user = AppUser.fromProfile(authUser.uid, row);
+      if (user.isDisabled || user.isRejected) {
+        await signOut();
+        throw AuthException(
+          user.isDisabled ? 'user-disabled' : 'registration-rejected',
+          user.isDisabled
+              ? 'This account has been disabled.'
+              : 'This registration was rejected. Contact an administrator.',
+        );
+      }
       _publish(user);
       return user;
     }
@@ -553,7 +749,10 @@ class AuthService {
 
     for (final candidate in candidates) {
       final trimmed = candidate?.trim() ?? '';
-      if (trimmed.isNotEmpty) {
+      if (AuthValidation.name(
+            trimmed.length > 80 ? trimmed.substring(0, 80) : trimmed,
+          ) ==
+          null) {
         return trimmed.length > 80 ? trimmed.substring(0, 80) : trimmed;
       }
     }
@@ -621,6 +820,13 @@ class AuthService {
 
   static String getPhoneErrorMessage(AuthException exception) {
     switch (exception.code) {
+      case 'sms-cooldown':
+      case 'unsupported-platform':
+        return exception.message;
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'registration-rejected':
+        return exception.message;
       case 'invalid-phone-number':
         return 'Enter a valid phone number, including the country code.';
       case 'credential-already-in-use':
@@ -630,6 +836,14 @@ class AuthService {
         return 'This account already has a phone number linked.';
       case 'no-session':
         return 'Your session expired. Please sign in again.';
+      case 'invalid-verification-id':
+      case 'missing-verification-id':
+        return 'Your verification session is no longer valid. Request a new code.';
+      case 'captcha-check-failed':
+        return 'The browser verification failed. Please try again.';
+      case 'app-not-authorized':
+      case 'invalid-app-credential':
+        return 'Phone verification is not configured for this app. Contact an administrator.';
       case 'invalid-verification-code':
         return 'That code is incorrect. Please check and try again.';
       case 'session-expired':

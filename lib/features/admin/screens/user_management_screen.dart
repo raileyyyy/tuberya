@@ -421,6 +421,7 @@ class _EditUserDialogState extends State<_EditUserDialog> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _phoneController,
+              readOnly: true,
               decoration: const InputDecoration(
                 labelText: 'Phone',
                 border: OutlineInputBorder(),
