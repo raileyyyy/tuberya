@@ -5,9 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
-import '../../../models/user_settings.dart';
 import '../../../routes/app_routes.dart';
-import '../../../services/settings_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
@@ -24,9 +22,6 @@ class AdminSettingsScreen extends StatefulWidget {
 }
 
 class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
-  late final Stream<UserSettings> _settings = SettingsService.instance
-      .watchSettings();
-
   Future<void> _handleLogout() async {
     final confirmed = await DialogHelper.showConfirmationDialog(
       context,
@@ -39,7 +34,12 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
 
     if (!confirmed || !mounted) return;
 
-    await AuthService.instance.signOut();
+    try {
+      await AuthService.instance.signOut();
+    } on AuthException catch (error) {
+      if (mounted) DialogHelper.showSnackbarError(context, error.message);
+      return;
+    }
 
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
@@ -163,6 +163,31 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ),
               ),
               const SizedBox(height: 26),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: const Text('Privacy Settings'),
+                  subtitle: const Text(
+                    'Control notification previews and review account access.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.privacy),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: const Text('Notifications'),
+                  subtitle: const Text(
+                    'View your inbox and manage push delivery.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.notifications),
+                ),
+              ),
+              const SizedBox(height: 26),
               const AppSectionHeader(title: 'Appearance'),
               const SizedBox(height: 12),
               Card(
@@ -172,29 +197,6 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   value: themeProvider.isDarkMode,
                   onChanged: (value) => themeProvider.setDarkMode(value),
                 ),
-              ),
-              const SizedBox(height: 26),
-              const AppSectionHeader(title: 'Notifications'),
-              const SizedBox(height: 12),
-              StreamBuilder<UserSettings>(
-                stream: _settings,
-                initialData: SettingsService.instance.settings,
-                builder: (context, snapshot) {
-                  final settings =
-                      snapshot.data ?? SettingsService.instance.settings;
-
-                  return Card(
-                    child: SwitchListTile(
-                      title: const Text('Push Notifications'),
-                      subtitle: const Text(
-                        'Get notified when a suspect condition or leak is detected.',
-                      ),
-                      value: settings.pushNotifications,
-                      onChanged: (value) =>
-                          SettingsService.instance.setPushNotifications(value),
-                    ),
-                  );
-                },
               ),
               const SizedBox(height: 26),
               CustomButton(

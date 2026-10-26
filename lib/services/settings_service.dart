@@ -1,119 +1,146 @@
 import 'dart:async';
-
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../features/auth/auth_service.dart';
 import '../models/app_user.dart';
 import '../models/user_settings.dart';
 
 class SettingsService {
   SettingsService._internal();
-
   static final SettingsService instance = SettingsService._internal();
-
   factory SettingsService() => instance;
-
-  static const String _darkModeKey = 'isDarkMode';
-  static const String _pushNotificationsKey = 'pushNotifications';
-
-  CollectionReference<Map<String, dynamic>> get _userSettings =>
-      FirebaseFirestore.instance.collection('user_settings');
-
-  final StreamController<UserSettings> _settingsController =
-      StreamController<UserSettings>.broadcast();
-
+  @visibleForTesting
+  SettingsService.forTesting(SharedPreferences preferences, {String? userId}) {
+    _prefs = preferences;
+    _userId = userId;
+    _initialized = true;
+    _settings = UserSettings(
+      darkMode: preferences.getBool('isDarkMode') ?? false,
+    );
+  }
+  final _controller = StreamController<UserSettings>.broadcast();
   SharedPreferences? _prefs;
   StreamSubscription<AppUser?>? _authSubscription;
-  bool _isInitialized = false;
-
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  _remoteSubscription;
+  String? _userId;
+  bool _initialized = false;
   UserSettings _settings = UserSettings.defaults;
   UserSettings get settings => _settings;
 
   Stream<UserSettings> watchSettings() async* {
     yield _settings;
-    yield* _settingsController.stream;
+    yield* _controller.stream;
   }
 
   Future<void> init() async {
-    if (_isInitialized) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    _prefs = prefs;
-    _settings = UserSettings(
-      darkMode: prefs.getBool(_darkModeKey) ?? UserSettings.defaults.darkMode,
-      pushNotifications: prefs.getBool(_pushNotificationsKey) ??
-          UserSettings.defaults.pushNotifications,
+    if (_initialized) return;
+    _prefs = await SharedPreferences.getInstance();
+    _settings = UserSettings(darkMode: _prefs!.getBool('isDarkMode') ?? false);
+    _authSubscription = AuthService.instance.authStateChanges().listen(
+      _adoptUser,
     );
-
-    _authSubscription =
-        AuthService.instance.authStateChanges().listen(_onAuthStateChanged);
-    _isInitialized = true;
-    _settingsController.add(_settings);
+    _initialized = true;
+    await _adoptUser(AuthService.instance.currentUser);
   }
 
-  Future<void> setDarkMode(bool value) {
-    return _apply(_settings.copyWith(darkMode: value));
-  }
-
-  Future<void> setPushNotifications(bool value) {
-    return _apply(_settings.copyWith(pushNotifications: value));
-  }
-
-  Future<void> _apply(UserSettings next) async {
-    _settings = next;
-    _settingsController.add(next);
-
-    await _saveLocally(next);
-
-    unawaited(_saveRemotely(next));
-  }
-
-  Future<void> _saveLocally(UserSettings settings) async {
-    final prefs = _prefs;
-    if (prefs == null) return;
-
-    await prefs.setBool(_darkModeKey, settings.darkMode);
-    await prefs.setBool(_pushNotificationsKey, settings.pushNotifications);
-  }
-
-  Future<void> _saveRemotely(UserSettings settings) async {
-    final userId = AuthService.instance.currentUser?.id;
-    if (userId == null) return;
-
-    try {
-      await _userSettings.doc(userId).set(settings.toMap());
-    } on FirebaseException catch (error) {
-      debugPrint('SettingsService: could not save settings — $error');
+  // Appearance belongs to this device and must work without Firebase access.
+  Future<void> setDarkMode(bool value) async {
+    _settings = _settings.copyWith(darkMode: value);
+    _controller.add(_settings);
+    await _prefs?.setBool('isDarkMode', value);
+    final uid = _userId;
+    if (uid != null) {
+      await _prefs?.setString('settings:$uid', jsonEncode(_settings.toMap()));
     }
   }
 
-  Future<void> _onAuthStateChanged(AppUser? user) async {
-    if (user == null) return;
-    await _adoptRemoteSettings(user.id);
+  Future<void> setPushNotifications(bool value) =>
+      _apply({'push_notifications': value});
+  Future<void> setNotificationDetails(bool value) =>
+      _apply({'notification_details': value});
+
+  Future<void> _apply(Map<String, dynamic> patch) async {
+    final uid = _userId;
+    UserSettings next = UserSettings.fromMap({..._settings.toMap(), ...patch});
+    // Do not display a saved privacy choice until the server accepts it.
+    if (uid != null) {
+      final db = FirebaseFirestore.instance;
+      final ref = db.collection('user_settings').doc(uid);
+      next = await db.runTransaction((tx) async {
+        final snapshot = await tx.get(ref);
+        final row = {
+          ...UserSettings.defaults.toMap(),
+          ...?snapshot.data(),
+          ...patch,
+        };
+        tx.set(ref, row, SetOptions(merge: true));
+        return UserSettings.fromMap(row);
+      });
+    }
+    if (uid != _userId) return;
+    next = next.copyWith(darkMode: _settings.darkMode);
+    _settings = next;
+    _controller.add(next);
+    await _prefs?.setBool('isDarkMode', next.darkMode);
+    if (uid != null) {
+      await _prefs?.setString('settings:$uid', jsonEncode(next.toMap()));
+    }
   }
 
-  Future<void> _adoptRemoteSettings(String userId) async {
-    try {
-      final snapshot = await _userSettings.doc(userId).get();
-      final row = snapshot.data();
-
-      if (row == null) {
-        unawaited(_saveRemotely(_settings));
-        return;
+  Future<void> _adoptUser(AppUser? user) async {
+    final uid = user?.id;
+    if (uid == _userId) return;
+    _userId = uid;
+    await _remoteSubscription?.cancel();
+    if (uid != _userId) return;
+    _settings = UserSettings(darkMode: _prefs?.getBool('isDarkMode') ?? false);
+    final cached = uid == null ? null : _prefs?.getString('settings:$uid');
+    if (cached != null) {
+      try {
+        _settings = UserSettings.fromMap(
+          Map<String, dynamic>.from(jsonDecode(cached) as Map),
+        ).copyWith(darkMode: _prefs?.getBool('isDarkMode') ?? false);
+      } catch (_) {
+        /* Ignore an invalid local cache. */
       }
-
-      _settings = UserSettings.fromMap(row);
-      _settingsController.add(_settings);
-      await _saveLocally(_settings);
-    } on FirebaseException catch (error) {
-      debugPrint('SettingsService: could not load settings — $error');
+    }
+    _controller.add(_settings);
+    if (uid == null) return;
+    try {
+      _remoteSubscription = FirebaseFirestore.instance
+          .collection('user_settings')
+          .doc(uid)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              if (uid != _userId || snapshot.metadata.hasPendingWrites) return;
+              final row = snapshot.data();
+              if (row == null) return;
+              _settings = UserSettings.fromMap(
+                row,
+              ).copyWith(darkMode: _settings.darkMode);
+              _controller.add(_settings);
+              unawaited(
+                _prefs?.setString(
+                  'settings:$uid',
+                  jsonEncode(_settings.toMap()),
+                ),
+              );
+            },
+            onError: (Object error) =>
+                debugPrint('Settings could not be loaded: $error'),
+          );
+    } catch (error) {
+      debugPrint('Settings could not be loaded: $error');
     }
   }
 
   void dispose() {
     _authSubscription?.cancel();
-    _settingsController.close();
+    _remoteSubscription?.cancel();
+    _controller.close();
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
@@ -18,6 +19,33 @@ class AlertDetailScreen extends StatefulWidget {
 class _AlertDetailScreenState extends State<AlertDetailScreen> {
   late LeakAlert _alert = widget.alert;
   bool _isResolving = false;
+  bool _unavailable = false;
+  StreamSubscription<LeakAlert?>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = AlertService.instance
+        .watchAlert(widget.alert.id)
+        .listen(
+          (alert) {
+            if (!mounted) return;
+            setState(() {
+              _unavailable = alert == null;
+              if (alert != null) _alert = alert;
+            });
+          },
+          onError: (Object error) {
+            if (mounted) setState(() => _unavailable = true);
+          },
+        );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
 
   Future<void> _resolve() async {
     setState(() => _isResolving = true);
@@ -26,13 +54,6 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
         _alert.id,
         resolvedBy: AuthService.instance.currentUser?.id,
       );
-      if (!mounted) return;
-      setState(() {
-        _alert = _alert.copyWith(
-          status: LeakAlert.statusResolved,
-          resolvedAt: DateTime.now(),
-        );
-      });
       if (!mounted) return;
       DialogHelper.showSnackbarSuccess(context, 'Alert marked as resolved.');
     } on AlertException catch (error) {
@@ -56,6 +77,13 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_unavailable)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'The latest alert details could not be loaded. Showing the previously loaded record.',
+                  ),
+                ),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -107,8 +135,16 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
               _DetailRow(
                 icon: Icons.my_location,
                 label: 'Estimated Location',
-                value: _alert.segmentLabel,
+                value: _alert.locationDescription,
               ),
+              if (_alert.distanceFromAMeters != null &&
+                  !_alert.locationHardwareValidated)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'This location estimate is awaiting hardware validation.',
+                  ),
+                ),
               if (_alert.tdoaLagMs != null)
                 _DetailRow(
                   icon: Icons.timelapse,
@@ -137,7 +173,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                   value: Helpers.formatDateTime(_alert.resolvedAt!),
                 ),
               const SizedBox(height: 12),
-              if (isAdmin && _alert.isActive)
+              if (isAdmin && _alert.isActive && !_unavailable)
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(

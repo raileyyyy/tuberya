@@ -3,6 +3,7 @@
          The Flutter template only declares this for debug/profile, which is
          enough for hot reload but leaves release builds offline. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="TuBerya"
         android:name="${applicationName}"

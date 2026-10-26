@@ -37,6 +37,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       header: DashboardHeader(
         isAdmin: true,
         actions: [
+          AppHeaderIconButton(
+            icon: Icons.notifications_outlined,
+            tooltip: 'Notifications',
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.notifications),
+          ),
           DashboardThemeButton(
             dark: theme.isDarkMode,
             onPressed: theme.toggleTheme,

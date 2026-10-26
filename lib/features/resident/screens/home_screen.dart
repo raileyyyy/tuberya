@@ -36,6 +36,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppPageLayout(
       header: DashboardHeader(
         actions: [
+          AppHeaderIconButton(
+            icon: Icons.notifications_outlined,
+            tooltip: 'Notifications',
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.notifications),
+          ),
           DashboardThemeButton(
             dark: theme.isDarkMode,
             onPressed: theme.toggleTheme,

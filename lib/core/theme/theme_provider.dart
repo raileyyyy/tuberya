@@ -11,8 +11,13 @@ class ThemeProvider extends ChangeNotifier {
   bool _isDarkMode = false;
   bool _isInitialized = false;
   StreamSubscription<UserSettings>? _settingsSubscription;
+  final SettingsService _settingsService;
 
-  ThemeProvider._internal();
+  ThemeProvider._internal() : _settingsService = SettingsService.instance;
+
+  @visibleForTesting
+  ThemeProvider.forTesting(SettingsService settings)
+    : _settingsService = settings;
 
   factory ThemeProvider() => _instance;
 
@@ -22,10 +27,11 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> init() async {
     if (_isInitialized) return;
 
-    await SettingsService.instance.init();
-    _isDarkMode = SettingsService.instance.settings.darkMode;
-    _settingsSubscription =
-        SettingsService.instance.watchSettings().listen(_applySettings);
+    await _settingsService.init();
+    _isDarkMode = _settingsService.settings.darkMode;
+    _settingsSubscription = _settingsService.watchSettings().listen(
+      _applySettings,
+    );
     _isInitialized = true;
     notifyListeners();
   }
@@ -36,7 +42,9 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> setDarkMode(bool isDark) async {
     if (_isDarkMode == isDark) return;
-    await SettingsService.instance.setDarkMode(isDark);
+    _isDarkMode = isDark;
+    notifyListeners();
+    await _settingsService.setDarkMode(isDark);
   }
 
   void _applySettings(UserSettings settings) {

@@ -91,9 +91,11 @@ class Env {
     }
   }
 
+  static String? get webPushVapidKey =>
+      dotenv.env['FIREBASE_WEB_PUSH_VAPID_KEY']?.trim();
+
   static String get googleServerClientId => _read('GOOGLE_SERVER_CLIENT_ID');
 
-  /// [FirebaseOptions] 
   static FirebaseOptions get firebaseOptions {
     if (kIsWeb) return _web;
 

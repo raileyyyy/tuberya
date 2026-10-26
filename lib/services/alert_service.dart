@@ -72,16 +72,64 @@ class AlertService {
     return alerts;
   }
 
-  Future<void> resolveAlert(String alertId, {String? resolvedBy}) async {
+  Future<LeakAlert?> getAlert(String alertId) async {
     try {
-      await FirebaseFirestore.instance
+      final snapshot = await FirebaseFirestore.instance
           .collection(collection)
           .doc(alertId)
-          .update({
-            'status': LeakAlert.statusResolved,
-            'resolved_at': FieldValue.serverTimestamp(),
-            'resolved_by': resolvedBy,
+          .get();
+      final row = snapshot.data();
+      return row == null ? null : LeakAlert.fromDocument(snapshot.id, row);
+    } catch (_) {
+      throw const AlertException('load-failed', 'Could not load this alert.');
+    }
+  }
+
+  Stream<LeakAlert?> watchAlert(String alertId) {
+    try {
+      return FirebaseFirestore.instance
+          .collection(collection)
+          .doc(alertId)
+          .snapshots()
+          .map((snapshot) {
+            final row = snapshot.data();
+            return row == null
+                ? null
+                : LeakAlert.fromDocument(snapshot.id, row);
           });
+    } catch (_) {
+      return Stream.error(
+        const AlertException('load-failed', 'Could not load this alert.'),
+      );
+    }
+  }
+
+  Future<void> resolveAlert(String alertId, {String? resolvedBy}) async {
+    final user = AuthService.instance.currentUser;
+    if (user?.isApproved != true || user?.isAdmin != true) {
+      throw const AlertException(
+        'not-allowed',
+        'Only an approved administrator can resolve an alert.',
+      );
+    }
+    try {
+      final db = FirebaseFirestore.instance;
+      final ref = db.collection(collection).doc(alertId);
+      await db.runTransaction((tx) async {
+        final snapshot = await tx.get(ref);
+        if (!snapshot.exists) {
+          throw const AlertException(
+            'not-found',
+            'This alert no longer exists.',
+          );
+        }
+        if (snapshot.data()?['status'] == LeakAlert.statusResolved) return;
+        tx.update(ref, {
+          'status': LeakAlert.statusResolved,
+          'resolved_at': FieldValue.serverTimestamp(),
+          'resolved_by': user!.id,
+        });
+      });
     } on FirebaseException catch (error) {
       throw AlertException(
         'resolve-failed',

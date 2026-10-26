@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'features/account/screens/privacy_screen.dart';
+import 'features/notifications/screens/notifications_screen.dart';
+import 'services/push_notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +34,9 @@ import 'services/settings_service.dart';
 import 'shared/layouts/admin_shell.dart';
 import 'shared/layouts/resident_shell.dart';
 
+final appNavigatorKey = GlobalKey<NavigatorState>();
+final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -38,6 +45,43 @@ Future<void> main() async {
   await Firebase.initializeApp(options: Env.firebaseOptions);
   await SettingsService.instance.init();
   await ThemeProvider().init();
+  final linkedAlert = Uri.base.queryParameters['alert'];
+  if (linkedAlert != null &&
+      linkedAlert.isNotEmpty &&
+      !linkedAlert.contains('/')) {
+    PushNotificationService.instance.pendingAlertId = linkedAlert;
+    PushNotificationService.instance.pendingRecipientId =
+        Uri.base.queryParameters['recipient'];
+  }
+  await PushNotificationService.instance.init();
+  PushNotificationService.instance.onOpenAlert = (_) {
+    final user = AuthService.instance.currentUser;
+    final navigator = appNavigatorKey.currentState;
+    if (user?.isApproved == true &&
+        !AuthService.instance.needsEmailVerification &&
+        navigator != null) {
+      navigator.pushNamed(AppRoutes.notifications);
+    }
+  };
+  PushNotificationService.instance.foregroundMessages.listen((message) {
+    if (AuthService.instance.currentUser?.isApproved != true ||
+        message.data['recipient_id'] != AuthService.instance.currentUser?.id) {
+      return;
+    }
+    appMessengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          message.notification?.body ??
+              'A monitoring notification is available.',
+        ),
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () =>
+              appNavigatorKey.currentState?.pushNamed(AppRoutes.notifications),
+        ),
+      ),
+    );
+  });
   runApp(const TuBeryaApp());
 }
 
@@ -51,6 +95,8 @@ class TuBeryaApp extends StatelessWidget {
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, _) {
           return MaterialApp(
+            navigatorKey: appNavigatorKey,
+            scaffoldMessengerKey: appMessengerKey,
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: themeProvider.isDarkMode
@@ -65,6 +111,27 @@ class TuBeryaApp extends StatelessWidget {
   }
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    final name = settings.name ?? '';
+    final protected =
+        name.startsWith('/admin/') ||
+        name.startsWith('/resident/') ||
+        name.startsWith('/account/');
+    if (protected) {
+      final auth = AuthService.instance;
+      final user = auth.currentUser;
+      if (user == null) {
+        return MaterialPageRoute(builder: (_) => const LoginScreen());
+      }
+      if (auth.needsEmailVerification) {
+        return MaterialPageRoute(builder: (_) => const VerifyEmailScreen());
+      }
+      if (!user.isApproved) {
+        return MaterialPageRoute(builder: (_) => const PendingApprovalScreen());
+      }
+      if (name.startsWith('/admin/') && !user.isAdmin) {
+        return _errorRoute('Administrator access required');
+      }
+    }
     switch (settings.name) {
       case AppRoutes.startup:
         return MaterialPageRoute(builder: (_) => const StartupScreen());
@@ -101,6 +168,10 @@ class TuBeryaApp extends StatelessWidget {
         return MaterialPageRoute(
           builder: (_) => const ResidentShell(initialIndex: 3),
         );
+      case AppRoutes.privacy:
+        return CupertinoPageRoute(builder: (_) => const PrivacyScreen());
+      case AppRoutes.notifications:
+        return CupertinoPageRoute(builder: (_) => const NotificationsScreen());
       case AppRoutes.settings:
         return CupertinoPageRoute(builder: (_) => const SettingsScreen());
       case AppRoutes.sensorConnections:
@@ -185,7 +256,13 @@ class _StartupScreenState extends State<StartupScreen> {
 
     final user = AuthService.instance.currentUser;
     if (user == null) return AppRoutes.login;
-    return AuthService.instance.landingRouteFor(user);
+    final landing = AuthService.instance.landingRouteFor(user);
+    if (user.isApproved &&
+        !AuthService.instance.needsEmailVerification &&
+        PushNotificationService.instance.pendingAlertId != null) {
+      return AppRoutes.notifications;
+    }
+    return landing;
   }
 
   @override

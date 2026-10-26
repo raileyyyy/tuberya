@@ -20,6 +20,8 @@ class AppRoutes {
   static const String sensorConnections = '/resident/sensor-connections';
   static const String reports = '/resident/reports';
   static const String settings = '/resident/settings';
+  static const String privacy = '/account/privacy';
+  static const String notifications = '/account/notifications';
 
   static const String adminDashboard = '/admin/dashboard';
   static const String adminAnalysis = '/admin/analysis';

@@ -40,7 +40,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (!confirmed || !mounted) return;
 
-    await AuthService.instance.signOut();
+    try {
+      await AuthService.instance.signOut();
+    } on AuthException catch (error) {
+      if (mounted) DialogHelper.showSnackbarError(context, error.message);
+      return;
+    }
 
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(
@@ -143,6 +148,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: user?.isAdmin == true ? 'Admin' : 'Resident',
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: const Text('Privacy Settings'),
+                        subtitle: const Text(
+                          'Control notification previews and review account access.',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () =>
+                            Navigator.pushNamed(context, AppRoutes.privacy),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.notifications_outlined),
+                        title: const Text('Notifications'),
+                        subtitle: const Text(
+                          'View your inbox and manage push delivery.',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.notifications,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 26),

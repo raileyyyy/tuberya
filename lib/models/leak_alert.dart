@@ -14,6 +14,8 @@ class LeakAlert {
   final String status;
   final DateTime? resolvedAt;
   final double? tdoaLagMs;
+  final double? distanceFromAMeters;
+  final bool locationHardwareValidated;
   final String explanation;
   final String suggestedAction;
   final String? createdBy;
@@ -28,6 +30,8 @@ class LeakAlert {
     required this.status,
     this.resolvedAt,
     this.tdoaLagMs,
+    this.distanceFromAMeters,
+    this.locationHardwareValidated = false,
     required this.explanation,
     required this.suggestedAction,
     this.createdBy,
@@ -43,6 +47,21 @@ class LeakAlert {
   static LeakAlert? fromDocument(String id, Map<String, dynamic> row) {
     final triggeredAt = _asDateTime(row['triggered_at']);
     if (triggeredAt == null) return null;
+    final location = row['location_estimate'];
+    final candidate = location is Map && location['kind'] == 'tdoa'
+        ? _finiteNumber(location['distance_from_a_m'])
+        : null;
+    final length = location is Map
+        ? _finiteNumber(location['segment_length_m'])
+        : null;
+    final distance =
+        candidate != null &&
+            length != null &&
+            length > 0 &&
+            candidate >= 0 &&
+            candidate <= length
+        ? candidate
+        : null;
 
     return LeakAlert(
       id: id,
@@ -54,12 +73,25 @@ class LeakAlert {
       triggeredAt: triggeredAt,
       status: row['status'] == statusResolved ? statusResolved : statusActive,
       resolvedAt: _asDateTime(row['resolved_at']),
+      tdoaLagMs: _finiteNumber(row['tdoa_lag_ms']),
+      distanceFromAMeters: distance,
+      locationHardwareValidated:
+          distance != null &&
+          location is Map &&
+          location['hardware_validated'] == true,
       explanation: row['explanation'] as String? ?? '',
       suggestedAction: row['suggested_action'] as String? ?? '',
       createdBy: row['created_by'] as String?,
       resolvedBy: row['resolved_by'] as String?,
     );
   }
+
+  static double? _finiteNumber(Object? value) =>
+      value is num && value.isFinite ? value.toDouble() : null;
+
+  String get locationDescription => distanceFromAMeters == null
+      ? '$segmentLabel — segment only; precise location unavailable.'
+      : 'Approximately ${distanceFromAMeters!.toStringAsFixed(2)} m from Sensor A along $segmentLabel.';
 
   static DateTime? _asDateTime(Object? value) {
     if (value is Timestamp) return value.toDate();
@@ -81,6 +113,8 @@ class LeakAlert {
     String? status,
     DateTime? resolvedAt,
     double? tdoaLagMs,
+    double? distanceFromAMeters,
+    bool? locationHardwareValidated,
     String? explanation,
     String? suggestedAction,
     String? createdBy,
@@ -95,6 +129,9 @@ class LeakAlert {
       status: status ?? this.status,
       resolvedAt: resolvedAt ?? this.resolvedAt,
       tdoaLagMs: tdoaLagMs ?? this.tdoaLagMs,
+      distanceFromAMeters: distanceFromAMeters ?? this.distanceFromAMeters,
+      locationHardwareValidated:
+          locationHardwareValidated ?? this.locationHardwareValidated,
       explanation: explanation ?? this.explanation,
       suggestedAction: suggestedAction ?? this.suggestedAction,
       createdBy: createdBy ?? this.createdBy,
