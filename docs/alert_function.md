@@ -1,5 +1,8 @@
 # Leak alert function
 
+Cloud Functions processing is outside the current project scope because billing
+is disabled. The code below is retained for reference and is not deployed.
+
 `evaluateLeakAlerts` is a Firebase Cloud Function. It turns the ESP32's live readings into leak alerts that residents and admins see in the app. It needs no firmware change: it reads the frame `tuberya_final.ino` already writes every 5 s.
 
 ```
@@ -88,7 +91,7 @@ During **inactive hours** (default 22:00–06:00 Asia/Manila), the pressure and 
 
 ## Firestore security rules (merge, don't overwrite)
 
-The production rules are not in this repo, so `firebase.json` deliberately does not deploy any. Until rules allow it, the app shows "Alerts unavailable". Merge something like the following into your existing rules, then test it in the Rules Playground or the emulator first:
+The production rules were retrieved and merged into `firestore.rules` on 2026-10-27. The reports rules were preserved. `firebase.json` now points to that file. Before future rule changes, compare the current published rules and preserve unrelated modules. The following illustrates the alert permissions:
 
 ```
 // Inside: match /databases/{database}/documents { ... }
@@ -128,8 +131,8 @@ match /alert_state/{doc} {
 ```bash
 cd functions
 npm install
-npm test               # 48 unit tests: detection, lifecycle, config, document, parity, deploy region
-npm run test:emulator  # 6 end-to-end tests in the Functions, Database and Firestore emulators
+npm test               # Backend unit tests
+npm run test:emulator  # Optional; only run when explicitly requested
 cd ..
 flutter test test/leak_alert_document_test.dart test/alert_service_test.dart test/alert_screens_test.dart
 ```
@@ -138,18 +141,20 @@ The emulator tests run against the `demo-tuberya` project and never touch real r
 
 ---
 
-## Deploying
+## Deployment requirements (outside current scope)
+
+Do not deploy while billing remains disabled.
 
 1. Cloud Functions require the **Blaze (pay-as-you-go)** plan on `tuberya-b698f`.
 2. Merge the security rules above.
-3. Run `firebase deploy --only functions`. `firebase.json` declares only functions, so this deploy cannot overwrite database or Firestore rules. The function runs on Node 22 in `asia-southeast1`, the same region as the Realtime Database.
+3. Run `firebase deploy --only functions`. `--only functions` leaves the separately configured Firestore rules unchanged. The function runs on Node 22 in `asia-southeast1`, the same region as the Realtime Database.
 4. Watch it with `firebase functions:log --only evaluateLeakAlerts`.
 
 ---
 
 ## Known limitations
 
-- **No push notifications yet.** Alerts appear live in the app while it is open, but nothing notifies a phone when the app is closed. That needs Firebase Cloud Messaging in the app (`firebase_messaging`, plus Android and iOS setup) and a send step in this function.
+- **Automatic cloud alerts and notifications are excluded.** The app has a notification inbox and Firebase Cloud Messaging registration. The server functions remain undeployed while billing is disabled.
 - **Thresholds are placeholders.** In particular, the 70 PSI pressure baseline must be checked against the rig's real line pressure. If the normal pressure is well below 70 PSI, every reading will show a pressure drop.
 - **The firmware always reports the pressure sensor as available** (`pressureAvailable = true`). An unplugged sensor reads 0 PSI, which looks like a large drop.
 - **One household and one segment**, because the firmware does not send a device or household ID.
