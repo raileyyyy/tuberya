@@ -64,7 +64,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               const SizedBox(height: 26),
               const AppSectionHeader(
                 title: 'Incident Analytics',
-                subtitle: 'Illustrative sample data',
+                subtitle: 'Live ESP32 telemetry (indirect via MockDataService feed from TelemetryService)',
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -152,7 +152,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               ),
               const SizedBox(height: 26),
               Text(
-                'Illustrative data only. Live incident analysis is not connected.',
+                'Real-time ESP32 telemetry via Firebase RTDB; mock analytics layer feeds from TelemetryService.',
                 style: TextStyle(
                   color: ThemeColors.getTextSecondary(context),
                   fontSize: 12,

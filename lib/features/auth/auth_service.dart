@@ -281,6 +281,26 @@ class AuthService {
     }
   }
 
+  Future<String> verifyPasswordResetCode(String code) async {
+    try {
+      final email = await _auth.verifyPasswordResetCode(code.trim());
+      return email;
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(
+          error.code, error.message ?? 'Invalid or expired code.');
+    }
+  }
+
+  Future<void> confirmPasswordReset(String code, String newPassword) async {
+    try {
+      await _auth.confirmPasswordReset(
+          code: code.trim(), newPassword: newPassword);
+    } on fb.FirebaseAuthException catch (error) {
+      throw AuthException(
+          error.code, error.message ?? 'Password reset failed.');
+    }
+  }
+
   Future<void> _ensureGoogleInitialized() async {
     if (kIsWeb || _googleInitialized) return;
 
