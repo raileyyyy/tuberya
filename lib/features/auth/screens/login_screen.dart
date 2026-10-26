@@ -188,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? null
                             : () => Navigator.pushNamed(context, AppRoutes.phoneLogin),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -201,6 +201,21 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
                             child: const Text('Sign up', style: TextStyle(decoration: TextDecoration.underline)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => Navigator.pushNamed(context, AppRoutes.forgotPassword),
+                            child: const Text('Forgot Password?', style: TextStyle(decoration: TextDecoration.underline)),
                           ),
                         ],
                       ),

@@ -17,6 +17,7 @@ import 'features/auth/screens/login_screen.dart';
 import 'features/auth/screens/pending_approval_screen.dart';
 import 'features/auth/screens/phone_login_screen.dart';
 import 'features/auth/screens/register_screen.dart';
+import 'features/auth/screens/reset_screen.dart';
 import 'features/auth/screens/verify_email_screen.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'features/resident/screens/alert_detail_screen.dart';
@@ -81,6 +82,8 @@ class TuBeryaApp extends StatelessWidget {
         return MaterialPageRoute(builder: (_) => const VerifyEmailScreen());
       case AppRoutes.pendingApproval:
         return MaterialPageRoute(builder: (_) => const PendingApprovalScreen());
+      case AppRoutes.forgotPassword:
+        return MaterialPageRoute(builder: (_) => const ResetScreen());
       case AppRoutes.linkPhone:
         return CupertinoPageRoute(builder: (_) => const LinkPhoneScreen());
 
