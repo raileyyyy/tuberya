@@ -58,6 +58,10 @@ class ReportEntry {
   final String? householdId;
   final String? reportedBy;
 
+  /// When and by whom an admin last changed [status]; null until then.
+  final DateTime? updatedAt;
+  final String? updatedBy;
+
   const ReportEntry({
     required this.id,
     required this.type,
@@ -68,6 +72,8 @@ class ReportEntry {
     this.status = statusPending,
     this.householdId,
     this.reportedBy,
+    this.updatedAt,
+    this.updatedBy,
   });
 
   String get typeLabel => type == ReportType.pipeRepair && pipeSubtype != null
@@ -85,6 +91,8 @@ class ReportEntry {
       status: row['status'] as String? ?? statusPending,
       householdId: row['household_id'] as String?,
       reportedBy: row['reported_by'] as String?,
+      updatedAt: _asDateTime(row['updated_at']),
+      updatedBy: row['updated_by'] as String?,
     );
   }
 
@@ -127,6 +135,8 @@ class ReportEntry {
     String? status,
     String? householdId,
     String? reportedBy,
+    DateTime? updatedAt,
+    String? updatedBy,
   }) {
     return ReportEntry(
       id: id ?? this.id,
@@ -138,6 +148,8 @@ class ReportEntry {
       status: status ?? this.status,
       householdId: householdId ?? this.householdId,
       reportedBy: reportedBy ?? this.reportedBy,
+      updatedAt: updatedAt ?? this.updatedAt,
+      updatedBy: updatedBy ?? this.updatedBy,
     );
   }
 }

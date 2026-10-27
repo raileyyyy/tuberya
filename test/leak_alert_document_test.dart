@@ -62,5 +62,30 @@ void main() {
       expect(alert.severity, 'suspect');
       expect(alert.isActive, isTrue);
     });
+
+    test('reads the sensor readings stored with the alert', () {
+      final readings = LeakAlert.fromDocument(
+        'a3',
+        functionAlertFixture(),
+      )!.readings!;
+
+      expect(readings.flowInLpm, 6);
+      expect(readings.flowOutLpm, 0);
+      expect(readings.pressurePsi, 68);
+      expect(readings.vibrationARms, 1.2);
+      expect(readings.vibrationBRms, 0.3);
+    });
+
+    test('leaves readings null when none were stored', () {
+      final missing = {...functionAlertFixture()}..remove('readings');
+      expect(LeakAlert.fromDocument('a4', missing)!.readings, isNull);
+
+      final partial = LeakAlert.fromDocument('a5', {
+        ...functionAlertFixture(),
+        'readings': {'flow_in_lpm': 3.5, 'pressure_psi': null},
+      })!.readings!;
+      expect(partial.flowInLpm, 3.5);
+      expect(partial.pressurePsi, isNull);
+    });
   });
 }

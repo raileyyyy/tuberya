@@ -18,6 +18,9 @@ class LeakAlert {
   final bool locationHardwareValidated;
   final String explanation;
   final String suggestedAction;
+
+  /// The sensor frame that raised the alert, or last escalated it.
+  final AlertReadings? readings;
   final String? createdBy;
   final String? resolvedBy;
 
@@ -34,6 +37,7 @@ class LeakAlert {
     this.locationHardwareValidated = false,
     required this.explanation,
     required this.suggestedAction,
+    this.readings,
     this.createdBy,
     this.resolvedBy,
   });
@@ -81,6 +85,7 @@ class LeakAlert {
           location['hardware_validated'] == true,
       explanation: row['explanation'] as String? ?? '',
       suggestedAction: row['suggested_action'] as String? ?? '',
+      readings: AlertReadings.fromMap(row['readings']),
       createdBy: row['created_by'] as String?,
       resolvedBy: row['resolved_by'] as String?,
     );
@@ -117,6 +122,7 @@ class LeakAlert {
     bool? locationHardwareValidated,
     String? explanation,
     String? suggestedAction,
+    AlertReadings? readings,
     String? createdBy,
     String? resolvedBy,
   }) {
@@ -134,8 +140,48 @@ class LeakAlert {
           locationHardwareValidated ?? this.locationHardwareValidated,
       explanation: explanation ?? this.explanation,
       suggestedAction: suggestedAction ?? this.suggestedAction,
+      readings: readings ?? this.readings,
       createdBy: createdBy ?? this.createdBy,
       resolvedBy: resolvedBy ?? this.resolvedBy,
     );
   }
+}
+
+/// The `readings` map the Cloud Function stores on an alert: the sensor
+/// values in the frame that raised or escalated it. A value the board did
+/// not report, such as an unavailable pressure sensor, is null.
+class AlertReadings {
+  final double? flowInLpm;
+  final double? flowOutLpm;
+  final double? pressurePsi;
+  final double? vibrationARms;
+  final double? vibrationBRms;
+
+  const AlertReadings({
+    this.flowInLpm,
+    this.flowOutLpm,
+    this.pressurePsi,
+    this.vibrationARms,
+    this.vibrationBRms,
+  });
+
+  /// Null when [value] is not a map or holds no usable reading.
+  static AlertReadings? fromMap(Object? value) {
+    if (value is! Map) return null;
+    final readings = AlertReadings(
+      flowInLpm: LeakAlert._finiteNumber(value['flow_in_lpm']),
+      flowOutLpm: LeakAlert._finiteNumber(value['flow_out_lpm']),
+      pressurePsi: LeakAlert._finiteNumber(value['pressure_psi']),
+      vibrationARms: LeakAlert._finiteNumber(value['vibration_a_rms_m_s2']),
+      vibrationBRms: LeakAlert._finiteNumber(value['vibration_b_rms_m_s2']),
+    );
+    return readings.isEmpty ? null : readings;
+  }
+
+  bool get isEmpty =>
+      flowInLpm == null &&
+      flowOutLpm == null &&
+      pressurePsi == null &&
+      vibrationARms == null &&
+      vibrationBRms == null;
 }

@@ -1,9 +1,15 @@
 import '../../../core/theme/theme_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 
 import '../../../core/utils/dialog_helper.dart';
+import '../../../core/utils/helpers.dart';
+import '../../../core/utils/report_generator.dart';
+import '../../../models/leak_alert.dart';
 import '../../../models/report_entry.dart';
+import '../../../services/alert_service.dart';
 import '../../../services/report_service.dart';
+import '../../auth/auth_service.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
@@ -19,6 +25,62 @@ class AdminReportsScreen extends StatefulWidget {
 class _AdminReportsScreenState extends State<AdminReportsScreen> {
   late final Stream<List<ReportEntry>> _reports = ReportService.instance
       .watchReports();
+  bool _isExporting = false;
+
+  /// Lets the admin pick sensor alerts and resident reports, then opens the
+  /// report on them in the platform's print / save-as-PDF dialog.
+  Future<void> _exportIncidentReport() async {
+    const timeout = Duration(seconds: 20);
+    setState(() => _isExporting = true);
+    try {
+      final (alerts, reports) = await (
+        AlertService.instance.watchAlerts().first.timeout(timeout),
+        ReportService.instance.watchReports().first.timeout(timeout),
+      ).wait;
+      if (!mounted) return;
+      setState(() => _isExporting = false);
+      final selected = await showDialog<_IncidentSelection>(
+        context: context,
+        builder: (context) =>
+            _IncidentPickerDialog(alerts: alerts, reports: reports),
+      );
+      if (selected == null || !mounted) return;
+
+      setState(() => _isExporting = true);
+      // Names only label who reported or resolved an incident; the report
+      // still builds without them.
+      final names = await AuthService.instance
+          .watchAllProfiles()
+          .first
+          .timeout(timeout)
+          .then((users) => {for (final user in users) user.id: user.name})
+          .catchError((Object _) => <String, String>{});
+      final items = ReportGenerator.items(
+        alerts: selected.alerts,
+        reports: selected.reports,
+        names: names,
+      );
+      final bytes = await ReportGenerator.buildIncidentReport(
+        items: items,
+        preparedBy: AuthService.instance.currentUser?.name ?? 'Administrator',
+        assets: await ReportGenerator.loadAssets(),
+      );
+      await Printing.layoutPdf(
+        onLayout: (_) async => bytes,
+        name: ReportGenerator.fileName(items),
+      );
+    } catch (error) {
+      debugPrint('Incident report export failed: $error');
+      if (mounted) {
+        DialogHelper.showSnackbarError(
+          context,
+          'Could not export the incident report. Check your connection and try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +99,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _IncidentReportCard(
+                    isExporting: _isExporting,
+                    onExport: _exportIncidentReport,
+                  ),
+                  const SizedBox(height: 24),
                   AppSectionHeader(
                     title: 'All Reports',
                     subtitle: '${reports.length} received',
@@ -123,6 +190,265 @@ const _monthNames = [
   'Nov',
   'Dec',
 ];
+
+typedef _IncidentSelection = ({
+  List<LeakAlert> alerts,
+  List<ReportEntry> reports,
+});
+
+/// Lists every sensor alert and resident report, newest first, and returns
+/// the ones ticked.
+class _IncidentPickerDialog extends StatefulWidget {
+  final List<LeakAlert> alerts;
+  final List<ReportEntry> reports;
+
+  const _IncidentPickerDialog({required this.alerts, required this.reports});
+
+  @override
+  State<_IncidentPickerDialog> createState() => _IncidentPickerDialogState();
+}
+
+class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
+  // Alert and report ids come from different collections, so each key is
+  // prefixed with its kind.
+  final Set<String> _selected = {};
+
+  static String _alertKey(LeakAlert alert) => 'alert:${alert.id}';
+  static String _reportKey(ReportEntry report) => 'report:${report.id}';
+
+  List<String> get _allKeys => [
+    ...widget.alerts.map(_alertKey),
+    ...widget.reports.map(_reportKey),
+  ];
+
+  void _toggle(String key, bool? checked) {
+    setState(() {
+      if (checked == true) {
+        _selected.add(key);
+      } else {
+        _selected.remove(key);
+      }
+    });
+  }
+
+  void _toggleAll(bool? checked) {
+    setState(() {
+      _selected.clear();
+      if (checked == true) _selected.addAll(_allKeys);
+    });
+  }
+
+  Widget _sectionLabel(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          color: ThemeColors.getTextSecondary(context),
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+
+  Widget _option(
+    BuildContext context, {
+    required String key,
+    required String title,
+    required String subtitle,
+  }) {
+    return CheckboxListTile(
+      value: _selected.contains(key),
+      onChanged: (checked) => _toggle(key, checked),
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(title, style: const TextStyle(fontSize: 13.5)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(
+          color: ThemeColors.getTextSecondary(context),
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.alerts.length + widget.reports.length;
+    final count = _selected.length;
+    return AlertDialog(
+      title: const Text('Choose incidents to export'),
+      contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: total == 0
+            ? const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('No sensor alerts or resident reports yet.'),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CheckboxListTile(
+                    value: count == total,
+                    onChanged: _toggleAll,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      'Select all ($total)',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        if (widget.alerts.isNotEmpty) ...[
+                          _sectionLabel(
+                            context,
+                            'Sensor alerts (${widget.alerts.length})',
+                          ),
+                          for (final alert in widget.alerts)
+                            _option(
+                              context,
+                              key: _alertKey(alert),
+                              title:
+                                  '${alert.isLeakDetected ? 'Leak detected' : 'Suspect condition'}'
+                                  ' · ${Helpers.formatDateTime(alert.triggeredAt)}',
+                              subtitle:
+                                  '${alert.segmentLabel} · '
+                                  '${alert.isResolved ? 'Resolved' : 'Active'}',
+                            ),
+                        ],
+                        if (widget.reports.isNotEmpty) ...[
+                          _sectionLabel(
+                            context,
+                            'Resident reports (${widget.reports.length})',
+                          ),
+                          for (final report in widget.reports)
+                            _option(
+                              context,
+                              key: _reportKey(report),
+                              title:
+                                  '${report.typeLabel}'
+                                  ' · ${Helpers.formatDateTime(report.submittedAt)}',
+                              subtitle:
+                                  '${report.location} · '
+                                  '${_statusLabel(report.status)}',
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: count == 0
+              ? null
+              : () => Navigator.pop<_IncidentSelection>(context, (
+                  alerts: [
+                    for (final alert in widget.alerts)
+                      if (_selected.contains(_alertKey(alert))) alert,
+                  ],
+                  reports: [
+                    for (final report in widget.reports)
+                      if (_selected.contains(_reportKey(report))) report,
+                  ],
+                )),
+          child: Text(count == 0 ? 'Export PDF' : 'Export $count to PDF'),
+        ),
+      ],
+    );
+  }
+}
+
+class _IncidentReportCard extends StatelessWidget {
+  final bool isExporting;
+  final VoidCallback onExport;
+
+  const _IncidentReportCard({
+    required this.isExporting,
+    required this.onExport,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = ThemeColors.getPrimary(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: ThemeColors.getCardBackground(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ThemeColors.getBorderColor(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.picture_as_pdf_outlined, color: primary, size: 22),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Leak Incident Report',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Choose the sensor alerts and resident reports to export, past or '
+            'present. The PDF covers each one\'s location, readings, '
+            'detection time, recommended action and resolution.',
+            style: TextStyle(
+              color: ThemeColors.getTextSecondary(context),
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: isExporting ? null : onExport,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: isExporting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.file_download_outlined, size: 18),
+              label: Text(
+                isExporting ? 'Preparing report...' : 'Export PDF',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _AdminReportCard extends StatelessWidget {
   final ReportEntry report;
