@@ -9,6 +9,7 @@ current firmware does not upload those yet, so live mode shows "Waiting for
 compatible sensor recordings"; a clearly labelled simulation mode can be
 switched on to exercise the algorithm.
 
+- How it works and why it cannot be relied on yet: [docs/tdoa_explanation.md](docs/tdoa_explanation.md)
 - Data contract, firmware changes and validation plan: [docs/tdoa_data_contract.md](docs/tdoa_data_contract.md)
 - Simulation from the command line: `dart run tool/tdoa_simulation.dart`
 - Tests: `flutter test test/tdoa`
