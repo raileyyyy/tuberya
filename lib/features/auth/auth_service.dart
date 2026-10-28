@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+    show kIsWeb, defaultTargetPlatform, TargetPlatform, visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/config/env.dart';
@@ -93,9 +93,48 @@ class AuthService {
   }
 
   bool get needsEmailVerification {
-    final authUser = _auth.currentUser;
+    final fb.User? authUser;
+    try {
+      authUser = _auth.currentUser;
+    } catch (_) {
+      // No Firebase app (widget tests): there is no unverified email.
+      return false;
+    }
     if (authUser == null || authUser.email == null) return false;
     return !authUser.emailVerified;
+  }
+
+  /// Sets the signed-in profile without Firebase, for widget and service
+  /// tests only.
+  @visibleForTesting
+  void debugSetCurrentUser(AppUser? user) => _publish(user);
+
+  /// Changes the signed-in user's own display name. Residents and admins
+  /// may do this; the Firestore rules allow an owner to change `name` only.
+  /// Phone numbers change only through verification, and roles only
+  /// through an administrator.
+  Future<AppUser> updateDisplayName(String name) async {
+    final user = currentUser;
+    if (user == null) {
+      throw const AuthException('no-session', 'Sign in again to continue.');
+    }
+    final problem = AuthValidation.name(name);
+    if (problem != null) throw AuthException('invalid-name', problem);
+    final trimmed = name.trim();
+    if (trimmed == user.name) return user;
+    try {
+      await _profiles.doc(user.id).update({'name': trimmed});
+    } on FirebaseException catch (error) {
+      throw AuthException(
+        'update-failed',
+        error.message ?? 'Could not update your name.',
+      );
+    }
+    // Only publish if the same account is still signed in.
+    if (currentUser?.id != user.id) return user;
+    final updated = user.copyWith(name: trimmed);
+    _publish(updated);
+    return updated;
   }
 
   Future<void> sendEmailVerification() async {

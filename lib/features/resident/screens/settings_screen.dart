@@ -7,7 +7,9 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../models/leak_alert.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/alert_repository.dart';
 import '../../../services/alert_service.dart';
+import '../../../shared/widgets/account_monitoring_settings.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/custom_button.dart';
@@ -24,7 +26,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   // Created once so rebuilds do not reopen the Firestore listener.
-  late final _alerts = AlertService.instance.watchAlerts(
+  late final _alerts = AlertRepository.instance.watch(
     householdId: AlertService.instance.currentHouseholdId,
   );
 
@@ -55,6 +57,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _editName() async {
+    final changed = await showEditDisplayNameDialog(context);
+    if (changed && mounted) {
+      setState(() {});
+      DialogHelper.showSnackbarSuccess(context, 'Display name updated.');
+    }
+  }
+
   Future<void> _verifyPhone() async {
     final linked = await Navigator.pushNamed(context, AppRoutes.linkPhone);
     if (linked == true && mounted) {
@@ -83,10 +93,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           child: AppContentCard(
-            child: StreamBuilder<List<LeakAlert>>(
+            child: StreamBuilder<AlertFeed>(
               stream: _alerts,
               builder: (context, snapshot) {
-                final alerts = snapshot.data ?? const <LeakAlert>[];
+                final alerts = snapshot.data?.alerts ?? const <LeakAlert>[];
+                final countsKnown =
+                    snapshot.hasData && !snapshot.data!.serverUnavailable;
                 final leakCount = alerts.where((a) => a.isLeakDetected).length;
 
                 return Column(
@@ -105,6 +117,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       child: Column(
                         children: [
+                          InfoTile(
+                            icon: Icons.person_outline_rounded,
+                            label: 'Display Name',
+                            value: user?.name.isNotEmpty == true
+                                ? user!.name
+                                : '—',
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _editName,
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              label: const Text('Edit name'),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           InfoTile(
                             icon: Icons.email_outlined,
                             label: 'Email',
@@ -179,6 +207,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 26),
+                    const AppSectionHeader(title: 'Monitoring'),
+                    const SizedBox(height: 12),
+                    const SimulationModeCard(),
+                    const SizedBox(height: 26),
                     const AppSectionHeader(title: 'Appearance'),
                     const SizedBox(height: 12),
                     Card(
@@ -198,14 +230,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         Expanded(
                           child: _StatTile(
-                            value: snapshot.hasData ? '${alerts.length}' : '—',
+                            value: countsKnown ? '${alerts.length}' : '—',
                             label: 'Total Alerts',
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: _StatTile(
-                            value: snapshot.hasData ? '$leakCount' : '—',
+                            value: countsKnown ? '$leakCount' : '—',
                             label: 'Leaks Detected',
                           ),
                         ),

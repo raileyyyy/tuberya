@@ -101,9 +101,34 @@ service cloud.firestore {
         && t.vibration_leak_m_s2 > t.vibration_suspect_m_s2;
     }
 
+    // The app classifier's differential-flow settings (DetectionSettings in
+    // lib/models/detection_settings.dart). Separate from alert_thresholds,
+    // whose flow values are absolute inlet-flow levels for the server function.
+    function isValidDetection(d) {
+      return d is map
+        && d.keys().hasAll(['schema_version', 'flow_absolute_tolerance_lpm', 'flow_relative_tolerance',
+          'sustained_seconds', 'continuity_gap_seconds', 'stale_after_seconds', 'rearm_seconds',
+          'settling_seconds', 'timezone', 'utc_offset_minutes'])
+        && d.keys().hasOnly(['schema_version', 'flow_absolute_tolerance_lpm', 'flow_relative_tolerance',
+          'sustained_seconds', 'continuity_gap_seconds', 'stale_after_seconds', 'rearm_seconds',
+          'settling_seconds', 'timezone', 'utc_offset_minutes'])
+        && d.schema_version == 1
+        && d.flow_absolute_tolerance_lpm is number
+        && d.flow_absolute_tolerance_lpm > 0 && d.flow_absolute_tolerance_lpm <= 100
+        && d.flow_relative_tolerance is number
+        && d.flow_relative_tolerance >= 0 && d.flow_relative_tolerance <= 1
+        && d.sustained_seconds is int && d.sustained_seconds >= 5 && d.sustained_seconds <= 3600
+        && d.continuity_gap_seconds is int && d.continuity_gap_seconds >= 6 && d.continuity_gap_seconds <= 600
+        && d.stale_after_seconds is int && d.stale_after_seconds >= 6 && d.stale_after_seconds <= 3600
+        && d.rearm_seconds is int && d.rearm_seconds >= 0 && d.rearm_seconds <= 86400
+        && d.settling_seconds is int && d.settling_seconds >= 0 && d.settling_seconds <= 600
+        && d.timezone is string && d.timezone.size() >= 1 && d.timezone.size() <= 64
+        && d.utc_offset_minutes is int && d.utc_offset_minutes >= -720 && d.utc_offset_minutes <= 840;
+    }
+
     function isValidConfig(data) {
       return data.keys().hasAll(['inactive_start', 'inactive_end', 'boost_multiplier', 'is_enabled', 'updated_at', 'updated_by'])
-        && data.keys().hasOnly(['inactive_start', 'inactive_end', 'boost_multiplier', 'is_enabled', 'updated_at', 'updated_by', 'alert_thresholds'])
+        && data.keys().hasOnly(['inactive_start', 'inactive_end', 'boost_multiplier', 'is_enabled', 'updated_at', 'updated_by', 'alert_thresholds', 'detection'])
         && isValidTimeOfDay(data.inactive_start)
         && isValidTimeOfDay(data.inactive_end)
         && data.boost_multiplier is number
@@ -111,6 +136,7 @@ service cloud.firestore {
         && data.boost_multiplier <= 10
         && data.is_enabled is bool
         && (!('alert_thresholds' in data) || isValidThresholds(data.alert_thresholds))
+        && (!('detection' in data) || isValidDetection(data.detection))
         && data.updated_at == request.time
         && data.updated_by == request.auth.uid;
     }

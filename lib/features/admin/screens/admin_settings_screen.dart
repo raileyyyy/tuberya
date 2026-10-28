@@ -7,6 +7,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../routes/app_routes.dart';
 import '../../../shared/layouts/admin_shell.dart';
+import '../../../shared/widgets/account_monitoring_settings.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
@@ -47,6 +48,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       AppRoutes.startup,
       (route) => false,
     );
+  }
+
+  Future<void> _editName() async {
+    final changed = await showEditDisplayNameDialog(context);
+    if (changed && mounted) {
+      setState(() {});
+      DialogHelper.showSnackbarSuccess(context, 'Display name updated.');
+    }
   }
 
   Future<void> _verifyPhone() async {
@@ -92,6 +101,20 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ),
                 child: Column(
                   children: [
+                    InfoTile(
+                      icon: Icons.person_outline_rounded,
+                      label: 'Display Name',
+                      value: user?.name.isNotEmpty == true ? user!.name : '—',
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _editName,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit name'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     InfoTile(
                       icon: Icons.email_outlined,
                       label: 'Email',
@@ -187,6 +210,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       Navigator.pushNamed(context, AppRoutes.notifications),
                 ),
               ),
+              const SizedBox(height: 26),
+              const AppSectionHeader(title: 'Monitoring'),
+              const SizedBox(height: 12),
+              const SimulationModeCard(),
               const SizedBox(height: 26),
               const AppSectionHeader(title: 'Appearance'),
               const SizedBox(height: 12),
