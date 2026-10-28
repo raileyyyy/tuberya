@@ -1,20 +1,18 @@
+#define ENABLE_DATABASE
+
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <Wire.h>
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
-#include <Firebase_ESP_Client.h>
-#include "addons/TokenHelper.h"
-#include "addons/RTDBHelper.h"
+#include <FirebaseClient.h>
 
 // -------------------- USER CONFIGURATION --------------------
 
 #define WIFI_SSID       ""
 #define WIFI_PASSWORD   ""
 
-#define API_KEY         "AIzaSyB66Sr-E7PKS1848PhtCL9jOjRRnNPTf4A"
 #define DATABASE_URL    "https://tuberya-b698f-default-rtdb.asia-southeast1.firebasedatabase.app"
-#define USER_EMAIL      "tuberya@iot.com"
-#define USER_PASSWORD   "tuberya1"
 
 constexpr float INLET_PULSES_PER_LITER  = 450.0f;
 constexpr float OUTLET_PULSES_PER_LITER = 450.0f;
@@ -45,9 +43,13 @@ bool mpuBAvailable = false;
 bool pressureAvailable = true;
 
 
-FirebaseData fbdo;
-FirebaseAuth auth;
-FirebaseConfig config;
+// No Firebase Authentication: relies on open Realtime Database rules.
+NoAuth no_auth;
+FirebaseApp app;
+WiFiClientSecure ssl_client;
+using AsyncClient = AsyncClientClass;
+AsyncClient aClient(ssl_client);
+RealtimeDatabase Database;
 
 bool firebaseStarted = false;
 
@@ -145,25 +147,44 @@ void connectWiFi() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
 
+void processFirebaseResult(AsyncResult &result) {
+  if (!result.isResult()) {
+    return;
+  }
+
+  if (result.isError()) {
+    Serial.printf("Firebase %s failed: %s (code %d)\n",
+                  result.uid().c_str(),
+                  result.error().message().c_str(),
+                  result.error().code());
+  } else if (result.available()) {
+    Serial.printf("Firebase %s OK\n", result.uid().c_str());
+  }
+}
+
+// Runs once Wi-Fi is up, from loop().
 void initializeFirebase() {
-  config.api_key = API_KEY;
-  config.database_url = DATABASE_URL;
+  Serial.print("Wi-Fi connected, IP: ");
+  Serial.println(WiFi.localIP());
 
-  auth.user.email = USER_EMAIL;
-  auth.user.password = USER_PASSWORD;
+  // Skip SSL certificate verification (development/testing).
+  ssl_client.setInsecure();
+  ssl_client.setConnectionTimeout(1000);
+  ssl_client.setHandshakeTimeout(5);
 
-  config.token_status_callback = tokenStatusCallback;
-  config.max_token_generation_retry = 5;
+  initializeApp(aClient, app, getAuth(no_auth),
+                processFirebaseResult, "noAuthTask");
+  app.getApp<RealtimeDatabase>(Database);
+  Database.url(DATABASE_URL);
 
-  Firebase.begin(&config, &auth);
-  Firebase.reconnectWiFi(true);
   firebaseStarted = true;
+  Serial.println("Firebase initialized");
 }
 
 bool firebaseReady() {
   return firebaseStarted &&
          WiFi.status() == WL_CONNECTED &&
-         Firebase.ready();
+         app.ready();
 }
 
 
@@ -308,57 +329,66 @@ void resetVibrationWindow() {
 }
 
 
-void addFlowJSON(FirebaseJson &json, const char *path,
-                 float rate, float total) {
-  const String base(path);
-  json.set(base + "/flow_rate_lpm", rate);
-  json.set(base + "/total_liters", total);
+// NaN/inf would print as "nan"/"inf", which is not valid JSON.
+String jsonNumber(float value) {
+  return isfinite(value) ? String(value, 3) : String("null");
 }
 
-void addVibrationJSON(FirebaseJson &json, const char *path,
-                      bool available, float ax, float ay, float az,
-                      const VibrationStats &stats) {
-  const String base(path);
-  json.set(base + "/available", available);
+const char *jsonBool(bool value) {
+  return value ? "true" : "false";
+}
 
+String flowJSON(float rate, float total) {
+  return String("{\"flow_rate_lpm\":") + jsonNumber(rate) +
+         ",\"total_liters\":" + jsonNumber(total) + "}";
+}
+
+String vibrationJSON(bool available, float ax, float ay, float az,
+                     const VibrationStats &stats) {
   if (!available) {
-    return;
+    return String("{\"available\":false}");
   }
 
-  json.set(base + "/ax_m_s2", ax);
-  json.set(base + "/ay_m_s2", ay);
-  json.set(base + "/az_m_s2", az);
-  json.set(base + "/rms_m_s2", stats.rms);
-  json.set(base + "/peak_m_s2", stats.peak);
-  json.set(base + "/sample_count", static_cast<int>(stats.samples));
+  return String("{\"available\":true") +
+         ",\"ax_m_s2\":" + jsonNumber(ax) +
+         ",\"ay_m_s2\":" + jsonNumber(ay) +
+         ",\"az_m_s2\":" + jsonNumber(az) +
+         ",\"rms_m_s2\":" + jsonNumber(stats.rms) +
+         ",\"peak_m_s2\":" + jsonNumber(stats.peak) +
+         ",\"sample_count\":" + String(stats.samples) + "}";
 }
 
-FirebaseJson buildPayload(float pressureKPa) {
-  FirebaseJson json;
+String buildPayload(float pressureKPa) {
+  String json = "{";
 
-  json.set("device/online", true);
-  json.set("device/uptime_ms", static_cast<double>(millis()));
-  json.set("device/wifi_connected", WiFi.status() == WL_CONNECTED);
+  json += String("\"device\":{\"online\":true,\"uptime_ms\":") +
+          String(millis()) + ",\"wifi_connected\":" +
+          jsonBool(WiFi.status() == WL_CONNECTED) + "}";
 
-  addFlowJSON(json, "flow_in", inletFlowLpm, inletTotalLiters);
-  addFlowJSON(json, "flow_out", outletFlowLpm, outletTotalLiters);
+  json += ",\"flow_in\":" + flowJSON(inletFlowLpm, inletTotalLiters);
+  json += ",\"flow_out\":" + flowJSON(outletFlowLpm, outletTotalLiters);
 
-  json.set("pressure/available", pressureAvailable);
-  json.set("pressure/pressure_kpa", pressureKPa);
-  json.set("pressure/pressure_bar", pressureKPa / 100.0f);
-  json.set("pressure/pressure_psi", pressureKPa * 0.1450377f);
+  json += String(",\"pressure\":{\"available\":") +
+          jsonBool(pressureAvailable) +
+          ",\"pressure_kpa\":" + jsonNumber(pressureKPa) +
+          ",\"pressure_bar\":" + jsonNumber(pressureKPa / 100.0f) +
+          ",\"pressure_psi\":" + jsonNumber(pressureKPa * 0.1450377f) + "}";
 
-  addVibrationJSON(json, "vibration_a", mpuAAvailable,
-                   aAx, aAy, aAz, vibrationA);
-  addVibrationJSON(json, "vibration_b", mpuBAvailable,
-                   bAx, bAy, bAz, vibrationB);
+  json += ",\"vibration_a\":" +
+          vibrationJSON(mpuAAvailable, aAx, aAy, aAz, vibrationA);
+  json += ",\"vibration_b\":" +
+          vibrationJSON(mpuBAvailable, bAx, bAy, bAz, vibrationB);
 
-  json.set("sensor_health/pressure", pressureAvailable);
-  json.set("sensor_health/flow_in", true);
-  json.set("sensor_health/flow_out", true);
-  json.set("sensor_health/mpu6050_a", mpuAAvailable);
-  json.set("sensor_health/mpu6050_b", mpuBAvailable);
+  json += String(",\"sensor_health\":{\"pressure\":") +
+          jsonBool(pressureAvailable) +
+          ",\"flow_in\":true,\"flow_out\":true" +
+          ",\"mpu6050_a\":" + jsonBool(mpuAAvailable) +
+          ",\"mpu6050_b\":" + jsonBool(mpuBAvailable) + "}";
 
+  // Firebase fills in the real time on write.
+  json += ",\"timestamp\":{\".sv\":\"timestamp\"}";
+
+  json += "}";
   return json;
 }
 
@@ -374,34 +404,15 @@ void uploadReadings() {
     return;
   }
 
-  FirebaseJson currentPayload = buildPayload(pressureKPa);
+  const String payload = buildPayload(pressureKPa);
 
-  const bool currentOK = Firebase.RTDB.setJSON(
-      &fbdo,
-      "/water_monitoring/current",
-      &currentPayload);
-
-  if (currentOK) {
-    Serial.println("Current readings uploaded");
-  } else {
-    Serial.print("Current upload failed: ");
-    Serial.println(fbdo.errorReason());
-  }
-
-  FirebaseJson historyPayload = buildPayload(pressureKPa);
-  historyPayload.set("timestamp_ms", static_cast<double>(millis()));
-
-  const bool historyOK = Firebase.RTDB.pushJSON(
-      &fbdo,
-      "/water_monitoring/history",
-      &historyPayload);
-
-  if (historyOK) {
-    Serial.println("History record saved");
-  } else {
-    Serial.print("History upload failed: ");
-    Serial.println(fbdo.errorReason());
-  }
+  // Asynchronous: results are printed by processFirebaseResult.
+  Database.set<object_t>(aClient, "/water_monitoring/current",
+                         object_t(payload), processFirebaseResult,
+                         "currentUpload");
+  Database.push<object_t>(aClient, "/water_monitoring/history",
+                          object_t(payload), processFirebaseResult,
+                          "historyUpload");
 
   Serial.printf(
       "Inlet: %.2f L/min | Outlet: %.2f L/min | Pressure: %.1f kPa\n",
@@ -425,8 +436,6 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   lastWiFiAttemptMs = millis();
 
-  initializeFirebase();
-
   lastUploadMs = millis();
   lastSensorSampleMs = millis();
 
@@ -434,8 +443,15 @@ void setup() {
 }
 
 void loop() {
+  // Required by FirebaseClient
+  app.loop();
+
   sampleSensors();
   connectWiFi();
+
+  if (!firebaseStarted && WiFi.status() == WL_CONNECTED) {
+    initializeFirebase();
+  }
 
   const uint32_t now = millis();
 
