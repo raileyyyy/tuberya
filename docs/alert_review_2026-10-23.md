@@ -89,3 +89,17 @@ flutter test --no-pub tool/alert_review_test.dart
 ```
 
 Expected current result: four backend failures and two app failures. Turn these checks green when implementing the fixes; retain them as regression coverage.
+
+## Status update — 29 October 2026
+
+App-side findings are fixed and kept as regression tests; the backend findings remain open in the undeployed function.
+
+| Finding | Status |
+|---|---|
+| P1 duplicate / out-of-order deliveries | Fixed in the app classifier (`lib/core/monitoring/frame_gate.dart`); covered by `test/monitoring/monitoring_engine_test.dart`. Backend unchanged. |
+| P2 outage does not break the streak | Fixed in the app (`SustainedTracker`, continuity gap); covered by engine tests. Backend unchanged. |
+| P2 malformed alert field breaks the list | Fixed (`LeakAlert.fromDocument` type-checks optional fields). `tool/alert_review_test.dart` passes; also in `test/alert_repository_test.dart`. |
+| P2 open detail screen keeps old state | Fixed (`didUpdateWidget` plus per-record subscription). `tool/alert_review_test.dart` passes. |
+| P2 missing measurements read as normal | Fixed in the app: an empty frame is never classified; empty lists no longer say the pipeline is normal. Backend `{}` evaluation unchanged. |
+
+See `docs/detection_policy.md` and `docs/milestone_checklist.md`.
