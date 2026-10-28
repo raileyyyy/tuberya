@@ -83,6 +83,9 @@ void main() {
         await _mount(tester, const DashboardPreview(), dark: dark);
         expect(find.text('Sensor readings'), findsOneWidget);
         expect(find.text('PIPELINE CONDITION'), findsNothing);
+        expect(find.text('13.30'), findsOneWidget);
+        expect(find.text('13.10'), findsOneWidget);
+        expect(find.text('+0.20'), findsOneWidget);
         expect(find.text('0.32'), findsOneWidget);
         expect(find.text('0.28'), findsOneWidget);
         expect(find.text('Simulated'), findsOneWidget);
@@ -114,9 +117,11 @@ void main() {
           scale: 2,
           size: const Size(320, 640),
         );
-        expect(find.text('Offline'), findsNWidgets(3));
-        expect(find.text('—'), findsNWidgets(3));
-        expect(find.text('13.3'), findsNothing);
+        // Inlet, outlet, Sensor A and Sensor B are offline; the flow
+        // difference is unavailable too. Pressure is a simulated sample.
+        expect(find.text('Offline'), findsNWidgets(4));
+        expect(find.text('—'), findsNWidgets(5));
+        expect(find.text('13.30'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -132,7 +137,7 @@ void main() {
       );
       expect(find.text('Readings unavailable'), findsOneWidget);
       expect(find.text('Reports unavailable'), findsOneWidget);
-      expect(find.text('13.3'), findsNothing);
+      expect(find.text('13.30'), findsNothing);
       expect(find.text('3 pending · 2 in progress'), findsNothing);
       expect(tester.takeException(), isNull);
     });

@@ -233,7 +233,8 @@ class _DashboardPreview extends StatelessWidget {
     final segment = PipeSegment(
       id: 'preview',
       householdId: 'preview',
-      flowSensorId: 'f',
+      inletFlowSensorId: 'f',
+      outletFlowSensorId: 'f-out',
       pressureSensorId: 'p',
       vibrationSensorAId: 'a',
       vibrationSensorBId: 'b',

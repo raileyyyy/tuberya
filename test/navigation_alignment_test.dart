@@ -22,10 +22,11 @@ import 'package:tuberya/features/resident/screens/home_screen.dart';
 import 'package:tuberya/features/resident/screens/reports_screen.dart';
 import 'package:tuberya/features/resident/screens/sensor_connections_screen.dart';
 import 'package:tuberya/features/resident/screens/settings_screen.dart';
+import 'package:tuberya/features/auth/auth_service.dart';
 import 'package:tuberya/main.dart';
+import 'package:tuberya/models/app_user.dart';
 import 'package:tuberya/models/leak_alert.dart';
 import 'package:tuberya/routes/app_routes.dart';
-import 'package:tuberya/services/mock_data_service.dart';
 import 'package:tuberya/shared/layouts/admin_shell.dart';
 import 'package:tuberya/shared/layouts/resident_shell.dart';
 import 'package:tuberya/shared/widgets/app_header_banner.dart';
@@ -97,14 +98,24 @@ void main() {
       ..addFont(rootBundle.load('assets/fonts/Poppins-SemiBold.ttf'))
       ..addFont(rootBundle.load('assets/fonts/Poppins-Bold.ttf'));
     await Future.wait([inter.load(), poppins.load()]);
-    // Without a Firebase app, telemetry stays offline and no remote reads occur.
-    MockDataService.instance;
+    // Without a Firebase app, monitoring stays idle and no remote reads occur.
   });
-  tearDownAll(() => MockDataService.instance.dispose());
 
   testWidgets('named routes select the matching resident and admin tabs', (
     tester,
   ) async {
+    // Protected routes now require an approved session; without one they
+    // correctly fall back to the login screen.
+    AuthService.instance.debugSetCurrentUser(
+      const AppUser(
+        id: 'route-test-admin',
+        name: 'Route Test',
+        role: 'admin',
+        requestedRole: 'admin',
+        status: 'approved',
+      ),
+    );
+    addTearDown(() => AuthService.instance.debugSetCurrentUser(null));
     await _mount(tester, const SizedBox());
     final context = tester.element(find.byType(SizedBox).first);
     // Read the real route factory without mounting startup or its auth flow.

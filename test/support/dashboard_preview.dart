@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tuberya/core/monitoring/monitoring_engine.dart';
 import 'package:tuberya/core/theme/app_theme.dart';
 import 'package:tuberya/models/leak_alert.dart';
 import 'package:tuberya/models/sensor_node.dart';
@@ -18,18 +19,32 @@ class DashboardPreview extends StatelessWidget {
     this.alerts = false,
     this.error = false,
     this.loading = false,
+    this.monitoring,
   });
   final bool admin, offline, alerts, error, loading;
+  final MonitoringSnapshot? monitoring;
   @override
   Widget build(BuildContext context) {
     final now = DateTime(2026, 10, 20, 14, 26);
     final sensors = [
       SensorNode(
-        id: 'flow',
+        id: 'flow-in',
         householdId: 'preview',
         type: SensorNode.typeFlow,
-        label: 'Flow rate',
+        position: SensorNode.positionInlet,
+        label: 'Inlet flow',
         lastValue: 13.3,
+        unit: 'L/min',
+        lastUpdated: now,
+        isOnline: !offline,
+      ),
+      SensorNode(
+        id: 'flow-out',
+        householdId: 'preview',
+        type: SensorNode.typeFlow,
+        position: SensorNode.positionOutlet,
+        label: 'Outlet flow',
+        lastValue: 13.1,
         unit: 'L/min',
         lastUpdated: now,
         isOnline: !offline,
@@ -95,6 +110,7 @@ class DashboardPreview extends StatelessWidget {
         child: AppContentCard(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
           child: MonitoringDashboard(
+            monitoring: monitoring,
             sensors: sensors,
             alerts: alerts ? [alert] : [],
             telemetryError: error,

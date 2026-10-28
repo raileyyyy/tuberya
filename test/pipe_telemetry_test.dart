@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tuberya/core/detection/measurement.dart';
 import 'package:tuberya/models/pipe_telemetry.dart';
 
 /// A frame in the shape `tuberya_final.ino`'s `buildPayload` writes to
@@ -152,10 +153,9 @@ void main() {
 
   group('staleness', () {
     PipeTelemetry frameAgedBy(Duration age) => PipeTelemetry(
-          flowInLpm: 1.0,
           vibrationA: MpuReading.disconnected,
           vibrationB: MpuReading.disconnected,
-          recordedAt: DateTime.now().subtract(age),
+          receivedAt: DateTime.now().subtract(age),
         );
 
     test('a just-published frame is fresh', () {
@@ -168,11 +168,96 @@ void main() {
 
     test('an undated frame counts as stale', () {
       const telemetry = PipeTelemetry(
-        flowInLpm: 1.0,
         vibrationA: MpuReading.disconnected,
         vibrationB: MpuReading.disconnected,
       );
       expect(telemetry.isStale, isTrue);
+    });
+
+    test('staleness can be checked against an injected clock', () {
+      final at = DateTime(2026, 10, 29, 10);
+      final frame = PipeTelemetry(serverTimestamp: at);
+      expect(frame.isStaleAt(at.add(const Duration(seconds: 30))), isFalse);
+      expect(frame.isStaleAt(at.add(const Duration(seconds: 31))), isTrue);
+    });
+  });
+
+  group('data quality', () {
+    test('missing flow is unavailable, never a valid zero', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{
+        'flow_in': <Object?, Object?>{'flow_rate_lpm': 0, 'total_liters': 0},
+      })!;
+      expect(telemetry.flowInLpm, 0.0, reason: 'a measured zero stays valid');
+      expect(telemetry.inlet.totalLiters.isValid, isTrue);
+      expect(telemetry.flowOutLpm, isNull);
+      expect(telemetry.outlet.rateLpm.quality, ReadingQuality.missing);
+      expect(telemetry.outlet.totalLiters.quality, ReadingQuality.missing);
+    });
+
+    test('malformed, negative and non-finite readings are invalid', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{
+        'flow_in': <Object?, Object?>{
+          'flow_rate_lpm': 'fast',
+          'total_liters': -1.0,
+        },
+        'flow_out': <Object?, Object?>{
+          'flow_rate_lpm': 'NaN',
+          'total_liters': 'Infinity',
+        },
+        'pressure': <Object?, Object?>{
+          'available': true,
+          'pressure_psi': true,
+        },
+        'vibration_a': <Object?, Object?>{'available': true, 'rms_m_s2': -0.2},
+        'vibration_b': 'broken',
+      })!;
+      expect(telemetry.inlet.rateLpm.quality, ReadingQuality.malformed);
+      expect(telemetry.inlet.totalLiters.quality, ReadingQuality.negative);
+      expect(telemetry.outlet.rateLpm.quality, ReadingQuality.nonFinite);
+      expect(telemetry.outlet.totalLiters.quality, ReadingQuality.nonFinite);
+      expect(telemetry.pressure.psi.quality, ReadingQuality.malformed);
+      expect(telemetry.pressurePsi, isNull);
+      expect(telemetry.vibrationA.rmsMeasurement.quality, ReadingQuality.negative);
+      expect(telemetry.vibrationB.connected, isFalse);
+      expect(telemetry.flowInLpm, isNull);
+    });
+
+    test('parses cumulative totals, health flags and device metadata', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(
+        _liveFrame()..['timestamp'] = 1789121808244,
+      )!;
+      expect(telemetry.inlet.totalLiters.value, 13.1);
+      expect(telemetry.outlet.totalLiters.value, 12.7);
+      expect(telemetry.inlet.reportedHealthy, isTrue);
+      expect(telemetry.sensorHealth['mpu6050_b'], isFalse);
+      expect(telemetry.deviceOnline, isTrue);
+      expect(telemetry.wifiConnected, isTrue);
+      expect(telemetry.vibrationA.sampleCount, 250);
+      expect(telemetry.timestampSource, TimestampSource.server);
+      expect(
+        (telemetry.raw['flow_in'] as Map)['total_liters'],
+        13.1,
+        reason: 'the raw payload is kept for traceability',
+      );
+    });
+
+    test('an unavailable vibration sensor has no RMS to evaluate', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(_liveFrame())!;
+      expect(telemetry.vibrationB.rmsMeasurement.isValid, isFalse);
+      expect(telemetry.vibrationA.rmsMeasurement.value, 0.31);
+    });
+
+    test('a pressure reading at the clamp floor is flagged', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{
+        'pressure': <Object?, Object?>{'available': true, 'pressure_psi': 0},
+      })!;
+      expect(telemetry.pressure.atTransmitterFloor, isTrue);
+    });
+
+    test('an empty object carries no usable reading', () {
+      final telemetry = PipeTelemetry.fromSnapshotValue(<Object?, Object?>{})!;
+      expect(telemetry.isEmpty, isTrue);
+      expect(telemetry.recordedAt, isNull);
     });
   });
 }

@@ -3,11 +3,16 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:tuberya/core/detection/detection_config.dart';
+import 'package:tuberya/core/detection/flow_interval.dart';
+import 'package:tuberya/core/detection/leak_classifier.dart';
 import 'package:tuberya/core/utils/report_generator.dart';
+import 'package:tuberya/models/incident_evidence.dart';
 import 'package:tuberya/models/leak_alert.dart';
 import 'package:tuberya/models/report_entry.dart';
 
 import 'support/alert_fixture.dart';
+import 'support/frames.dart';
 
 LeakAlert _alert({
   required String id,
@@ -187,6 +192,119 @@ void main() {
       ReportGenerator.formatDuration(const Duration(days: 2, hours: 3)),
       '2d 3h',
     );
+  });
+
+  group('device-classified incidents', () {
+    LeakAlert deviceIncident({bool simulated = false}) {
+      final seq = FrameSequence();
+      final first = seq.next(
+        inlet: 6,
+        outlet: 4,
+        pressurePsi: 55,
+        vibrationA: 1.2,
+      );
+      final second = seq.next(
+        inlet: 6,
+        outlet: 4,
+        pressurePsi: 55,
+        vibrationA: 1.2,
+      );
+      final config = DetectionConfig.defaults('household-1');
+      final c = LeakClassifier.classify(
+        frame: second,
+        flow: FlowInterval.derive(
+          first,
+          second,
+          maxInterval: config.continuityGap,
+        ),
+        config: config,
+        observedAt: second.recordedAt!,
+        source: simulated ? TelemetrySource.simulation : TelemetrySource.live,
+      );
+      return LeakAlert(
+        id: 'dev-1',
+        pipeSegmentId: 'segment-1',
+        segmentLabel: 'Main Line (Sensor A - Sensor B)',
+        severity: 'leak_detected',
+        triggeredAt: c.observedAt,
+        status: 'active',
+        explanation: c.headline,
+        suggestedAction: 'Inspect the segment.',
+        readings: AlertReadings.fromEvaluated(c.readings),
+        origin: AlertOrigin.device,
+        source: c.source,
+        evidence: IncidentEvidence.fromClassification(c),
+        lastObservedAt: c.observedAt,
+      );
+    }
+
+    test(
+      'include flow difference, evidence, source and configuration version',
+      () {
+        final alert = deviceIncident();
+        final fields = {
+          for (final f in ReportGenerator.alertItem(alert).fields)
+            f.label: f.value,
+        };
+        expect(
+          fields.keys,
+          ReportGenerator.fieldLabels,
+          reason: 'template unchanged',
+        );
+        expect(
+          fields['Readings at detection'],
+          contains('Inlet flow: 6.00 L/min'),
+        );
+        expect(
+          fields['Readings at detection'],
+          contains('Outlet flow: 4.00 L/min'),
+        );
+        expect(
+          fields['Readings at detection'],
+          contains('Flow difference (inlet − outlet): +2.00 L/min'),
+        );
+        expect(
+          fields['Readings at detection'],
+          contains('cumulative pulse totals'),
+        );
+        expect(fields['Description'], contains('Flow imbalance'));
+        expect(fields['Description'], contains('Pressure drop'));
+        expect(fields['Description'], contains('Vibration elevated'));
+        expect(fields['Source'], contains('classified by the TuBerya app'));
+        expect(fields['Source'], contains(LeakClassifier.algorithmVersion));
+        expect(fields['Source'], contains('cfg-'));
+        expect(fields['Location'], contains('TDOA localization unavailable'));
+      },
+    );
+
+    test('label simulated incidents everywhere', () {
+      final item = ReportGenerator.alertItem(deviceIncident(simulated: true));
+      expect(item.source, 'SIMULATED incident');
+      expect(item.fields.first.value, startsWith('SIMULATED'));
+    });
+
+    test('keep resident reports distinct from classified incidents', () {
+      final items = ReportGenerator.items(
+        alerts: [deviceIncident()],
+        reports: [pendingReport],
+      );
+      expect(items.where((i) => i.isSensorAlert), hasLength(1));
+      expect(
+        items.where((i) => !i.isSensorAlert).single.source,
+        'Resident report',
+      );
+    });
+
+    test('a PDF with a device incident builds', () async {
+      final bytes = await ReportGenerator.buildIncidentReport(
+        items: ReportGenerator.items(
+          alerts: [deviceIncident(), deviceIncident(simulated: true)],
+        ),
+        preparedBy: 'Maria Santos',
+        assets: _assets(),
+      );
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    });
   });
 
   test(
