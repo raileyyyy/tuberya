@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../core/utils/helpers.dart';
-import '../../../models/pipe_segment.dart';
+import '../../../core/monitoring/monitoring_engine.dart';
+import '../../../models/detection_settings.dart';
 import '../../../models/sensing_schedule.dart';
 import '../../../models/threshold_config.dart';
 import '../../auth/auth_service.dart';
-import '../../../models/sensor_node.dart';
 import '../../../services/config_service.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/monitoring_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
@@ -35,27 +35,86 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
   bool _isSaving = false;
   bool _loading = true;
   String? _loadError;
+  String? _detectionWarning;
   final _formKey = GlobalKey<FormState>();
   Map<String, double>? _savedThresholdValues;
+  Map<String, String>? _savedDetectionText;
+  late final _monitoring = MonitoringService.instance.watch();
+
   late final _thresholdControllers = <String, TextEditingController>{
     for (final entry in ThresholdConfig.defaults(
       _householdId,
     ).toDocument().entries)
       entry.key: TextEditingController(text: entry.value.toString()),
   };
-  static const _labels = {
-    'flow_suspect_lpm': 'Flow warning (L/min)',
-    'flow_leak_lpm': 'Flow leak (L/min)',
-    'pressure_baseline_psi': 'Pressure baseline (PSI)',
-    'pressure_drop_suspect_psi': 'Pressure-drop warning (PSI)',
-    'pressure_drop_leak_psi': 'Pressure-drop leak (PSI)',
-    'vibration_suspect_m_s2': 'Vibration warning (m/s²)',
-    'vibration_leak_m_s2': 'Vibration leak (m/s²)',
+  late final _detectionControllers = <String, TextEditingController>{
+    for (final entry in _detectionText(DetectionSettings.defaults).entries)
+      entry.key: TextEditingController(text: entry.value),
   };
+
+  static const _evidenceLabels = {
+    'pressure_baseline_psi': 'Pressure baseline (PSI)',
+    'pressure_drop_suspect_psi': 'Pressure-drop evidence (PSI)',
+    'pressure_drop_leak_psi': 'Pressure-drop strong level (PSI)',
+    'vibration_suspect_m_s2': 'Vibration evidence (m/s²)',
+    'vibration_leak_m_s2': 'Vibration strong level (m/s²)',
+  };
+  static const _legacyLabels = {
+    'flow_suspect_lpm': 'Server inlet-flow warning (L/min)',
+    'flow_leak_lpm': 'Server inlet-flow leak (L/min)',
+  };
+  static const _detectionLabels = {
+    'abs': 'Absolute flow tolerance, low-flow guard (L/min)',
+    'rel': 'Relative flow tolerance (% of larger flow)',
+    'sustained': 'Sustained duration (s)',
+    'gap': 'Continuity gap (s)',
+    'stale': 'Stale after (s)',
+    'rearm': 'Normal time before re-alerting (s)',
+    'settling': 'Settling window (s)',
+  };
+
+  static Map<String, String> _detectionText(DetectionSettings s) => {
+    'abs': s.flowAbsoluteToleranceLpm.toString(),
+    'rel': (s.flowRelativeTolerance * 100).toString(),
+    'sustained': s.sustainedDuration.inSeconds.toString(),
+    'gap': s.continuityGap.inSeconds.toString(),
+    'stale': s.staleAfter.inSeconds.toString(),
+    'rearm': s.rearmAfter.inSeconds.toString(),
+    'settling': s.settlingWindow.inSeconds.toString(),
+  };
+
+  DetectionSettings? _detectionFromFields() {
+    double? number(String key) =>
+        double.tryParse(_detectionControllers[key]!.text.trim());
+    int? whole(String key) =>
+        int.tryParse(_detectionControllers[key]!.text.trim());
+    final abs = number('abs');
+    final rel = number('rel');
+    final sustained = whole('sustained');
+    final gap = whole('gap');
+    final stale = whole('stale');
+    final rearm = whole('rearm');
+    final settling = whole('settling');
+    if ([abs, rel, sustained, gap, stale, rearm, settling].contains(null)) {
+      return null;
+    }
+    return DetectionSettings(
+      flowAbsoluteToleranceLpm: abs!,
+      flowRelativeTolerance: rel! / 100,
+      sustainedDuration: Duration(seconds: sustained!),
+      continuityGap: Duration(seconds: gap!),
+      staleAfter: Duration(seconds: stale!),
+      rearmAfter: Duration(seconds: rearm!),
+      settlingWindow: Duration(seconds: settling!),
+    );
+  }
 
   @override
   void dispose() {
-    for (final controller in _thresholdControllers.values) {
+    for (final controller in [
+      ..._thresholdControllers.values,
+      ..._detectionControllers.values,
+    ]) {
       controller.dispose();
     }
     super.dispose();
@@ -81,9 +140,14 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
       setState(() {
         _schedule = schedule;
         _savedSchedule = schedule;
+        _detectionWarning = config.detectionWarning;
         _savedThresholdValues = config.thresholds.toDocument();
         for (final entry in config.thresholds.toDocument().entries) {
           _thresholdControllers[entry.key]!.text = entry.value.toString();
+        }
+        _savedDetectionText = _detectionText(config.detection);
+        for (final entry in _savedDetectionText!.entries) {
+          _detectionControllers[entry.key]!.text = entry.value;
         }
       });
     } on ConfigException catch (error) {
@@ -119,20 +183,42 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
           entry.key: double.parse(entry.value.text.trim()),
       },
     });
-    final problem = thresholds.validate();
+    final detection = _detectionFromFields();
+    final problem =
+        thresholds.validate() ??
+        (detection == null
+            ? 'Enter whole seconds and numeric tolerances.'
+            : detection.validate());
     if (problem != null) {
       DialogHelper.showSnackbarError(context, problem);
       return;
     }
     setState(() => _isSaving = true);
     try {
-      await ConfigService.instance.saveConfiguration(_schedule, thresholds);
+      final outcome = await ConfigService.instance.saveConfiguration(
+        _schedule,
+        thresholds,
+        detection: detection,
+      );
       if (!mounted) return;
       setState(() {
         _savedSchedule = _schedule;
         _savedThresholdValues = thresholds.toDocument();
+        if (outcome == ConfigSaveOutcome.complete) {
+          _savedDetectionText = _detectionText(detection!);
+          _detectionWarning = null;
+        }
       });
-      DialogHelper.showSnackbarSuccess(context, 'Configuration saved.');
+      if (outcome == ConfigSaveOutcome.complete) {
+        DialogHelper.showSnackbarSuccess(context, 'Configuration saved.');
+      } else {
+        DialogHelper.showSnackbarError(
+          context,
+          'Inactive hours and thresholds were saved. The differential-flow '
+          'settings were not: the published Firestore rules do not accept '
+          'them yet. Deploy the updated firestore.rules first.',
+        );
+      }
     } on ConfigException catch (error) {
       if (!mounted) return;
       DialogHelper.showSnackbarError(context, error.message);
@@ -153,12 +239,63 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
               .entries) {
         _thresholdControllers[entry.key]!.text = entry.value.toString();
       }
+      for (final entry
+          in (_savedDetectionText ?? _detectionText(DetectionSettings.defaults))
+              .entries) {
+        _detectionControllers[entry.key]!.text = entry.value;
+      }
     });
     AdminShell.switchTab(context, 0);
   }
 
+  bool get _editable => !_loading && !_isSaving && _loadError == null;
+
+  Widget _numberField(
+    TextEditingController controller,
+    String label, {
+    bool whole = false,
+    bool allowZero = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: TextFormField(
+      controller: controller,
+      enabled: _editable,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+      keyboardType: TextInputType.numberWithOptions(decimal: !whole),
+      validator: (text) {
+        final raw = text?.trim() ?? '';
+        final value = whole
+            ? int.tryParse(raw)?.toDouble()
+            : double.tryParse(raw);
+        if (value == null || !value.isFinite) {
+          return whole ? 'Enter whole seconds.' : 'Enter a finite number.';
+        }
+        if (allowZero ? value < 0 : value <= 0) {
+          return allowZero ? 'Enter 0 or more.' : 'Enter a positive number.';
+        }
+        return null;
+      },
+    ),
+  );
+
+  Widget _sectionNote(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: ThemeColors.getTextSecondary(context),
+        fontSize: 12.5,
+        height: 1.45,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final titleStyle = Theme.of(context).textTheme.titleMedium;
     return SizedBox.expand(
       child: AppPageLayout(
         header: AppHeaderBanner(
@@ -180,42 +317,83 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                   child: const Text('Retry loading configuration'),
                 ),
               ],
+              if (_detectionWarning != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    _detectionWarning!,
+                    style: TextStyle(color: ThemeColors.getSuspect(context)),
+                  ),
+                ),
               Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Detection parameters',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Text('Differential flow detection', style: titleStyle),
+                    _sectionNote(
+                      context,
+                      'The app compares interval-average inlet and outlet flow. '
+                      'Leak evidence when inlet − outlet > max(absolute, '
+                      'relative × larger flow). Outlet higher than inlet by the '
+                      'same margin is reported as a sensor inconsistency, not a '
+                      'leak. All values are provisional until rig experiments. '
+                      'These settings change how the app evaluates readings; '
+                      'they do not change how often the ESP32 samples (~20 ms) '
+                      'or uploads (~5 s).',
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Initial values are provisional. Confirm the pressure baseline and thresholds through controlled experiments before relying on detection. Changes affect server detection within about one minute.',
+                    for (final key in ['abs', 'rel'])
+                      _numberField(
+                        _detectionControllers[key]!,
+                        _detectionLabels[key]!,
+                        allowZero: key == 'rel',
+                      ),
+                    for (final key in [
+                      'sustained',
+                      'gap',
+                      'stale',
+                      'rearm',
+                      'settling',
+                    ])
+                      _numberField(
+                        _detectionControllers[key]!,
+                        _detectionLabels[key]!,
+                        whole: true,
+                        allowZero: key == 'rearm' || key == 'settling',
+                      ),
+                    _sectionNote(
+                      context,
+                      'Household time zone: ${DetectionSettings.defaults.timeZone.label}. '
+                      'Inactive hours use this clock, including windows that '
+                      'cross midnight.',
                     ),
-                    for (final entry in _thresholdControllers.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: TextFormField(
-                          controller: entry.value,
-                          enabled:
-                              !_loading && !_isSaving && _loadError == null,
-                          decoration: InputDecoration(
-                            labelText: _labels[entry.key],
-                            border: const OutlineInputBorder(),
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          validator: (text) {
-                            final value = double.tryParse(text?.trim() ?? '');
-                            return value == null ||
-                                    !value.isFinite ||
-                                    value <= 0
-                                ? 'Enter a positive, finite number.'
-                                : null;
-                          },
-                        ),
+                    const SizedBox(height: 24),
+                    Text('Pressure and vibration evidence', style: titleStyle),
+                    _sectionNote(
+                      context,
+                      'Pressure drop = baseline − measured pressure. Leak '
+                      'Detected requires flow imbalance, pressure-drop evidence '
+                      'and vibration evidence together. The strong levels are '
+                      'reported in explanations only. Confirm the baseline '
+                      'against the rig\'s real line pressure.',
+                    ),
+                    for (final entry in _evidenceLabels.entries)
+                      _numberField(
+                        _thresholdControllers[entry.key]!,
+                        entry.value,
+                      ),
+                    const SizedBox(height: 24),
+                    Text('Legacy server thresholds', style: titleStyle),
+                    _sectionNote(
+                      context,
+                      'Absolute inlet-flow levels used only by the undeployed '
+                      'server function. The app never reinterprets them as '
+                      'differential tolerances.',
+                    ),
+                    for (final entry in _legacyLabels.entries)
+                      _numberField(
+                        _thresholdControllers[entry.key]!,
+                        entry.value,
                       ),
                   ],
                 ),
@@ -283,7 +461,11 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Set hours when minimal water usage is expected. Alerts are more sensitive during these times.',
+                      'Set hours when minimal water usage is expected. During '
+                      'these hours the app divides the flow tolerances and the '
+                      'pressure and vibration evidence levels by the multiplier, '
+                      'so it is more sensitive. Detection stays active at all '
+                      'other times.',
                       style: TextStyle(
                         color: ThemeColors.getTextSecondary(context),
                         fontSize: 12.5,
@@ -323,60 +505,59 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                     color: ThemeColors.getBorderColor(context),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'System Information',
-                      style: TextStyle(
-                        color: ThemeColors.getTextPrimary(context),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _InfoRow(label: 'Device ID', value: _deviceId),
-                    const SizedBox(height: 12),
-                    _InfoRow(
-                      label: 'Firmware Version',
-                      value: _firmwareVersion,
-                    ),
-                    const SizedBox(height: 12),
-                    StreamBuilder<List<SensorNode>>(
-                      stream: MockDataService.instance.watchSensorNodes(
-                        _householdId,
-                      ),
-                      initialData: MockDataService.instance.currentSensorNodes(
-                        _householdId,
-                      ),
-                      builder: (context, snapshot) {
-                        final sensors = snapshot.data ?? const <SensorNode>[];
-                        final onlineCount = sensors
-                            .where((s) => s.isOnline)
-                            .length;
-                        return _InfoRow(
-                          label: 'Connected Sensors',
-                          value: '$onlineCount Active',
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    StreamBuilder<PipeSegment?>(
-                      stream: MockDataService.instance.watchPipeSegment(
-                        MockDataService.defaultSegmentId,
-                      ),
-                      initialData: MockDataService.instance.currentSegment(
-                        MockDataService.defaultSegmentId,
-                      ),
-                      builder: (context, snapshot) {
-                        final updatedAt = snapshot.data?.updatedAt;
-                        final value = updatedAt == null
-                            ? '—'
-                            : Helpers.getRelativeTime(updatedAt);
-                        return _InfoRow(label: 'Last update', value: value);
-                      },
-                    ),
-                  ],
+                child: StreamBuilder<MonitoringSnapshot>(
+                  stream: _monitoring,
+                  initialData: MonitoringService.instance.current,
+                  builder: (context, snapshot) {
+                    final monitoring = snapshot.data;
+                    final sensors = MonitoringService.instance.sensorNodes();
+                    final reporting = sensors.where((s) => s.isOnline).length;
+                    final seen = monitoring?.latestSeenAt;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'System Information',
+                          style: TextStyle(
+                            color: ThemeColors.getTextPrimary(context),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _InfoRow(label: 'Device ID', value: _deviceId),
+                        const SizedBox(height: 12),
+                        _InfoRow(
+                          label: 'Firmware Version',
+                          value: _firmwareVersion,
+                        ),
+                        const SizedBox(height: 12),
+                        _InfoRow(
+                          label: 'Telemetry source',
+                          value: monitoring?.isSimulated == true
+                              ? 'Simulation (not a measurement)'
+                              : 'Live device',
+                        ),
+                        const SizedBox(height: 12),
+                        _InfoRow(
+                          label: 'Sensors reporting',
+                          value: '$reporting of ${sensors.length}',
+                        ),
+                        const SizedBox(height: 12),
+                        _InfoRow(
+                          label: 'Latest frame',
+                          value: seen == null
+                              ? '—'
+                              : Helpers.getRelativeTime(seen),
+                        ),
+                        const SizedBox(height: 12),
+                        _InfoRow(
+                          label: 'Active configuration',
+                          value: monitoring?.config.version ?? '—',
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 26),

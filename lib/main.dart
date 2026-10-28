@@ -29,6 +29,7 @@ import 'features/resident/screens/sensor_connections_screen.dart';
 import 'features/resident/screens/settings_screen.dart';
 import 'models/leak_alert.dart';
 import 'routes/app_routes.dart';
+import 'services/monitoring_service.dart';
 import 'services/onboarding_service.dart';
 import 'services/settings_service.dart';
 import 'shared/layouts/admin_shell.dart';
@@ -36,6 +37,9 @@ import 'shared/layouts/resident_shell.dart';
 
 final appNavigatorKey = GlobalKey<NavigatorState>();
 final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+// Kept for the app's lifetime so pause/resume keep reaching monitoring.
+// ignore: unused_element
+AppLifecycleListener? _lifecycle;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -63,6 +67,33 @@ Future<void> main() async {
       navigator.pushNamed(AppRoutes.notifications);
     }
   };
+  await MonitoringService.instance.start();
+  // Monitoring runs only while the app is visible; nothing detects leaks
+  // while it is in the background or closed.
+  _lifecycle = AppLifecycleListener(
+    onHide: MonitoringService.instance.pause,
+    onShow: MonitoringService.instance.resume,
+  );
+  // Incidents classified on this device. These are in-app notices, not FCM
+  // pushes; previews follow the notification-details privacy setting.
+  MonitoringService.instance.notices.listen((notice) {
+    if (AuthService.instance.currentUser?.isApproved != true) return;
+    final details = SettingsService.instance.settings.notificationDetails;
+    appMessengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          details
+              ? '${notice.title}: ${notice.detailBody}'
+              : notice.genericBody,
+        ),
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () =>
+              appNavigatorKey.currentState?.pushNamed(AppRoutes.notifications),
+        ),
+      ),
+    );
+  });
   PushNotificationService.instance.foregroundMessages.listen((message) {
     if (AuthService.instance.currentUser?.isApproved != true ||
         message.data['recipient_id'] != AuthService.instance.currentUser?.id) {

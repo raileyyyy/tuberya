@@ -48,6 +48,9 @@ class SensingSchedule {
     };
   }
 
+  int get inactiveStartMinute => inactiveStart.hour * 60 + inactiveStart.minute;
+  int get inactiveEndMinute => inactiveEnd.hour * 60 + inactiveEnd.minute;
+
   static String _formatTime(TimeOfDay time) {
     final hour = time.hour.toString().padLeft(2, '0');
     final minute = time.minute.toString().padLeft(2, '0');
