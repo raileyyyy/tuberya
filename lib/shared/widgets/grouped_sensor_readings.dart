@@ -4,9 +4,12 @@ import '../../core/utils/helpers.dart';
 import '../../models/sensor_node.dart';
 import 'dashboard_surface.dart';
 
+/// Inlet and outlet flow, their signed difference, pressure and the
+/// vibration pair. Missing or invalid readings show "—", never zero.
 class GroupedSensorReadings extends StatelessWidget {
   const GroupedSensorReadings({super.key, required this.sensors});
   final List<SensorNode> sensors;
+
   SensorNode? _find(String type, [String? position]) {
     for (final s in sensors) {
       if (s.type == type && (position == null || s.position == position)) {
@@ -16,9 +19,17 @@ class GroupedSensorReadings extends StatelessWidget {
     return null;
   }
 
+  /// The inlet sensor; an unpositioned flow sensor counts as the inlet.
+  SensorNode? get _inlet =>
+      _find(SensorNode.typeFlow, SensorNode.positionInlet) ??
+      sensors
+          .where((s) => s.type == SensorNode.typeFlow && s.position == null)
+          .firstOrNull;
+
   @override
   Widget build(BuildContext context) {
-    final flow = _find(SensorNode.typeFlow);
+    final inlet = _inlet;
+    final outlet = _find(SensorNode.typeFlow, SensorNode.positionOutlet);
     final pressure = _find(SensorNode.typePressure);
     final a = _find(SensorNode.typeVibration, 'a');
     final b = _find(SensorNode.typeVibration, 'b');
@@ -27,33 +38,44 @@ class GroupedSensorReadings extends StatelessWidget {
         final stacked =
             constraints.maxWidth < 280 ||
             MediaQuery.textScalerOf(context).scale(14) > 21;
-        final flowWidget = _ReadingTile(
-          sensor: flow,
-          label: 'Flow rate',
-          icon: Icons.water_drop_outlined,
-          fallbackUnit: 'L/min',
-        );
-        final pressureWidget = _ReadingTile(
-          sensor: pressure,
-          label: 'Pressure',
-          icon: Icons.speed_outlined,
-          fallbackUnit: 'PSI',
-        );
-        return Column(
-          children: [
-            if (stacked) ...[
-              flowWidget,
-              const SizedBox(height: 12),
-              pressureWidget,
-            ] else
-              Row(
+        Widget pair(Widget first, Widget second) => stacked
+            ? Column(children: [first, const SizedBox(height: 12), second])
+            : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: flowWidget),
+                  Expanded(child: first),
                   const SizedBox(width: 12),
-                  Expanded(child: pressureWidget),
+                  Expanded(child: second),
                 ],
+              );
+        return Column(
+          children: [
+            pair(
+              _ReadingTile(
+                sensor: inlet,
+                label: 'Inlet flow',
+                icon: Icons.login_rounded,
+                fallbackUnit: 'L/min',
+                precision: 2,
               ),
+              _ReadingTile(
+                sensor: outlet,
+                label: 'Outlet flow',
+                icon: Icons.logout_rounded,
+                fallbackUnit: 'L/min',
+                precision: 2,
+              ),
+            ),
+            const SizedBox(height: 12),
+            pair(
+              _DifferenceTile(inlet: inlet, outlet: outlet),
+              _ReadingTile(
+                sensor: pressure,
+                label: 'Pressure',
+                icon: Icons.speed_outlined,
+                fallbackUnit: 'PSI',
+              ),
+            ),
             const SizedBox(height: 12),
             DashboardSurface(
               child: Column(
@@ -69,7 +91,7 @@ class GroupedSensorReadings extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Vibration pair',
+                          'Vibration pair (windowed RMS)',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -115,14 +137,13 @@ class GroupedSensorReadings extends StatelessWidget {
   }
 }
 
-String _reading(SensorNode? sensor, {int precision = 1}) {
-  if (sensor == null ||
-      (!sensor.isOnline && !sensor.isSimulated) ||
-      !sensor.lastValue.isFinite) {
-    return '—';
-  }
-  return sensor.lastValue.toStringAsFixed(precision);
-}
+bool _shows(SensorNode? sensor) =>
+    sensor != null &&
+    (sensor.isOnline || sensor.isSimulated) &&
+    sensor.hasValue;
+
+String _reading(SensorNode? sensor, {int precision = 1}) =>
+    _shows(sensor) ? sensor!.lastValue!.toStringAsFixed(precision) : '—';
 
 String _source(SensorNode? sensor) => sensor == null
     ? 'Unavailable'
@@ -138,10 +159,12 @@ class _ReadingTile extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.fallbackUnit,
+    this.precision = 1,
   });
   final SensorNode? sensor;
   final String label, fallbackUnit;
   final IconData icon;
+  final int precision;
   @override
   Widget build(BuildContext context) => DashboardSurface(
     padding: 16,
@@ -160,7 +183,7 @@ class _ReadingTile extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         ReadingValue(
-          value: _reading(sensor),
+          value: _reading(sensor, precision: precision),
           unit: sensor?.unit ?? fallbackUnit,
         ),
         const SizedBox(height: 10),
@@ -168,6 +191,62 @@ class _ReadingTile extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Signed inlet − outlet. Positive means more water entered the segment
+/// than left it; negative is an inconsistency, not a leak.
+class _DifferenceTile extends StatelessWidget {
+  const _DifferenceTile({required this.inlet, required this.outlet});
+  final SensorNode? inlet, outlet;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = _shows(inlet) && _shows(outlet);
+    final difference = available
+        ? inlet!.lastValue! - outlet!.lastValue!
+        : null;
+    final simulated =
+        (inlet?.isSimulated ?? false) || (outlet?.isSimulated ?? false);
+    final tertiary = ThemeColors.getTextTertiary(context);
+    return DashboardSurface(
+      padding: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.compare_arrows_rounded,
+            size: 22,
+            color: ThemeColors.getPrimary(context),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Flow difference (in − out)',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: ThemeColors.getTextSecondary(context),
+            ),
+          ),
+          const SizedBox(height: 5),
+          ReadingValue(
+            value: difference == null
+                ? '—'
+                : '${difference >= 0 ? '+' : '−'}${difference.abs().toStringAsFixed(2)}',
+            unit: 'L/min',
+          ),
+          const SizedBox(height: 10),
+          Text(
+            difference == null
+                ? 'Unavailable'
+                : simulated
+                ? 'Simulated · same interval'
+                : 'Derived · same interval',
+            style: TextStyle(fontSize: 10, height: 1.4, color: tertiary),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _VibrationReading extends StatelessWidget {

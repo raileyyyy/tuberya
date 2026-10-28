@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/leak_alert.dart';
+import 'monitoring_status_card.dart';
 
 class AlertCard extends StatelessWidget {
   final LeakAlert alert;
@@ -41,7 +42,7 @@ class AlertCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      Helpers.getRelativeTime(alert.triggeredAt),
+                      '${Helpers.getRelativeTime(alert.triggeredAt)} · ${sourceBadge(alert)}',
                       style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
                     ),
                   ],

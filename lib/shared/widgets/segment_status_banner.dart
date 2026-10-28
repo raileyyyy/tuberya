@@ -16,20 +16,23 @@ class SegmentStatusBanner extends StatelessWidget {
         return (
           icon: Icons.error_outline,
           label: 'Leak Detected',
-          description: 'A confirmed leak was found between Sensor A and Sensor B.',
+          description:
+              'Flow imbalance, pressure drop and vibration were corroborated '
+              'on the segment between Sensor A and Sensor B. This is an app '
+              'classification, not an independently verified leak.',
         );
       case SensorThresholds.statusSuspect:
         return (
           icon: Icons.warning_amber_outlined,
           label: 'Suspect Condition',
-          description: 'Unusual readings detected — not yet confirmed as a leak.',
+          description: 'Unusual readings were sustained but not fully corroborated.',
         );
       case SensorThresholds.statusNormal:
       default:
         return (
           icon: Icons.check_circle_outline,
           label: 'Normal',
-          description: 'Flow, pressure, and vibration are all within normal range.',
+          description: 'The latest classified readings show balanced flow.',
         );
     }
   }

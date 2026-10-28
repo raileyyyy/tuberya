@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/pipe_segment.dart';
 import '../../../models/sensor_node.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/monitoring_service.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/sensor_reading_card.dart';
@@ -14,8 +14,7 @@ class NodeManagementScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = MockDataService.instance;
-    const householdId = MockDataService.defaultHouseholdId;
+    final data = MonitoringService.instance;
 
     return Scaffold(
       body: SizedBox.expand(
@@ -29,19 +28,16 @@ class NodeManagementScreen extends StatelessWidget {
           ),
           child: AppContentCard(
             child: StreamBuilder<List<SensorNode>>(
-              stream: data.watchSensorNodes(householdId),
-              initialData: data.currentSensorNodes(householdId),
+              stream: data.watchSensorNodes(),
+              initialData: data.sensorNodes(),
               builder: (context, snapshot) {
                 final sensors = snapshot.data ?? const <SensorNode>[];
-                final segment = data.currentSegment(
-                  MockDataService.defaultSegmentId,
-                );
+                final segment = data.segment;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (segment != null)
-                      _SegmentTopologyCard(segment: segment, sensors: sensors),
+                    _SegmentTopologyCard(segment: segment, sensors: sensors),
                     const SizedBox(height: 20),
                     Text(
                       'All Sensors',
@@ -89,10 +85,20 @@ class _SegmentTopologyCard extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
+            Text(
+              segment.label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
             _TopologyRow(
-              icon: Icons.water_drop_outlined,
-              label: 'Flow Sensor',
-              value: _labelFor(segment.flowSensorId),
+              icon: Icons.login_rounded,
+              label: 'Inlet Flow Sensor (before segment)',
+              value: _labelFor(segment.inletFlowSensorId),
+            ),
+            _TopologyRow(
+              icon: Icons.logout_rounded,
+              label: 'Outlet Flow Sensor (after segment)',
+              value: _labelFor(segment.outletFlowSensorId),
             ),
             _TopologyRow(
               icon: Icons.speed_outlined,

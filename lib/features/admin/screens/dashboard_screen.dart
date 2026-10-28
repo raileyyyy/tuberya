@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/monitoring/monitoring_engine.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../models/leak_alert.dart';
-import '../../../models/sensor_node.dart';
 import '../../../models/report_entry.dart';
 import '../../../routes/app_routes.dart';
-import '../../../services/alert_service.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/alert_repository.dart';
+import '../../../services/monitoring_service.dart';
 import '../../../services/report_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
@@ -21,11 +21,9 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  late final _data = MockDataService.instance;
-  late final _sensors = _data.watchSensorNodes(
-    MockDataService.defaultHouseholdId,
-  );
-  late final _alerts = AlertService.instance.watchAlerts(
+  // Created once so rebuilds do not reopen listeners or advance counters.
+  late final _monitoring = MonitoringService.instance.watch();
+  late final _alerts = AlertRepository.instance.watch(
     status: LeakAlert.statusActive,
   );
   late final _reports = ReportService.instance.watchReports();
@@ -51,19 +49,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: AppContentCard(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-        child: StreamBuilder<List<SensorNode>>(
-          stream: _sensors,
-          initialData: _data.currentSensorNodes(
-            MockDataService.defaultHouseholdId,
-          ),
-          builder: (context, sensors) => StreamBuilder<List<LeakAlert>>(
+        child: StreamBuilder<MonitoringSnapshot>(
+          stream: _monitoring,
+          initialData: MonitoringService.instance.current,
+          builder: (context, monitoring) => StreamBuilder<AlertFeed>(
             stream: _alerts,
             builder: (context, alerts) => MonitoringDashboard(
-              sensors: sensors.data ?? const [],
-              alerts: alerts.data ?? const [],
+              monitoring: monitoring.data,
+              sensors: MonitoringService.instance.sensorNodes(),
+              alerts: alerts.data?.alerts ?? const [],
               alertsLoading: !alerts.hasData && !alerts.hasError,
               alertsError: alerts.hasError,
-              telemetryError: sensors.hasError,
+              serverAlertsUnavailable: alerts.data?.serverUnavailable ?? false,
               onManageSensors: () =>
                   Navigator.pushNamed(context, AppRoutes.adminNodeManagement),
               onOpenAlert: (alert) => Navigator.pushNamed(

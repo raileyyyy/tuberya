@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import '../../core/monitoring/monitoring_engine.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../models/leak_alert.dart';
 import '../../models/sensor_node.dart';
 import 'dashboard_alert_list.dart';
 import 'dashboard_surface.dart';
 import 'grouped_sensor_readings.dart';
+import 'monitoring_status_card.dart';
 
 /// Presentation only. Data loading, role access and actions stay with callers.
+///
+/// The monitoring condition (from current readings) and open incidents
+/// (records that stay open until resolved) are shown separately.
 class MonitoringDashboard extends StatelessWidget {
   const MonitoringDashboard({
     super.key,
@@ -14,18 +19,26 @@ class MonitoringDashboard extends StatelessWidget {
     required this.alerts,
     required this.onManageSensors,
     required this.onOpenAlert,
+    this.monitoring,
     this.onViewAllAlerts,
     this.alertsLoading = false,
     this.alertsError = false,
+    this.serverAlertsUnavailable = false,
     this.telemetryError = false,
     this.adminQueue,
   });
   final List<SensorNode> sensors;
+
+  /// Active alerts and incidents.
   final List<LeakAlert> alerts;
+  final MonitoringSnapshot? monitoring;
   final VoidCallback onManageSensors;
   final ValueChanged<LeakAlert> onOpenAlert;
   final VoidCallback? onViewAllAlerts;
   final bool alertsLoading, alertsError, telemetryError;
+
+  /// Server alerts could not be read; device incidents are still listed.
+  final bool serverAlertsUnavailable;
   final Widget? adminQueue;
   @override
   Widget build(BuildContext context) {
@@ -36,8 +49,19 @@ class MonitoringDashboard extends StatelessWidget {
       onViewAll: onViewAllAlerts,
       loading: alertsLoading,
       error: alertsError,
+      serverUnavailable: serverAlertsUnavailable,
     );
+    final monitoring = this.monitoring;
     final sections = <Widget>[
+      if (monitoring != null)
+        MonitoringStatusCard(
+          snapshot: monitoring,
+          openIncidents: [
+            for (final alert in alerts)
+              if (alert.isActive) alert,
+          ],
+          onOpenIncident: onOpenAlert,
+        ),
       if (telemetryError)
         const DashboardMessage(
           icon: Icons.cloud_off_outlined,

@@ -4,12 +4,11 @@ import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../models/sensor_node.dart';
-import '../../../services/mock_data_service.dart';
+import '../../../services/monitoring_service.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/app_header_banner.dart';
-import '../../auth/auth_service.dart';
 
 class SensorConnectionsScreen extends StatelessWidget {
   const SensorConnectionsScreen({super.key});
@@ -23,9 +22,6 @@ class SensorConnectionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = AuthService.instance.currentUser;
-    final householdId = user?.householdId ?? MockDataService.defaultHouseholdId;
-
     return Scaffold(
       body: SizedBox.expand(
         child: AppPageLayout(
@@ -38,10 +34,8 @@ class SensorConnectionsScreen extends StatelessWidget {
           ),
           child: AppContentCard(
             child: StreamBuilder<List<SensorNode>>(
-              stream: MockDataService.instance.watchSensorNodes(householdId),
-              initialData: MockDataService.instance.currentSensorNodes(
-                householdId,
-              ),
+              stream: MonitoringService.instance.watchSensorNodes(),
+              initialData: MonitoringService.instance.sensorNodes(),
               builder: (context, snapshot) {
                 final sensors = snapshot.data ?? const <SensorNode>[];
 
@@ -117,7 +111,7 @@ class _SensorConnectionCard extends StatelessWidget {
         ? 'simulated'
         : (sensor.isOnline ? 'online' : 'offline');
     final readingColor = _readingColor(context);
-    final history = MockDataService.instance.sensorHistory(sensor.id);
+    final history = MonitoringService.instance.recentValues(sensor.id);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -169,6 +163,16 @@ class _SensorConnectionCard extends StatelessWidget {
                         fontSize: 13,
                       ),
                     ),
+                    if (sensor.detail != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sensor.detail!,
+                        style: TextStyle(
+                          color: ThemeColors.getTextTertiary(context),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 2),
                     Text(
                       'ID: ${sensor.id}',
@@ -206,7 +210,9 @@ class _SensorConnectionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                Helpers.formatReading(sensor.lastValue, sensor.unit),
+                sensor.hasValue && (sensor.isOnline || sensor.isSimulated)
+                    ? Helpers.formatReading(sensor.lastValue!, sensor.unit)
+                    : '— ${sensor.unit}',
                 style: TextStyle(
                   color: readingColor,
                   fontSize: 17,
@@ -235,7 +241,9 @@ class _SensorConnectionCard extends StatelessWidget {
   String _typeLabel(SensorNode sensor) {
     switch (sensor.type) {
       case SensorNode.typeFlow:
-        return 'Flow Sensor';
+        return sensor.position == SensorNode.positionOutlet
+            ? 'G1 Flow Sensor (outlet, after segment)'
+            : 'G1 Flow Sensor (inlet, before segment)';
       case SensorNode.typePressure:
         return 'Pressure Sensor';
       case SensorNode.typeVibration:

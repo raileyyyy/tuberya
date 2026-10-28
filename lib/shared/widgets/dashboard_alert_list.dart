@@ -3,6 +3,7 @@ import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/leak_alert.dart';
 import 'dashboard_surface.dart';
+import 'monitoring_status_card.dart';
 
 class DashboardAlertList extends StatefulWidget {
   const DashboardAlertList({
@@ -11,12 +12,13 @@ class DashboardAlertList extends StatefulWidget {
     required this.onOpen,
     this.loading = false,
     this.error = false,
+    this.serverUnavailable = false,
     this.onViewAll,
   });
   final List<LeakAlert> alerts;
   final ValueChanged<LeakAlert> onOpen;
   final VoidCallback? onViewAll;
-  final bool loading, error;
+  final bool loading, error, serverUnavailable;
   @override
   State<DashboardAlertList> createState() => _DashboardAlertListState();
 }
@@ -65,12 +67,28 @@ class _DashboardAlertListState extends State<DashboardAlertList> {
             message: 'Checking the latest reported incidents.',
           )
         else if (alerts.isEmpty)
-          const DashboardMessage(
+          DashboardMessage(
             icon: Icons.notifications_none_rounded,
-            title: 'No active alerts',
-            message: 'New alerts will appear here.',
+            title: 'No open incidents recorded',
+            message: widget.serverUnavailable
+                ? 'Server alerts could not be loaded, so only incidents from '
+                      'this device are checked. The monitoring condition above '
+                      'shows what current readings say.'
+                : 'This does not by itself mean the pipe is normal. The '
+                      'monitoring condition above shows what current readings say.',
           )
         else ...[
+          if (widget.serverUnavailable)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Server alerts could not be loaded; showing incidents from this device.',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: ThemeColors.getTextSecondary(context),
+                ),
+              ),
+            ),
           for (final alert in alerts.take(_expanded ? alerts.length : 2))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -153,7 +171,7 @@ class _AlertTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          Helpers.formatTime(alert.triggeredAt),
+                          '${Helpers.formatTime(alert.triggeredAt)} · ${sourceBadge(alert)}',
                           style: TextStyle(
                             fontSize: 10,
                             color: ThemeColors.getTextSecondary(context),
