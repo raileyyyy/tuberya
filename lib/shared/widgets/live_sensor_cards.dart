@@ -15,7 +15,9 @@ class LiveSensorCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final flow = _find(SensorNode.typeFlow);
+    final flow =
+        _find(SensorNode.typeFlow, position: SensorNode.positionInlet) ??
+        _find(SensorNode.typeFlow);
     final pressure = _find(SensorNode.typePressure);
     final vibrationA = _find(SensorNode.typeVibration, position: 'a');
     final vibrationB = _find(SensorNode.typeVibration, position: 'b');
@@ -102,7 +104,9 @@ class LiveSensorCards extends StatelessWidget {
       icon: icon,
       label: label,
       unit: sensor?.unit ?? fallbackUnit,
-      value: sensor == null ? '--' : sensor.lastValue.toStringAsFixed(1),
+      value: sensor == null || !sensor.hasValue
+          ? '--'
+          : sensor.lastValue!.toStringAsFixed(1),
       color: color,
       isSimulated: sensor?.isSimulated ?? false,
       isOffline: sensor != null && !sensor.isOnline && !sensor.isSimulated,
