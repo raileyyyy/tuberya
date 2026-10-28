@@ -17,15 +17,19 @@ class AlertException implements Exception {
 
 /// Leak alerts from Firestore `alerts`.
 ///
-/// The evaluateLeakAlerts Cloud Function (functions/) creates and escalates
-/// them from the ESP32's live readings; the app only reads them and lets an
-/// admin resolve them.
+/// The evaluateLeakAlerts Cloud Function (functions/, not deployed) would
+/// create and escalate them; the app only reads them and lets an admin
+/// resolve them. Screens use `AlertRepository`, which combines these server
+/// records with incidents classified on this device.
 class AlertService {
   AlertService._internal();
 
   static final AlertService instance = AlertService._internal();
 
   static const String collection = 'alerts';
+
+  /// Upper bound on documents held by one alerts listener.
+  static const int maxListened = 500;
 
   /// The signed-in user's household. Residents without one fall back to the
   /// default household, as ReportService does.
@@ -52,11 +56,18 @@ class AlertService {
     final query = householdId == null
         ? alerts
         : alerts.where('household_id', isEqualTo: householdId);
-    return query.snapshots().map(
-      (snapshot) => fromDocuments([
-        for (final doc in snapshot.docs) (doc.id, doc.data()),
-      ], status: status),
-    );
+    // A bounded listener. Ordering in the query would need a composite
+    // index with the household filter, so rows are sorted in the app; only
+    // the undeployed server function writes alerts, so the bound is far
+    // above current volume.
+    return query
+        .limit(maxListened)
+        .snapshots()
+        .map(
+          (snapshot) => fromDocuments([
+            for (final doc in snapshot.docs) (doc.id, doc.data()),
+          ], status: status),
+        );
   }
 
   /// Parses, filters and sorts raw documents. Malformed rows are skipped.

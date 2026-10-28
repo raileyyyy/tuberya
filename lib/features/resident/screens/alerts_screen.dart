@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/leak_alert.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/alert_repository.dart';
 import '../../../services/alert_service.dart';
 import '../../../shared/layouts/resident_shell.dart';
 import '../../../shared/widgets/alert_card.dart';
@@ -19,7 +20,7 @@ class AlertsScreen extends StatefulWidget {
 
 class _AlertsScreenState extends State<AlertsScreen> {
   // Created once so rebuilds do not reopen the Firestore listener.
-  late final _alerts = AlertService.instance.watchAlerts(
+  late final _alerts = AlertRepository.instance.watch(
     householdId: AlertService.instance.currentHouseholdId,
     status: LeakAlert.statusActive,
   );
@@ -36,10 +37,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
           subtitle: 'Issues that need your attention',
         ),
         child: AppContentCard(
-          child: StreamBuilder<List<LeakAlert>>(
+          child: StreamBuilder<AlertFeed>(
             stream: _alerts,
             builder: (context, snapshot) {
-              final alerts = snapshot.data ?? const <LeakAlert>[];
+              final feed = snapshot.data;
+              final alerts = feed?.alerts ?? const <LeakAlert>[];
               final loading = !snapshot.hasData && !snapshot.hasError;
 
               return Column(
@@ -47,11 +49,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 children: [
                   AppSectionHeader(
                     title: 'Current Issues',
-                    subtitle: snapshot.hasError
+                    subtitle:
+                        snapshot.hasError ||
+                            (feed?.serverUnavailable == true && alerts.isEmpty)
                         ? 'Alerts unavailable'
                         : loading
                         ? 'Loading alerts…'
-                        : '${alerts.length} active alert${alerts.length == 1 ? '' : 's'}',
+                        : '${alerts.length} active alert${alerts.length == 1 ? '' : 's'}'
+                              '${feed?.serverUnavailable == true ? ' on this device' : ''}',
                   ),
                   const SizedBox(height: 16),
                   if (snapshot.hasError)
@@ -66,14 +71,21 @@ class _AlertsScreenState extends State<AlertsScreen> {
                       message: 'Checking for active alerts…',
                     )
                   else if (alerts.isEmpty)
-                    const EmptyState(
-                      icon: Icons.check_circle_outline,
-                      message:
-                          'No active alerts. Your pipeline is currently normal.',
+                    EmptyState(
+                      icon: Icons.notifications_none_rounded,
+                      message: feed?.serverUnavailable == true
+                          ? 'No open incidents are recorded on this device, and '
+                                'server alerts could not be loaded. Check the '
+                                'dashboard for the current monitoring condition.'
+                          : 'No open alerts are recorded. This alone does not '
+                                'confirm the pipe is normal; check the dashboard '
+                                'for the current monitoring condition.',
                     )
                   else
                     Column(
                       children: [
+                        if (feed?.serverUnavailable == true)
+                          const _ServerNote(),
                         for (final alert in alerts)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -96,4 +108,17 @@ class _AlertsScreenState extends State<AlertsScreen> {
       ),
     );
   }
+}
+
+class _ServerNote extends StatelessWidget {
+  const _ServerNote();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      'Server alerts could not be loaded; showing incidents recorded on this device.',
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  );
 }

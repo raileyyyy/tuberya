@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/leak_alert.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/alert_repository.dart';
 import '../../../services/alert_service.dart';
 import '../../../shared/layouts/resident_shell.dart';
 import '../../../shared/widgets/alert_card.dart';
@@ -19,7 +20,7 @@ class AlertHistoryScreen extends StatefulWidget {
 
 class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
   // Created once so rebuilds do not reopen the Firestore listener.
-  late final _alerts = AlertService.instance.watchAlerts(
+  late final _alerts = AlertRepository.instance.watch(
     householdId: AlertService.instance.currentHouseholdId,
   );
 
@@ -35,10 +36,11 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
           subtitle: 'Past leak and anomaly events',
         ),
         child: AppContentCard(
-          child: StreamBuilder<List<LeakAlert>>(
+          child: StreamBuilder<AlertFeed>(
             stream: _alerts,
             builder: (context, snapshot) {
-              final alerts = snapshot.data ?? const <LeakAlert>[];
+              final feed = snapshot.data;
+              final alerts = feed?.alerts ?? const <LeakAlert>[];
               final loading = !snapshot.hasData && !snapshot.hasError;
 
               return Column(
@@ -46,11 +48,14 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
                 children: [
                   AppSectionHeader(
                     title: 'All Events',
-                    subtitle: snapshot.hasError
+                    subtitle:
+                        snapshot.hasError ||
+                            (feed?.serverUnavailable == true && alerts.isEmpty)
                         ? 'Alert history unavailable'
                         : loading
                         ? 'Loading alert history…'
-                        : '${alerts.length} recorded event${alerts.length == 1 ? '' : 's'}',
+                        : '${alerts.length} recorded event${alerts.length == 1 ? '' : 's'}'
+                              '${feed?.serverUnavailable == true ? ' on this device' : ''}',
                   ),
                   const SizedBox(height: 16),
                   if (snapshot.hasError)
@@ -65,13 +70,18 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
                       message: 'Loading alert history…',
                     )
                   else if (alerts.isEmpty)
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.history,
-                      message: 'No system activity recorded yet.',
+                      message: feed?.serverUnavailable == true
+                          ? 'No incidents are recorded on this device, and server '
+                                'alerts could not be loaded.'
+                          : 'No alerts or incidents recorded yet.',
                     )
                   else
                     Column(
                       children: [
+                        if (feed?.serverUnavailable == true)
+                          const _ServerNote(),
                         for (final alert in alerts)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -94,4 +104,17 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
       ),
     );
   }
+}
+
+class _ServerNote extends StatelessWidget {
+  const _ServerNote();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      'Server alerts could not be loaded; showing incidents recorded on this device.',
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  );
 }

@@ -5,8 +5,7 @@ import '../../../features/auth/auth_service.dart';
 import '../../../models/app_notification.dart';
 import '../../../models/user_settings.dart';
 import '../../../routes/app_routes.dart';
-import '../../../services/alert_service.dart';
-import '../../../services/notification_service.dart';
+import '../../../services/alert_repository.dart';
 import '../../../services/push_notification_service.dart';
 import '../../../services/settings_service.dart';
 
@@ -17,7 +16,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  late final _inbox = NotificationService.instance.watchInbox();
+  late final _inbox = InboxRepository.instance.watch();
   late final _settings = SettingsService.instance.watchSettings();
   bool _saving = false;
 
@@ -64,9 +63,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _openAlert(String id, [AppNotification? notification]) async {
     try {
-      final alert = await AlertService.instance.getAlert(id);
+      final alert = await AlertRepository.instance.find(
+        id,
+        device: notification?.isDeviceEntry ?? false,
+      );
       if (notification != null) {
-        await NotificationService.instance.markRead(notification);
+        await InboxRepository.instance.markRead(notification);
       }
       if (!mounted) return;
       if (alert == null) {
@@ -94,7 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _markAll(List<AppNotification> inbox) async {
     setState(() => _saving = true);
     try {
-      await NotificationService.instance.markAllRead(inbox);
+      await InboxRepository.instance.markAllRead(inbox);
     } catch (_) {
       if (mounted) {
         DialogHelper.showSnackbarError(
@@ -140,7 +142,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   title: const Text('Push notifications'),
                   subtitle: Text(
                     PushNotificationService.instance.supported
-                        ? 'Allow future leak notifications outside the app.'
+                        ? 'Allow future server notifications outside the app. '
+                              'Incidents detected on this device are listed '
+                              'below; they are not pushed and are not detected '
+                              'while the app is closed.'
                         : 'Push is unavailable on this platform. Your inbox still works.',
                   ),
                   value: enabled,
@@ -160,7 +165,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
         const Divider(height: 1),
         Expanded(
-          child: StreamBuilder<List<AppNotification>>(
+          child: StreamBuilder<InboxFeed>(
             stream: _inbox,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
@@ -176,13 +181,32 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final inbox = snapshot.data!;
+              final feed = snapshot.data!;
+              final inbox = feed.entries;
               if (inbox.isEmpty) {
-                return const Center(child: Text('No notifications yet.'));
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      feed.serverUnavailable
+                          ? 'No notifications on this device. Server '
+                                'notifications could not be loaded.'
+                          : 'No notifications yet.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
               }
               return ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
+                  if (feed.serverUnavailable)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+                      child: Text(
+                        'Server notifications could not be loaded; showing entries from this device.',
+                      ),
+                    ),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
@@ -209,7 +233,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          '${notification.body}\n${Helpers.formatDateTime(notification.createdAt)}',
+                          '${notification.body}\n'
+                          '${Helpers.formatDateTime(notification.createdAt)} · '
+                          '${notification.isDeviceEntry ? (notification.isSimulated ? 'Simulated, this device' : 'Detected on this device') : 'From server'}',
                         ),
                         isThreeLine: true,
                         onTap: () =>
@@ -218,7 +244,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   const Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text('Showing the latest 100 notifications.'),
+                    child: Text(
+                      'Showing the latest 100 server notifications and the '
+                      'latest 100 entries recorded on this device. Device '
+                      'entries are not synchronized to other devices.',
+                    ),
                   ),
                 ],
               );
