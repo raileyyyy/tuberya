@@ -46,9 +46,17 @@ class ReportItem {
     required this.isLeak,
     required this.resolveTime,
     required this.fields,
+    this.isSimulated = false,
   });
 
-  String get source => isSensorAlert ? 'Sensor alert' : 'Resident report';
+  /// Simulated incidents are generated data, never measurements.
+  final bool isSimulated;
+
+  String get source => !isSensorAlert
+      ? 'Resident report'
+      : isSimulated
+      ? 'SIMULATED incident'
+      : 'Sensor alert';
 }
 
 /// Builds the incident report behind the Reports Module's export/print
@@ -116,6 +124,7 @@ class ReportGenerator {
     final resolvedAt = alert.resolvedAt;
     return ReportItem(
       isSensorAlert: true,
+      isSimulated: alert.isSimulated,
       detectedAt: alert.triggeredAt,
       location: alert.segmentLabel,
       statusLabel: alert.isResolved ? 'RESOLVED' : 'ACTIVE',
@@ -125,12 +134,12 @@ class ReportGenerator {
           ? resolvedAt.difference(alert.triggeredAt)
           : null,
       fields: _fields(
-        source: 'Sensor alert (automatic detection)',
+        source: sourceText(alert),
         type: alert.isLeakDetected ? 'Leak detected' : 'Suspect condition',
         location: alert.locationDescription,
         detectedAt: alert.triggeredAt,
         readings: readingsText(alert.readings),
-        description: alert.explanation,
+        description: descriptionText(alert),
         action: alert.suggestedAction,
         resolution: resolutionText(alert, names: names),
       ),
@@ -237,18 +246,62 @@ class ReportGenerator {
     );
   }
 
+  /// Who classified the record, from which data, under which settings.
+  static String sourceText(LeakAlert alert) {
+    final evidence = alert.evidence;
+    final versions = evidence == null
+        ? ''
+        : '\nClassifier: ${evidence.algorithmVersion}; configuration '
+              '${evidence.configVersion}';
+    return switch ((alert.origin, alert.isSimulated)) {
+      (AlertOrigin.server, _) =>
+        'Sensor alert (server function record, automatic detection)',
+      (AlertOrigin.device, false) =>
+        'Sensor alert classified by the TuBerya app on one device from live '
+            'telemetry (application classification, not independently '
+            'verified)$versions',
+      (AlertOrigin.device, true) =>
+        'SIMULATED: app classification of generated telemetry; not a '
+            'measurement$versions',
+    };
+  }
+
+  /// The explanation plus, for device incidents, the evidence behind it.
+  static String descriptionText(LeakAlert alert) {
+    final evidence = alert.evidence;
+    if (evidence == null) return alert.explanation;
+    return [
+      if (alert.explanation.trim().isNotEmpty) alert.explanation,
+      ...evidence.reasons,
+      if (evidence.missingEvidence.isNotEmpty)
+        'Not evaluated: ${evidence.missingEvidence.join(' ')}',
+      if (evidence.diagnostics.isNotEmpty)
+        'Check: ${evidence.diagnostics.join(' ')}',
+      if (alert.escalatedAt != null)
+        'Escalated to Leak Detected: ${_dateTime.format(alert.escalatedAt!)}',
+      if (alert.lastObservedAt != null)
+        'Last observed: ${_dateTime.format(alert.lastObservedAt!)}',
+    ].join('\n');
+  }
+
   static String readingsText(AlertReadings? readings) {
     if (readings == null) return 'Not recorded';
     String reading(double? value, String unit) =>
         value == null ? 'not reported' : '${value.toStringAsFixed(2)} $unit';
+    final difference = readings.flowDifferenceLpm;
     return [
       'Inlet flow: ${reading(readings.flowInLpm, 'L/min')}',
       'Outlet flow: ${reading(readings.flowOutLpm, 'L/min')}',
+      'Flow difference (inlet − outlet): '
+          '${difference == null ? 'not available' : '${difference >= 0 ? '+' : '−'}${difference.abs().toStringAsFixed(2)} L/min'}',
+      if (readings.flowBasis != null) 'Flow basis: ${readings.flowBasis}',
       'Pressure: ${reading(readings.pressurePsi, 'PSI')}',
       'Vibration RMS, Sensor A: '
           '${reading(readings.vibrationARms, SensorThresholds.vibrationUnit)}',
       'Vibration RMS, Sensor B: '
           '${reading(readings.vibrationBRms, SensorThresholds.vibrationUnit)}',
+      if (readings.observedAt != null)
+        'Frame time: ${_dateTime.format(readings.observedAt!)}',
     ].join('\n');
   }
 

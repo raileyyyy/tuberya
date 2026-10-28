@@ -7,7 +7,7 @@ import '../../../core/utils/helpers.dart';
 import '../../../core/utils/report_generator.dart';
 import '../../../models/leak_alert.dart';
 import '../../../models/report_entry.dart';
-import '../../../services/alert_service.dart';
+import '../../../services/alert_repository.dart';
 import '../../../services/report_service.dart';
 import '../../auth/auth_service.dart';
 import '../../../shared/widgets/app_content_card.dart';
@@ -33,10 +33,16 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     const timeout = Duration(seconds: 20);
     setState(() => _isExporting = true);
     try {
-      final (alerts, reports) = await (
-        AlertService.instance.watchAlerts().first.timeout(timeout),
+      // Server alerts and incidents recorded on this device. Server
+      // failures still allow exporting device incidents.
+      final (feed, reports) = await (
+        AlertRepository.instance
+            .watch()
+            .firstWhere((feed) => !feed.serverLoading)
+            .timeout(timeout),
         ReportService.instance.watchReports().first.timeout(timeout),
       ).wait;
+      final alerts = feed.alerts;
       if (!mounted) return;
       setState(() => _isExporting = false);
       final selected = await showDialog<_IncidentSelection>(
@@ -213,11 +219,18 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
   // prefixed with its kind.
   final Set<String> _selected = {};
 
-  static String _alertKey(LeakAlert alert) => 'alert:${alert.id}';
+  static String _alertKey(LeakAlert alert) => 'alert:${alert.key}';
   static String _reportKey(ReportEntry report) => 'report:${report.id}';
 
+  List<LeakAlert> get _liveAlerts =>
+      widget.alerts.where((a) => !a.isSimulated).toList();
+  List<LeakAlert> get _simulatedAlerts =>
+      widget.alerts.where((a) => a.isSimulated).toList();
+
+  /// "Select all" never includes simulated incidents; they must be ticked
+  /// one by one and are labelled SIMULATED in the report.
   List<String> get _allKeys => [
-    ...widget.alerts.map(_alertKey),
+    ..._liveAlerts.map(_alertKey),
     ...widget.reports.map(_reportKey),
   ];
 
@@ -276,14 +289,15 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.alerts.length + widget.reports.length;
+    final total = _allKeys.length;
     final count = _selected.length;
+    final allSelected = _allKeys.every(_selected.contains) && total > 0;
     return AlertDialog(
       title: const Text('Choose incidents to export'),
       contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
       content: SizedBox(
         width: double.maxFinite,
-        child: total == 0
+        child: total + _simulatedAlerts.length == 0
             ? const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text('No sensor alerts or resident reports yet.'),
@@ -292,7 +306,7 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CheckboxListTile(
-                    value: count == total,
+                    value: allSelected,
                     onChanged: _toggleAll,
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
@@ -305,17 +319,35 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
                     child: ListView(
                       shrinkWrap: true,
                       children: [
-                        if (widget.alerts.isNotEmpty) ...[
+                        if (_liveAlerts.isNotEmpty) ...[
                           _sectionLabel(
                             context,
-                            'Sensor alerts (${widget.alerts.length})',
+                            'Sensor alerts (${_liveAlerts.length})',
                           ),
-                          for (final alert in widget.alerts)
+                          for (final alert in _liveAlerts)
                             _option(
                               context,
                               key: _alertKey(alert),
                               title:
                                   '${alert.isLeakDetected ? 'Leak detected' : 'Suspect condition'}'
+                                  ' · ${Helpers.formatDateTime(alert.triggeredAt)}',
+                              subtitle:
+                                  '${alert.segmentLabel} · '
+                                  '${alert.isResolved ? 'Resolved' : 'Active'} · '
+                                  '${alert.isDeviceIncident ? 'this device' : 'server record'}',
+                            ),
+                        ],
+                        if (_simulatedAlerts.isNotEmpty) ...[
+                          _sectionLabel(
+                            context,
+                            'Simulated incidents, not measurements (${_simulatedAlerts.length})',
+                          ),
+                          for (final alert in _simulatedAlerts)
+                            _option(
+                              context,
+                              key: _alertKey(alert),
+                              title:
+                                  'SIMULATED · ${alert.isLeakDetected ? 'Leak detected' : 'Suspect condition'}'
                                   ' · ${Helpers.formatDateTime(alert.triggeredAt)}',
                               subtitle:
                                   '${alert.segmentLabel} · '
