@@ -3,7 +3,7 @@ A Multi-Sensor IoT Device for Water Pipe Leak Detection Utilizing TDOA Algorithm
 
 ## TDOA leak localization
 
-Admin → Analysis → Leak Localization estimates where a leak sits between
+Admin → Analysis → Leak localization estimates where a leak sits between
 vibration Sensor A and Sensor B from paired, time-aligned waveforms. The
 current firmware does not upload those yet, so live mode shows "Waiting for
 compatible sensor recordings"; a clearly labelled simulation mode can be

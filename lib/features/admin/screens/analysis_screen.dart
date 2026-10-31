@@ -79,7 +79,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const AppSectionHeader(
-                title: 'Leak Localization',
+                title: 'Leak localization',
                 subtitle: 'Time difference of arrival between Sensor A and B',
               ),
               const SizedBox(height: 12),
@@ -91,7 +91,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               ),
               const SizedBox(height: 26),
               const AppSectionHeader(
-                title: 'Incident Analytics',
+                title: 'Incident analytics',
                 subtitle: 'Server alerts and incidents recorded on this device',
               ),
               const SizedBox(height: 12),
@@ -215,7 +215,7 @@ class _AnalyticsBody extends StatelessWidget {
           style: note,
         ),
         const SizedBox(height: 26),
-        const AppSectionHeader(title: 'Incidents Over Time'),
+        const AppSectionHeader(title: 'Incidents over time'),
         const SizedBox(height: 12),
         Container(
           height: 160,
@@ -258,7 +258,7 @@ class _AnalyticsBody extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 26),
-        const AppSectionHeader(title: 'Average Pressure (PSI)'),
+        const AppSectionHeader(title: 'Average pressure (PSI)'),
         const SizedBox(height: 12),
         Container(
           height: 140,
@@ -412,23 +412,14 @@ class _AnalysisStatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(Icons.trending_up_rounded, size: 14, color: trendColor),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  trendText,
-                  style: TextStyle(
-                    color: trendColor,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+          Text(
+            trendText,
+            style: TextStyle(
+              color: trendColor,
+              fontSize: 11.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

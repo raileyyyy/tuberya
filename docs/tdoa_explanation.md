@@ -33,7 +33,7 @@ So the **difference** in arrival times tells us where the leak is. We never need
 | `water_monitoring/tdoa/latest` | Where a paired recording from both sensors is expected |
 | `water_monitoring/tdoa/calibration` | Where the measured spacing, wave speed and timing correction are expected |
 | App: [tdoa_processor.dart](../lib/core/tdoa/tdoa_processor.dart) | Does the calculation |
-| App: Admin → **Analysis** → **Leak Localization** | Shows the result |
+| App: Admin → **Analysis** → **Leak localization** | Shows the result |
 
 **What TDOA does not do.** TDOA does not decide whether there is a leak. Leak detection (Normal, Suspect, Leak Detected) comes from the difference between inlet and outlet flow, backed up by pressure and vibration level ([detection_policy.md](detection_policy.md)). TDOA only answers the next question: *where along the segment* is the leak? Detection works without it.
 
@@ -150,7 +150,7 @@ The app prefers no answer over a wrong one. Every refusal comes with a reason.
 
 ## 6. What the user sees
 
-**Admin → Analysis → Leak Localization** has two modes.
+**Admin → Analysis → Leak localization** has two modes.
 
 **Live sensors** reads Firebase and shows one of these states:
 

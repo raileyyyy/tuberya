@@ -16,7 +16,7 @@
 | Deterministic simulator | `lib/core/tdoa/tdoa_simulation.dart` |
 | Live state (database nodes → display state) | `lib/models/tdoa_live_state.dart` |
 | Firebase listener | `lib/services/tdoa_service.dart` |
-| UI (Admin → Analysis → Leak Localization) | `lib/shared/widgets/tdoa_localization_panel.dart` |
+| UI (Admin → Analysis → Leak localization) | `lib/shared/widgets/tdoa_localization_panel.dart` |
 
 The app reads two new Realtime Database nodes, `water_monitoring/tdoa/latest` and `water_monitoring/tdoa/calibration`. It does not change how `water_monitoring/current` and `water_monitoring/history` are read or written. While `tdoa/latest` is empty, the panel shows **"Waiting for compatible sensor recordings"**.
 
@@ -270,7 +270,7 @@ These changes are **not** made in this task. `tuberya_final.ino` is unchanged.
 
 ## 8. Running the simulation and tests
 
-- **In the app:** Admin → **Analysis** → Leak Localization → **Simulation**, then pick a scenario. Each scenario shows its simulated true source next to the estimate.
+- **In the app:** Admin → **Analysis** → Leak localization → **Simulation**, then pick a scenario. Each scenario shows its simulated true source next to the estimate.
 - **Command line:** `dart run tool/tdoa_simulation.dart` prints every scenario and its outcome. `dart run tool/tdoa_simulation.dart --json sourceNearA` prints a full contract payload.
 - **Tests:** `flutter test test/tdoa`. There are four files: processor, data contract and live state, simulation, and panel UI.
 
