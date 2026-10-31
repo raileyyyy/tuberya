@@ -22,7 +22,6 @@ Classification _classify({
   DateTime? at,
   DetectionConfig? config,
   bool includeOutlet = true,
-  TelemetrySource source = TelemetrySource.live,
 }) {
   final end = at ?? daytime;
   final start = end.subtract(const Duration(minutes: 1));
@@ -56,7 +55,6 @@ Classification _classify({
     flow: flow,
     config: config ?? _config,
     observedAt: second.recordedAt!,
-    source: source,
   );
 }
 
@@ -380,15 +378,10 @@ void main() {
   });
 
   group('provenance', () {
-    test('records algorithm and configuration versions and the source', () {
-      final c = _classify(
-        inlet: 5,
-        outlet: 5,
-        source: TelemetrySource.simulation,
-      );
+    test('records algorithm and configuration versions', () {
+      final c = _classify(inlet: 5, outlet: 5);
       expect(c.algorithmVersion, LeakClassifier.algorithmVersion);
       expect(c.configVersion, _config.version);
-      expect(c.source, TelemetrySource.simulation);
     });
 
     test(

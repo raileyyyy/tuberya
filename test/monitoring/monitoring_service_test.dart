@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tuberya/core/constants/monitoring_defaults.dart';
 import 'package:tuberya/core/detection/detection_config.dart';
-import 'package:tuberya/core/detection/leak_classifier.dart';
 import 'package:tuberya/core/monitoring/monitoring_engine.dart';
 import 'package:tuberya/features/auth/auth_service.dart';
 import 'package:tuberya/models/app_user.dart';
@@ -61,7 +60,6 @@ class _Rig {
     currentUser: () => _user,
     preferences: SharedPreferences.getInstance,
     clock: () => now,
-    simulationInterval: const Duration(hours: 1),
     refreshInterval: const Duration(hours: 1),
   );
 
@@ -98,14 +96,8 @@ class _Rig {
     }
   }
 
-  StorageScope scope(
-    String account, [
-    TelemetrySource source = TelemetrySource.live,
-  ]) => StorageScope(
-    accountId: account,
-    householdId: 'household-1',
-    source: source,
-  );
+  StorageScope scope(String account) =>
+      StorageScope(accountId: account, householdId: 'household-1');
 
   Future<void> dispose() async {
     await service.dispose();
@@ -127,7 +119,6 @@ void main() {
     final incident = incidents.single;
     expect(incident.isLeakDetected, isTrue);
     expect(incident.isDeviceIncident, isTrue);
-    expect(incident.source, TelemetrySource.live);
     expect(incident.pipeSegmentId, MonitoringDefaults.segmentId);
     expect(incident.evidence!.configVersion, startsWith('cfg-'));
     expect(incident.readings!.flowDifferenceLpm, closeTo(2, 1e-6));
@@ -187,39 +178,47 @@ void main() {
   });
 
   test(
-    'simulation mode is labelled and stored apart from live records',
+    'start removes retired simulation data and keeps live records',
     () async {
+      const live = 'tuberya.v1/admin-1/household-1/live';
+      const simulated = 'tuberya.v1/admin-1/household-1/simulation';
+      SharedPreferences.setMockInitialValues({
+        'tuberya.v1/admin-1/simulation': true,
+        'tuberya.v1/admin-1/simulation_scenario': 'sustainedLeak',
+        '$simulated/incidents': '[]',
+        '$simulated/inbox': '[]',
+        '$simulated/hourly': '[]',
+        '$simulated/armed/segment-1': false,
+        '$live/armed/segment-1': false,
+        'theme': 'dark',
+      });
       final rig = _Rig(user: _admin);
       await rig.service.start();
-      await rig.leak(9);
-      await rig.service.setSimulationEnabled(true);
-      await rig.settle();
-      expect(rig.cancels, 1, reason: 'live telemetry stops in simulation');
-      expect(rig.service.scope!.source, TelemetrySource.simulation);
-      expect(rig.service.current.isSimulated, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), {'$live/armed/segment-1', 'theme'});
+      expect(rig.scope('admin-1').prefix, live);
       expect(
-        rig.service.current.classification?.source,
-        TelemetrySource.simulation,
+        rig.service.store!.armed(rig.scope('admin-1'), 'segment-1'),
+        isFalse,
+        reason: 'records stored before the change stay readable',
       );
-      final store = rig.service.store!;
-      expect(store.incidents(rig.scope('admin-1')), hasLength(1));
-      expect(
-        store.incidents(rig.scope('admin-1', TelemetrySource.simulation)),
-        isEmpty,
-      );
-      expect(
-        store.hourly(rig.scope('admin-1', TelemetrySource.simulation)),
-        isEmpty,
-        reason: 'simulated frames never enter live observation history',
-      );
-
-      await rig.service.setSimulationEnabled(false);
-      await rig.settle();
-      expect(rig.service.scope!.source, TelemetrySource.live);
-      expect(rig.listens, 2);
+      expect(rig.listens, 1, reason: 'live telemetry is always the source');
       await rig.dispose();
     },
   );
+
+  test('only retired simulation keys are recognised', () {
+    bool retired(String key) =>
+        LocalMonitoringStore.isRetiredSimulationKey(key);
+    expect(retired('tuberya.v1/a/simulation'), isTrue);
+    expect(retired('tuberya.v1/a/simulation_scenario'), isTrue);
+    expect(retired('tuberya.v1/a/h/simulation/incidents'), isTrue);
+    expect(retired('tuberya.v1/a/h/simulation/armed/segment-1'), isTrue);
+    expect(retired('tuberya.v1/a/h/live/incidents'), isFalse);
+    expect(retired('tuberya.v1/a/simulation/live/incidents'), isFalse);
+    expect(retired('tuberya.v1/simulation/h/live/inbox'), isFalse);
+    expect(retired('other/a/simulation'), isFalse);
+  });
 
   test(
     'a restart keeps incidents but does not continue an interrupted streak',

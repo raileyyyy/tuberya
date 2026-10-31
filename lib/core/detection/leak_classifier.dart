@@ -3,20 +3,6 @@ import 'detection_config.dart';
 import 'flow_interval.dart';
 import 'measurement.dart';
 
-/// Where telemetry came from. Simulated readings are never presented as
-/// measurements and are stored separately from live ones.
-enum TelemetrySource { live, simulation }
-
-extension TelemetrySourceLabel on TelemetrySource {
-  String get wireValue => this == TelemetrySource.live ? 'live' : 'simulation';
-  String get label => this == TelemetrySource.live
-      ? 'Live device'
-      : 'Simulation (not a measurement)';
-
-  static TelemetrySource parse(Object? value) =>
-      value == 'simulation' ? TelemetrySource.simulation : TelemetrySource.live;
-}
-
 /// The classification of one reading.
 enum MonitoringLevel { normal, suspect, leakDetected, insufficientData }
 
@@ -212,7 +198,6 @@ class Classification {
     required this.missingEvidence,
     required this.diagnostics,
     required this.observedAt,
-    required this.source,
     required this.configVersion,
     this.algorithmVersion = LeakClassifier.algorithmVersion,
   });
@@ -235,7 +220,6 @@ class Classification {
   /// Sensor or data inconsistencies worth checking.
   final List<String> diagnostics;
   final DateTime observedAt;
-  final TelemetrySource source;
   final String algorithmVersion;
   final String configVersion;
 
@@ -284,7 +268,6 @@ class LeakClassifier {
     required FlowInterval flow,
     required DetectionConfig config,
     required DateTime observedAt,
-    required TelemetrySource source,
   }) {
     final thresholds = config.thresholdsAt(observedAt);
     final missing = <String>[];
@@ -391,7 +374,6 @@ class LeakClassifier {
       missingEvidence: missing,
       diagnostics: diagnostics,
       observedAt: observedAt,
-      source: source,
       configVersion: config.version,
     );
   }

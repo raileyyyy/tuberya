@@ -37,10 +37,6 @@ class LeakAlert {
   final String? resolvedBy;
 
   final AlertOrigin origin;
-
-  /// Live telemetry or simulation. Simulated records are always labelled
-  /// and excluded from live analytics by default.
-  final TelemetrySource source;
   final String? householdId;
   final DateTime? escalatedAt;
 
@@ -70,7 +66,6 @@ class LeakAlert {
     this.createdBy,
     this.resolvedBy,
     this.origin = AlertOrigin.server,
-    this.source = TelemetrySource.live,
     this.householdId,
     this.escalatedAt,
     this.lastObservedAt,
@@ -83,7 +78,6 @@ class LeakAlert {
   String get key => '${origin.name}:$id';
 
   bool get isDeviceIncident => origin == AlertOrigin.device;
-  bool get isSimulated => source == TelemetrySource.simulation;
 
   /// Parses an `alerts/{id}` document written by the evaluateLeakAlerts
   /// Cloud Function (functions/src/alert_document.ts).
@@ -152,7 +146,6 @@ class LeakAlert {
     'readings': readings?.toMap(),
     'created_by': createdBy,
     'resolved_by': resolvedBy,
-    'source': source.wireValue,
     'household_id': householdId,
     'escalated_at': escalatedAt?.millisecondsSinceEpoch,
     'last_observed_at': lastObservedAt?.millisecondsSinceEpoch,
@@ -183,7 +176,6 @@ class LeakAlert {
       createdBy: _string(value['created_by']),
       resolvedBy: _string(value['resolved_by']),
       origin: AlertOrigin.device,
-      source: TelemetrySourceLabel.parse(value['source']),
       householdId: _string(value['household_id']),
       escalatedAt: time(value['escalated_at']),
       lastObservedAt: time(value['last_observed_at']),
@@ -224,12 +216,9 @@ class LeakAlert {
   String get locationDescription =>
       '$segmentDescription $localizationDescription';
 
-  String get originLabel => switch ((origin, source)) {
-    (AlertOrigin.server, _) => 'Server alert record',
-    (AlertOrigin.device, TelemetrySource.live) =>
-      'Classified on this device (live telemetry)',
-    (AlertOrigin.device, TelemetrySource.simulation) =>
-      'SIMULATED — classified on this device from generated data',
+  String get originLabel => switch (origin) {
+    AlertOrigin.server => 'Server alert record',
+    AlertOrigin.device => 'Classified on this device (live telemetry)',
   };
 
   static DateTime? _asDateTime(Object? value) {
@@ -260,7 +249,6 @@ class LeakAlert {
     String? createdBy,
     String? resolvedBy,
     AlertOrigin? origin,
-    TelemetrySource? source,
     String? householdId,
     DateTime? escalatedAt,
     DateTime? lastObservedAt,
@@ -285,7 +273,6 @@ class LeakAlert {
       createdBy: createdBy ?? this.createdBy,
       resolvedBy: resolvedBy ?? this.resolvedBy,
       origin: origin ?? this.origin,
-      source: source ?? this.source,
       householdId: householdId ?? this.householdId,
       escalatedAt: escalatedAt ?? this.escalatedAt,
       lastObservedAt: lastObservedAt ?? this.lastObservedAt,

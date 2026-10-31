@@ -68,7 +68,6 @@ extension MonitoringDisplayLabel on MonitoringDisplay {
 /// Everything the dashboard needs to present the current monitoring state.
 class MonitoringSnapshot {
   const MonitoringSnapshot({
-    required this.source,
     required this.connection,
     required this.config,
     required this.evaluatedAt,
@@ -84,7 +83,6 @@ class MonitoringSnapshot {
     this.rejectedFrames = 0,
   });
 
-  final TelemetrySource source;
   final MonitoringConnection connection;
   final DetectionConfig config;
 
@@ -114,7 +112,6 @@ class MonitoringSnapshot {
   final int rejectedFrames;
 
   Duration get requiredDuration => config.sustainedDuration;
-  bool get isSimulated => source == TelemetrySource.simulation;
 
   MonitoringDisplay get display {
     switch (connection) {
@@ -163,7 +160,6 @@ class MonitoringSnapshot {
     bool clearDetail = false,
   }) {
     return MonitoringSnapshot(
-      source: source,
       connection: connection ?? this.connection,
       config: config ?? this.config,
       evaluatedAt: evaluatedAt ?? this.evaluatedAt,
@@ -209,7 +205,6 @@ class EngineResult {
 class MonitoringEngine {
   MonitoringEngine({
     required DetectionConfig config,
-    required this.source,
     required DateTime startedAt,
     bool armed = true,
   }) : _config = config,
@@ -221,14 +216,12 @@ class MonitoringEngine {
        ),
        _settlingUntil = startedAt.add(config.settlingWindow) {
     _snapshot = MonitoringSnapshot(
-      source: source,
       connection: MonitoringConnection.waiting,
       config: config,
       evaluatedAt: startedAt,
     );
   }
 
-  final TelemetrySource source;
   final FrameGate _gate = FrameGate();
   final SustainedTracker _tracker;
   DetectionConfig _config;
@@ -305,7 +298,6 @@ class MonitoringEngine {
       flow: flow,
       config: _config,
       observedAt: at,
-      source: source,
     );
 
     final settling = at.isBefore(_settlingUntil);
@@ -324,7 +316,6 @@ class MonitoringEngine {
     }
 
     _snapshot = MonitoringSnapshot(
-      source: source,
       connection: MonitoringConnection.receiving,
       config: _config,
       evaluatedAt: now,

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tuberya/core/detection/leak_classifier.dart';
 import 'package:tuberya/features/resident/screens/alert_detail_screen.dart';
 import 'package:tuberya/models/leak_alert.dart';
 import 'package:tuberya/services/alert_repository.dart';
@@ -14,7 +13,6 @@ LeakAlert _alert(
   String id, {
   AlertOrigin origin = AlertOrigin.server,
   String status = 'active',
-  bool simulated = false,
   int minute = 0,
 }) => LeakAlert(
   id: id,
@@ -26,7 +24,6 @@ LeakAlert _alert(
   explanation: '',
   suggestedAction: '',
   origin: origin,
-  source: simulated ? TelemetrySource.simulation : TelemetrySource.live,
 );
 
 void main() {
@@ -53,17 +50,16 @@ void main() {
       },
     );
 
-    test('filters by status and can exclude simulated records', () async {
+    test('filters by status', () async {
       final feed = await combineAlertFeed(
         server: Stream.value([_alert('r', status: 'resolved')]),
         device: Stream.value([
-          _alert('live', origin: AlertOrigin.device),
-          _alert('sim', origin: AlertOrigin.device, simulated: true),
+          _alert('open', origin: AlertOrigin.device),
+          _alert('closed', origin: AlertOrigin.device, status: 'resolved'),
         ]),
         status: 'active',
-        includeSimulated: false,
       ).firstWhere((f) => !f.serverLoading);
-      expect(feed.alerts.map((a) => a.id), ['live']);
+      expect(feed.alerts.map((a) => a.id), ['open']);
     });
 
     test(

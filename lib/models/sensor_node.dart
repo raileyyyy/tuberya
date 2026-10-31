@@ -28,9 +28,6 @@ class SensorNode {
   final DateTime lastUpdated;
   final bool isOnline;
 
-  /// True when [lastValue] comes from the in-app simulator, not hardware.
-  final bool isSimulated;
-
   /// How [lastValue] was obtained or why it is unavailable, e.g.
   /// "Average over 5.0 s from cumulative pulse totals".
   final String? detail;
@@ -46,7 +43,6 @@ class SensorNode {
     required this.unit,
     required this.lastUpdated,
     this.isOnline = true,
-    this.isSimulated = false,
     this.detail,
   });
 
@@ -64,7 +60,6 @@ class SensorNode {
     String? unit,
     DateTime? lastUpdated,
     bool? isOnline,
-    bool? isSimulated,
     String? detail,
   }) {
     return SensorNode(
@@ -78,7 +73,6 @@ class SensorNode {
       unit: unit ?? this.unit,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       isOnline: isOnline ?? this.isOnline,
-      isSimulated: isSimulated ?? this.isSimulated,
       detail: detail ?? this.detail,
     );
   }

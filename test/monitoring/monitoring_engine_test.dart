@@ -19,7 +19,6 @@ class _Harness {
     : seq = FrameSequence(start: start),
       engine = MonitoringEngine(
         config: config ?? _defaults,
-        source: TelemetrySource.live,
         startedAt: start ?? daytime,
         armed: armed,
       );
@@ -273,7 +272,6 @@ void main() {
       h.suspect(6); // 25 s of a 30 s streak
       h.engine = MonitoringEngine(
         config: _defaults,
-        source: TelemetrySource.live,
         startedAt: h.seq.at,
         armed: h.engine.armed,
       );
