@@ -12,7 +12,7 @@
 #define WIFI_SSID       ""
 #define WIFI_PASSWORD   ""
 
-#define DATABASE_URL    "https://tuberya-b698f-default-rtdb.asia-southeast1.firebasedatabase.app"
+#define DATABASE_URL    ""
 
 constexpr float INLET_PULSES_PER_LITER  = 450.0f;
 constexpr float OUTLET_PULSES_PER_LITER = 450.0f;
