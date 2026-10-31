@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/tdoa/tdoa.dart';
 import 'package:tuberya/models/tdoa_live_state.dart';
 
+import '../support/tdoa_simulation.dart';
+
 /// What `tuberya_final.ino`'s `buildPayload` writes to
 /// `/water_monitoring/current` today: windowed RMS and peak of the unsigned
 /// magnitude, one latest x/y/z sample per sensor, and a server timestamp.
@@ -130,7 +132,6 @@ void main() {
         parsed.channelStartOffsetSeconds,
         closeTo(original.channelStartOffsetSeconds!, 1e-12),
       );
-      expect(parsed.isSimulated, isFalse);
     });
 
     test('int16 base64 decodes to the same m/s² values', () {

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/tdoa/tdoa.dart';
 
+import '../support/tdoa_simulation.dart';
+
 // Illustrative geometry shared with the simulator: ±L/v = ±20 ms = ±20 samples.
 const _spacing = 10.0;
 const _speed = 500.0;
