@@ -56,7 +56,6 @@ class AnalyticsSummary {
     required this.previousPeriodIncidents,
     required this.buckets,
     required this.pressureTrend,
-    required this.excludedSimulated,
     this.averageResolution,
   });
 
@@ -78,8 +77,6 @@ class AnalyticsSummary {
   /// Mean pressure of accepted frames recorded on this device.
   final List<PressurePoint> pressureTrend;
 
-  /// Simulated incidents in the period that were left out.
-  final int excludedSimulated;
   final Duration? averageResolution;
 
   bool get isEmpty => totalIncidents == 0;

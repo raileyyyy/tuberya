@@ -80,27 +80,17 @@ class IncidentAnalytics {
   static AnalyticsSummary summarize({
     required Iterable<LeakAlert> incidents,
     required AnalyticsRange range,
-    bool includeSimulated = false,
     Iterable<HourlyObservation> observations = const [],
   }) {
     final seen = <String>{};
-    final unique = [
+    final eligible = [
       for (final incident in incidents)
         if (seen.add(incident.key)) incident,
-    ];
-    final eligible = [
-      for (final i in unique)
-        if (includeSimulated || !i.isSimulated) i,
     ];
     final inRange = [
       for (final i in eligible)
         if (range.contains(i.triggeredAt)) i,
     ];
-    final excluded = includeSimulated
-        ? 0
-        : unique
-              .where((i) => i.isSimulated && range.contains(i.triggeredAt))
-              .length;
     final previous = range.previous;
 
     final width = bucketWidth(range.length);
@@ -171,7 +161,6 @@ class IncidentAnalytics {
           .length,
       buckets: buckets,
       pressureTrend: pressure,
-      excludedSimulated: excluded,
       averageResolution: resolveTimes.isEmpty
           ? null
           : resolveTimes.reduce((a, b) => a + b) ~/ resolveTimes.length,

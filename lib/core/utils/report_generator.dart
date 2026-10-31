@@ -46,17 +46,9 @@ class ReportItem {
     required this.isLeak,
     required this.resolveTime,
     required this.fields,
-    this.isSimulated = false,
   });
 
-  /// Simulated incidents are generated data, never measurements.
-  final bool isSimulated;
-
-  String get source => !isSensorAlert
-      ? 'Resident report'
-      : isSimulated
-      ? 'SIMULATED incident'
-      : 'Sensor alert';
+  String get source => isSensorAlert ? 'Sensor alert' : 'Resident report';
 }
 
 /// Builds the incident report behind the Reports Module's export/print
@@ -124,7 +116,6 @@ class ReportGenerator {
     final resolvedAt = alert.resolvedAt;
     return ReportItem(
       isSensorAlert: true,
-      isSimulated: alert.isSimulated,
       detectedAt: alert.triggeredAt,
       location: alert.segmentLabel,
       statusLabel: alert.isResolved ? 'RESOLVED' : 'ACTIVE',
@@ -253,16 +244,13 @@ class ReportGenerator {
         ? ''
         : '\nClassifier: ${evidence.algorithmVersion}; configuration '
               '${evidence.configVersion}';
-    return switch ((alert.origin, alert.isSimulated)) {
-      (AlertOrigin.server, _) =>
+    return switch (alert.origin) {
+      AlertOrigin.server =>
         'Sensor alert (server function record, automatic detection)',
-      (AlertOrigin.device, false) =>
+      AlertOrigin.device =>
         'Sensor alert classified by the TuBerya app on one device from live '
             'telemetry (application classification, not independently '
             'verified)$versions',
-      (AlertOrigin.device, true) =>
-        'SIMULATED: app classification of generated telemetry; not a '
-            'measurement$versions',
     };
   }
 

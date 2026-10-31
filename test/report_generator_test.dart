@@ -195,7 +195,7 @@ void main() {
   });
 
   group('device-classified incidents', () {
-    LeakAlert deviceIncident({bool simulated = false}) {
+    LeakAlert deviceIncident() {
       final seq = FrameSequence();
       final first = seq.next(
         inlet: 6,
@@ -219,7 +219,6 @@ void main() {
         ),
         config: config,
         observedAt: second.recordedAt!,
-        source: simulated ? TelemetrySource.simulation : TelemetrySource.live,
       );
       return LeakAlert(
         id: 'dev-1',
@@ -232,7 +231,6 @@ void main() {
         suggestedAction: 'Inspect the segment.',
         readings: AlertReadings.fromEvaluated(c.readings),
         origin: AlertOrigin.device,
-        source: c.source,
         evidence: IncidentEvidence.fromClassification(c),
         lastObservedAt: c.observedAt,
       );
@@ -277,10 +275,10 @@ void main() {
       },
     );
 
-    test('label simulated incidents everywhere', () {
-      final item = ReportGenerator.alertItem(deviceIncident(simulated: true));
-      expect(item.source, 'SIMULATED incident');
-      expect(item.fields.first.value, startsWith('SIMULATED'));
+    test('are labelled as sensor alerts from live telemetry', () {
+      final item = ReportGenerator.alertItem(deviceIncident());
+      expect(item.source, 'Sensor alert');
+      expect(item.fields.first.value, contains('live telemetry'));
     });
 
     test('keep resident reports distinct from classified incidents', () {
@@ -297,9 +295,7 @@ void main() {
 
     test('a PDF with a device incident builds', () async {
       final bytes = await ReportGenerator.buildIncidentReport(
-        items: ReportGenerator.items(
-          alerts: [deviceIncident(), deviceIncident(simulated: true)],
-        ),
+        items: ReportGenerator.items(alerts: [deviceIncident()]),
         preparedBy: 'Maria Santos',
         assets: _assets(),
       );
