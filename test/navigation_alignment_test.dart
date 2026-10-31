@@ -202,8 +202,8 @@ void main() {
       await _mount(tester, const ResidentShell());
       final nav = find.byType(TuBeryaNavigationBar);
       for (final entry in {
-        1: 'Active Alerts',
-        2: 'Alert History',
+        1: 'Active alerts',
+        2: 'Alert history',
         3: 'Reports',
       }.entries) {
         final label = ['Dashboard', 'Alerts', 'History', 'Reports'][entry.key];
