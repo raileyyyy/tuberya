@@ -13,14 +13,14 @@
 | TDOA processor (cross-correlation, delay, position, rejection) | `lib/core/tdoa/tdoa_processor.dart` |
 | Recording model and contract parser (this schema) | `lib/core/tdoa/tdoa_recording.dart` |
 | Calibration and provisional thresholds | `lib/core/tdoa/tdoa_config.dart` |
-| Deterministic simulator | `lib/core/tdoa/tdoa_simulation.dart` |
+| Deterministic synthetic recordings (tests only) | `test/support/tdoa_simulation.dart` |
 | Live state (database nodes → display state) | `lib/models/tdoa_live_state.dart` |
 | Firebase listener | `lib/services/tdoa_service.dart` |
 | UI (Admin → Analysis → Leak localization) | `lib/shared/widgets/tdoa_localization_panel.dart` |
 
 The app reads two new Realtime Database nodes, `water_monitoring/tdoa/latest` and `water_monitoring/tdoa/calibration`. It does not change how `water_monitoring/current` and `water_monitoring/history` are read or written. While `tdoa/latest` is empty, the panel shows **"Waiting for compatible sensor recordings"**.
 
-Simulation runs only when an admin switches the panel to **Simulation**. It generates recordings in the app, labels every result "Simulated result", and never writes to Firebase or feeds the live state.
+The panel has no simulation mode. Synthetic recordings are generated only by the automated tests and never by the app.
 
 ---
 
@@ -160,7 +160,7 @@ Distances and delays are null on rejected results. The correlation score is kept
 }
 ```
 
-To print a full, valid example payload (`int16_base64` encoding, simulated samples), run `dart run tool/tdoa_simulation.dart --json sourceNearA`.
+The data contract tests in `test/tdoa/tdoa_data_contract_test.dart` build full, valid payloads (`int16_base64` encoding, synthetic samples) and parse them back.
 
 ### Top-level fields
 
@@ -268,10 +268,8 @@ These changes are **not** made in this task. `tuberya_final.ino` is unchanged.
 
 ---
 
-## 8. Running the simulation and tests
+## 8. Running the tests
 
-- **In the app:** Admin → **Analysis** → Leak localization → **Simulation**, then pick a scenario. Each scenario shows its simulated true source next to the estimate.
-- **Command line:** `dart run tool/tdoa_simulation.dart` prints every scenario and its outcome. `dart run tool/tdoa_simulation.dart --json sourceNearA` prints a full contract payload.
-- **Tests:** `flutter test test/tdoa`. There are four files: processor, data contract and live state, simulation, and panel UI.
+- **Tests:** `flutter test test/tdoa`. There are four files: processor, data contract and live state, synthetic recordings, and panel UI.
 
-The simulation uses illustrative values: 10 m spacing, 500 m/s, 1 kHz and 2048 samples. **These are not TuBerya hardware values and must not be used as calibration.**
+The synthetic test recordings use illustrative values: 10 m spacing, 500 m/s, 1 kHz and 2048 samples. **These are not TuBerya hardware values and must not be used as calibration.**

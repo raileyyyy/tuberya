@@ -28,7 +28,7 @@ Abbreviations: **FS** functional suitability, **SEC** security, **USE** usabilit
 | M18 | Firestore rules consistency for changed config | SEC | Rules rejected unknown config keys | `isValidDetection` with types and ranges; alerts and inbox creation still denied; reports unchanged | `tool/firestore_rules_check.mjs` (23 checks, emulator) | Not deployed | Rules deployment and review |
 | M19 | TDOA scope: segment only | FS | Live panel waited for recordings; alerts showed "segment only" | Segment identity and TDOA status shown separately in alerts and reports; unvalidated estimates labelled; detection independent of TDOA | `test/alert_repository_test.dart` (localization group), existing `test/tdoa/` | Live waveform capture absent in firmware | Paired-waveform firmware, rig calibration, position accuracy tests |
 | M20 | Offline ML compared with the threshold baseline | FS, MEAS | Grouped split; majority baseline; LR and RF | Static threshold baseline scored on the same folds and held-out trials; precision, recall, F1, confusion counts, false-alarm rate, sustained false alarms per hour; simulation labelled | `ml/test_workflow.py` (12 tests) | Template lacks cumulative totals; simulated data cannot validate hardware | Independently labelled field trials |
-| M21 | Simulation without hardware | USE, MNT | TDOA simulation panel | Explicit per-account simulation mode with labelled firmware-shaped frames; stored apart from live | Service test "simulation mode is labelled…" | — | — |
+| M21 | Behaviour without hardware | USE, MNT | TDOA simulation panel | Simulation mode and the TDOA simulation panel removed; the app uses only live sensor readings and shows waiting, stale or offline states without them; leftover simulation records are purged from the device | Service test "start removes retired simulation data and keeps live records" | — | — |
 | C1 | Consultation: approval, verification, roles, privacy, thresholds, inactive hours, alert details, dark mode | SEC, USE, FS | Implemented earlier | Preserved; inactive-hours and threshold wording updated | Full Flutter suite | — | Real SMS needs billing |
 | C2 | Panel comment: device power and physical security | ARCH | Not addressed | Not addressed (out of software scope) | — | — | Enclosure, power supply, tamper protection |
 
@@ -45,17 +45,13 @@ Abbreviations: **FS** functional suitability, **SEC** security, **USE** usabilit
 
 Backend tests were not run: no files under `functions/` changed.
 
-## Demonstration without hardware
+## Behaviour without hardware
 
-1. Sign in with an approved account. The dashboard shows **Waiting for readings** or **Stale** when the ESP32 is off — never Normal.
-2. Open Settings (resident) or the Settings tab (admin) → **Simulation mode (demo)** → turn it on. A **SIMULATION** chip appears on the dashboard; frames arrive about every 5 s.
-3. Scenario **Normal household use (matched flow)**: inlet and outlet about 6 L/min, difference near zero, status **Normal**. Tap **Why this condition?** to see the three evidence lines and the configuration version.
-4. Scenario **Flow imbalance without corroboration**: status shows **Checking unusual reading** with progress, then **Suspect** after 30 s. An inbox entry and an in-app notice appear; with "Show details in push previews" off, the notice is generic.
-5. Scenario **Leak with flow, pressure and vibration evidence**: the open incident escalates to **Leak Detected** (no duplicate). Open it from the dashboard to see evidence, segment identity and "TDOA localization unavailable".
-6. Scenario **Outlet reads higher than inlet** or **Outlet sensor and Sensor B missing**: **Insufficient Data**, with the diagnostic or missing evidence listed.
-7. Switch back to **Normal household use**: the condition returns to Normal while the incident stays open until an admin resolves it (admin: **Mark as Resolved**).
-8. Admin → Analysis: switch periods and a custom range; simulated incidents appear only with **Include simulated incidents**. Admin → Reports → export: simulated incidents are listed separately and labelled SIMULATED in the PDF.
-9. Turn simulation off. Simulated records stay separate from live ones.
+The app has no simulation or demo mode; every reading comes from the sensors.
+
+1. Sign in with an approved account. With the ESP32 off, the dashboard shows **Waiting for readings** or **Stale** — never Normal — and sensors show **Offline** with no value.
+2. Admin → Analysis → Leak localization shows **Waiting for compatible sensor recordings**, or **Live measurements unavailable** when the database cannot be reached. No location is estimated.
+3. Classification, incidents, analytics and reports are exercised with firmware-shaped frames in the automated tests (`flutter test`), not in the app.
 
 ## Deferred physical validation and infrastructure
 

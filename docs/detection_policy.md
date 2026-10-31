@@ -129,7 +129,7 @@ Start-up note: until the second frame there is no flow interval. If pressure dro
 
 ## Where incidents and notifications live
 
-Incidents and inbox entries created by the classifier are stored on the device (SharedPreferences), keyed by signed-in account, household and live/simulation source, with bounded retention (200 incidents, 180 days for resolved ones; 100 inbox entries; 31 days of hourly observation aggregates). They are not synchronized to other devices or written to Firestore: the published rules deny client creation of `alerts` and inbox entries, and this milestone does not weaken them. See [shared_alert_design.md](shared_alert_design.md) for the future shared design.
+Incidents and inbox entries created by the classifier are stored on the device (SharedPreferences), keyed by signed-in account and household, with bounded retention (200 incidents, 180 days for resolved ones; 100 inbox entries; 31 days of hourly observation aggregates). They are not synchronized to other devices or written to Firestore: the published rules deny client creation of `alerts` and inbox entries, and this milestone does not weaken them. See [shared_alert_design.md](shared_alert_design.md) for the future shared design.
 
 Consequences:
 
