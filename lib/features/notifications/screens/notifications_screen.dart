@@ -8,6 +8,10 @@ import '../../../routes/app_routes.dart';
 import '../../../services/alert_repository.dart';
 import '../../../services/push_notification_service.dart';
 import '../../../services/settings_service.dart';
+import '../../../shared/widgets/app_content_card.dart';
+import '../../../shared/widgets/app_header_banner.dart';
+import '../../../shared/widgets/app_section_header.dart';
+import '../../../shared/widgets/empty_state.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -109,153 +113,172 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  void _back() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacementNamed(
+        context,
+        AuthService.instance.routeForRole(
+          AuthService.instance.currentUser!.role,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Notifications'),
-      leading: BackButton(
-        onPressed: () {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          } else {
-            Navigator.pushReplacementNamed(
-              context,
-              AuthService.instance.routeForRole(
-                AuthService.instance.currentUser!.role,
-              ),
-            );
-          }
-        },
-      ),
-    ),
-    body: Column(
-      children: [
-        StreamBuilder<UserSettings>(
-          stream: _settings,
-          initialData: SettingsService.instance.settings,
-          builder: (context, snapshot) {
-            final enabled =
-                (snapshot.data ?? UserSettings.defaults).pushNotifications;
-            return Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Push notifications'),
-                  subtitle: Text(
-                    PushNotificationService.instance.supported
-                        ? 'Allow future server notifications outside the app. '
-                              'Incidents detected on this device are listed '
-                              'below; they are not pushed and are not detected '
-                              'while the app is closed.'
-                        : 'Push is unavailable on this platform. Your inbox still works.',
-                  ),
-                  value: enabled,
-                  onChanged:
-                      _saving || !PushNotificationService.instance.supported
-                      ? null
-                      : _togglePush,
-                ),
-                if (enabled && PushNotificationService.instance.supported)
-                  TextButton(
-                    onPressed: _saving ? null : () => _togglePush(true),
-                    child: const Text('Enable on this device'),
-                  ),
-              ],
-            );
-          },
+    body: SizedBox.expand(
+      child: AppPageLayout(
+        header: AppHeaderBanner(
+          leading: AppHeaderBackButton(onPressed: _back),
+          title: 'Notifications',
+          subtitle: 'Alerts sent to you and how they reach this device',
         ),
-        const Divider(height: 1),
-        Expanded(
-          child: StreamBuilder<InboxFeed>(
-            stream: _inbox,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Notifications could not be loaded. Check your connection and try again.',
-                    ),
-                  ),
-                );
-              }
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final feed = snapshot.data!;
-              final inbox = feed.entries;
-              if (inbox.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      feed.serverUnavailable
-                          ? 'No notifications on this device. Server '
-                                'notifications could not be loaded.'
-                          : 'No notifications yet.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                );
-              }
-              return ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  if (feed.serverUnavailable)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                      child: Text(
-                        'Server notifications could not be loaded; showing entries from this device.',
-                      ),
-                    ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _saving || inbox.every((n) => n.isRead)
-                          ? null
-                          : () => _markAll(inbox),
-                      child: const Text('Mark shown notifications as read'),
-                    ),
-                  ),
-                  for (final notification in inbox)
-                    Card(
-                      child: ListTile(
-                        leading: Icon(
-                          notification.isRead
-                              ? Icons.notifications_none
-                              : Icons.notifications_active,
+        child: AppContentCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StreamBuilder<UserSettings>(
+                stream: _settings,
+                initialData: SettingsService.instance.settings,
+                builder: (context, snapshot) {
+                  final enabled = (snapshot.data ?? UserSettings.defaults)
+                      .pushNotifications;
+                  final supported = PushNotificationService.instance.supported;
+                  return Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SwitchListTile(
+                          title: const Text('Push notifications'),
+                          subtitle: Text(
+                            supported
+                                ? 'Get server alerts outside the app. Incidents '
+                                      'detected on this device are listed below; '
+                                      'they are not pushed and are not detected '
+                                      'while the app is closed.'
+                                : 'Push is unavailable on this platform. Your '
+                                      'inbox below still works.',
+                          ),
+                          value: enabled,
+                          onChanged: _saving || !supported ? null : _togglePush,
                         ),
-                        title: Text(
-                          notification.title,
-                          style: TextStyle(
-                            fontWeight: notification.isRead
-                                ? FontWeight.normal
-                                : FontWeight.bold,
+                        if (enabled && supported)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                            child: TextButton(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _togglePush(true),
+                              child: const Text('Also enable on this device'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              StreamBuilder<InboxFeed>(
+                stream: _inbox,
+                builder: (context, snapshot) {
+                  final feed = snapshot.data;
+                  final inbox = feed?.entries ?? const <AppNotification>[];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppSectionHeader(
+                        title: 'Inbox',
+                        trailing: inbox.isEmpty
+                            ? null
+                            : TextButton(
+                                onPressed:
+                                    _saving || inbox.every((n) => n.isRead)
+                                    ? null
+                                    : () => _markAll(inbox),
+                                child: const Text('Mark these as read'),
+                              ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (snapshot.hasError)
+                        const EmptyState(
+                          icon: Icons.cloud_off_outlined,
+                          message:
+                              'Notifications could not be loaded. Check your '
+                              'connection and try again.',
+                        )
+                      else if (feed == null)
+                        const EmptyState(
+                          icon: Icons.hourglass_empty_rounded,
+                          message: 'Loading notifications…',
+                        )
+                      else if (inbox.isEmpty)
+                        EmptyState(
+                          icon: Icons.notifications_none_rounded,
+                          message: feed.serverUnavailable
+                              ? 'No notifications on this device. Server '
+                                    'notifications could not be loaded.'
+                              : 'No notifications yet. Alerts for your '
+                                    'household will appear here.',
+                        )
+                      else ...[
+                        if (feed.serverUnavailable)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'Server notifications could not be loaded; '
+                              'showing entries from this device.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        for (final notification in inbox)
+                          Card(
+                            child: ListTile(
+                              leading: Icon(
+                                notification.isRead
+                                    ? Icons.notifications_none
+                                    : Icons.notifications_active,
+                              ),
+                              title: Text(
+                                notification.title,
+                                style: TextStyle(
+                                  fontWeight: notification.isRead
+                                      ? FontWeight.normal
+                                      : FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${notification.body}\n'
+                                '${Helpers.formatDateTime(notification.createdAt)} · '
+                                '${notification.isDeviceEntry ? (notification.isSimulated ? 'Simulated, this device' : 'Detected on this device') : 'From server'}',
+                              ),
+                              isThreeLine: true,
+                              onTap: () => _openAlert(
+                                notification.alertId,
+                                notification,
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            'Showing the latest 100 server notifications and '
+                            'the latest 100 entries recorded on this device. '
+                            'Device entries are not synchronized to other '
+                            'devices.',
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
-                        subtitle: Text(
-                          '${notification.body}\n'
-                          '${Helpers.formatDateTime(notification.createdAt)} · '
-                          '${notification.isDeviceEntry ? (notification.isSimulated ? 'Simulated, this device' : 'Detected on this device') : 'From server'}',
-                        ),
-                        isThreeLine: true,
-                        onTap: () =>
-                            _openAlert(notification.alertId, notification),
-                      ),
-                    ),
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      'Showing the latest 100 server notifications and the '
-                      'latest 100 entries recorded on this device. Device '
-                      'entries are not synchronized to other devices.',
-                    ),
-                  ),
-                ],
-              );
-            },
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     ),
   );
 }
