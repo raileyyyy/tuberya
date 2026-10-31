@@ -7,6 +7,11 @@ import '../../../core/utils/report_generator.dart';
 import '../../../models/leak_alert.dart';
 import '../../../services/alert_repository.dart';
 import '../../../services/alert_service.dart';
+import '../../../shared/widgets/app_content_card.dart';
+import '../../../shared/widgets/app_header_banner.dart';
+import '../../../shared/widgets/app_section_header.dart';
+import '../../../shared/widgets/custom_button.dart';
+import '../../../shared/widgets/dashboard_surface.dart';
 import '../../auth/auth_service.dart';
 
 class AlertDetailScreen extends StatefulWidget {
@@ -89,203 +94,277 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
     final evidence = alert.evidence;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          alert.isDeviceIncident ? 'Incident Details' : 'Alert Details',
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_unavailable)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    'The latest details could not be loaded. Showing the previously loaded record.',
-                  ),
-                ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: color.withValues(alpha: 0.4)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+      body: SizedBox.expand(
+        child: AppPageLayout(
+          header: AppHeaderBanner(
+            leading: AppHeaderBackButton(
+              onPressed: () => Navigator.maybePop(context),
+            ),
+            title: alert.isDeviceIncident
+                ? 'Incident details'
+                : 'Alert details',
+            subtitle: 'Detected ${Helpers.formatDateTime(alert.triggeredAt)}',
+          ),
+          child: AppContentCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_unavailable)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          alert.isLeakDetected
-                              ? Icons.error_outline
-                              : Icons.warning_amber_outlined,
-                          color: color,
+                          Icons.cloud_off_outlined,
+                          size: 18,
+                          color: ThemeColors.getTextSecondary(context),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            alert.isLeakDetected
-                                ? 'Leak Detected'
-                                : 'Suspect Condition',
+                            'The latest details could not be loaded. '
+                            'Showing the last loaded record.',
                             style: TextStyle(
-                              color: color,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                              height: 1.5,
+                              color: ThemeColors.getTextSecondary(context),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      alert.segmentLabel,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      alert.originLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: alert.isSimulated
-                            ? FontWeight.w700
-                            : FontWeight.normal,
-                        color: ThemeColors.getTextSecondary(context),
+                  ),
+                DashboardSurface(
+                  color: ThemeColors.getStatusBackground(
+                    context,
+                    alert.severity,
+                  ),
+                  borderColor: color.withValues(alpha: 0.35),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            alert.isLeakDetected
+                                ? Icons.error_outline_rounded
+                                : Icons.warning_amber_rounded,
+                            color: color,
+                            size: 26,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              alert.isLeakDetected
+                                  ? 'Leak Detected'
+                                  : 'Suspect',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                color: color,
+                                fontSize: 20,
+                                height: 1.3,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 8),
+                      Text(
+                        alert.segmentLabel,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.45,
+                          fontWeight: FontWeight.w600,
+                          color: ThemeColors.getTextPrimary(context),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${alert.originLabel} · '
+                        '${alert.isActive ? 'Active' : 'Resolved'}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          fontWeight: alert.isSimulated
+                              ? FontWeight.w700
+                              : FontWeight.normal,
+                          color: ThemeColors.getTextSecondary(context),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Divider(height: 1, color: color.withValues(alpha: 0.25)),
+                      const SizedBox(height: 14),
+                      Text(
+                        'What to do',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.5,
+                          fontWeight: FontWeight.w600,
+                          color: ThemeColors.getTextSecondary(context),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        alert.suggestedAction.isEmpty
+                            ? 'No action was recorded. Inspect the pipe '
+                                  'segment named above.'
+                            : alert.suggestedAction,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.5,
+                          color: ThemeColors.getTextPrimary(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (isAdmin && alert.isActive && !_unavailable)
+                  CustomButton(
+                    label: 'Mark as resolved',
+                    icon: Icons.check_rounded,
+                    isLoading: _isResolving,
+                    onPressed: _resolve,
+                  )
+                else if (!isAdmin && alert.isActive)
+                  Text(
+                    alert.isDeviceIncident
+                        ? 'An administrator resolves incidents. This incident '
+                              'was recorded on this device and is not shared '
+                              'with other devices.'
+                        : 'An administrator resolves alerts once the pipe '
+                              'is checked.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: ThemeColors.getTextSecondary(context),
                     ),
+                  ),
+                const SizedBox(height: 24),
+                const AppSectionHeader(title: 'When and where'),
+                const SizedBox(height: 12),
+                _DetailGroup(
+                  children: [
+                    _DetailRow(
+                      icon: Icons.schedule_rounded,
+                      label: 'Detected',
+                      value: Helpers.formatDateTime(alert.triggeredAt),
+                    ),
+                    if (alert.escalatedAt != null)
+                      _DetailRow(
+                        icon: Icons.trending_up_rounded,
+                        label: 'Escalated to Leak Detected',
+                        value: Helpers.formatDateTime(alert.escalatedAt!),
+                      ),
+                    if (alert.lastObservedAt != null)
+                      _DetailRow(
+                        icon: Icons.update_rounded,
+                        label: 'Last observed',
+                        value:
+                            '${Helpers.formatDateTime(alert.lastObservedAt!)}'
+                            '${alert.recurrenceCount > 0 ? ' · returned ${alert.recurrenceCount}× after recovery' : ''}',
+                      ),
+                    if (alert.resolvedAt != null)
+                      _DetailRow(
+                        icon: Icons.check_circle_outline_rounded,
+                        label: 'Resolved',
+                        value: Helpers.formatDateTime(alert.resolvedAt!),
+                      ),
+                    _DetailRow(
+                      icon: Icons.linear_scale_rounded,
+                      label: 'Monitored segment',
+                      value: alert.segmentLabel,
+                    ),
+                    _DetailRow(
+                      icon: Icons.my_location_rounded,
+                      label: 'Localization (TDOA)',
+                      value: alert.localizationDescription,
+                    ),
+                    if (alert.tdoaLagMs != null)
+                      _DetailRow(
+                        icon: Icons.timelapse_rounded,
+                        label: 'TDOA lag',
+                        value: '${alert.tdoaLagMs!.toStringAsFixed(2)} ms',
+                      ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 20),
-              _DetailRow(
-                icon: Icons.schedule,
-                label: 'Timestamp of Detection',
-                value: Helpers.formatDateTime(alert.triggeredAt),
-              ),
-              if (alert.escalatedAt != null)
-                _DetailRow(
-                  icon: Icons.trending_up_rounded,
-                  label: 'Escalated to Leak Detected',
-                  value: Helpers.formatDateTime(alert.escalatedAt!),
-                ),
-              if (alert.lastObservedAt != null)
-                _DetailRow(
-                  icon: Icons.update_rounded,
-                  label: 'Last Observed',
-                  value:
-                      '${Helpers.formatDateTime(alert.lastObservedAt!)}'
-                      '${alert.recurrenceCount > 0 ? ' · returned ${alert.recurrenceCount}× after recovery' : ''}',
-                ),
-              _DetailRow(
-                icon: Icons.linear_scale_rounded,
-                label: 'Monitored Segment',
-                value: alert.segmentDescription,
-              ),
-              _DetailRow(
-                icon: Icons.my_location,
-                label: 'Localization (TDOA)',
-                value: alert.localizationDescription,
-              ),
-              if (alert.tdoaLagMs != null)
-                _DetailRow(
-                  icon: Icons.timelapse,
-                  label: 'TDOA Lag',
-                  value: '${alert.tdoaLagMs!.toStringAsFixed(2)} ms',
-                ),
-              _DetailRow(
-                icon: Icons.info_outline,
-                label: 'Explanation',
-                value: alert.explanation.isEmpty
-                    ? 'Not recorded'
-                    : alert.explanation,
-              ),
-              _DetailRow(
-                icon: Icons.sensors_rounded,
-                label: alert.isDeviceIncident
-                    ? 'Readings at detection (interval averages)'
-                    : 'Readings at detection',
-                value: ReportGenerator.readingsText(alert.readings),
-              ),
-              if (evidence != null) ...[
-                _DetailRow(
-                  icon: Icons.fact_check_outlined,
-                  label: 'Evidence',
-                  value: evidence.reasons.join('\n'),
-                ),
-                if (evidence.missingEvidence.isNotEmpty)
-                  _DetailRow(
-                    icon: Icons.do_not_disturb_on_outlined,
-                    label: 'Not Evaluated',
-                    value: evidence.missingEvidence.join('\n'),
-                  ),
-                if (evidence.diagnostics.isNotEmpty)
-                  _DetailRow(
-                    icon: Icons.build_outlined,
-                    label: 'Check',
-                    value: evidence.diagnostics.join('\n'),
-                  ),
-                _DetailRow(
-                  icon: Icons.tune_rounded,
-                  label: 'Classifier',
-                  value:
-                      '${evidence.algorithmVersion} · ${evidence.configVersion}'
-                      '${evidence.inactiveHours ? ' · inactive hours' : ''}. '
-                      'Provisional thresholds; an application classification, '
-                      'not an independently verified leak.',
+                const SizedBox(height: 24),
+                const AppSectionHeader(title: 'Why it was flagged'),
+                const SizedBox(height: 12),
+                _DetailGroup(
+                  children: [
+                    _DetailRow(
+                      icon: Icons.info_outline_rounded,
+                      label: 'Explanation',
+                      value: alert.explanation.isEmpty
+                          ? 'Not recorded'
+                          : alert.explanation,
+                    ),
+                    _DetailRow(
+                      icon: Icons.sensors_rounded,
+                      label: alert.isDeviceIncident
+                          ? 'Readings at detection (interval averages)'
+                          : 'Readings at detection',
+                      value: ReportGenerator.readingsText(alert.readings),
+                    ),
+                    if (evidence != null) ...[
+                      _DetailRow(
+                        icon: Icons.fact_check_outlined,
+                        label: 'Evidence',
+                        value: evidence.reasons.join('\n'),
+                      ),
+                      if (evidence.missingEvidence.isNotEmpty)
+                        _DetailRow(
+                          icon: Icons.do_not_disturb_on_outlined,
+                          label: 'Not evaluated',
+                          value: evidence.missingEvidence.join('\n'),
+                        ),
+                      if (evidence.diagnostics.isNotEmpty)
+                        _DetailRow(
+                          icon: Icons.build_outlined,
+                          label: 'Check',
+                          value: evidence.diagnostics.join('\n'),
+                        ),
+                      _DetailRow(
+                        icon: Icons.tune_rounded,
+                        label: 'Classifier',
+                        value:
+                            '${evidence.algorithmVersion} · ${evidence.configVersion}'
+                            '${evidence.inactiveHours ? ' · inactive hours' : ''}. '
+                            'Provisional thresholds; an application classification, '
+                            'not an independently verified leak.',
+                      ),
+                    ],
+                  ],
                 ),
               ],
-              _DetailRow(
-                icon: Icons.checklist_outlined,
-                label: 'Suggested Action',
-                value: alert.suggestedAction.isEmpty
-                    ? 'Not recorded'
-                    : alert.suggestedAction,
-              ),
-              _DetailRow(
-                icon: Icons.flag_outlined,
-                label: 'Status',
-                value: alert.isActive ? 'Active' : 'Resolved',
-              ),
-              if (alert.resolvedAt != null)
-                _DetailRow(
-                  icon: Icons.check_circle_outline,
-                  label: 'Resolved At',
-                  value: Helpers.formatDateTime(alert.resolvedAt!),
-                ),
-              const SizedBox(height: 12),
-              if (isAdmin && alert.isActive && !_unavailable)
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _isResolving ? null : _resolve,
-                    icon: const Icon(Icons.check),
-                    label: Text(
-                      _isResolving ? 'Resolving...' : 'Mark as Resolved',
-                    ),
-                  ),
-                )
-              else if (!isAdmin && alert.isActive)
-                Text(
-                  alert.isDeviceIncident
-                      ? 'Only an administrator can resolve incidents. This '
-                            'incident was recorded on this device and is not '
-                            'shared with other devices.'
-                      : 'Only an administrator can resolve alerts.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ThemeColors.getTextSecondary(context),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _DetailGroup extends StatelessWidget {
+  const _DetailGroup({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DashboardSurface(
+    padding: 16,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0)
+            Divider(height: 24, color: ThemeColors.getDividerColor(context)),
+          children[i],
+        ],
+      ],
+    ),
+  );
 }
 
 class _DetailRow extends StatelessWidget {
@@ -301,8 +380,7 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return MergeSemantics(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -320,7 +398,14 @@ class _DetailRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(value, style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: ThemeColors.getTextPrimary(context),
+                  ),
+                ),
               ],
             ),
           ),

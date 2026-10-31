@@ -102,13 +102,13 @@ void main() {
       Widget screen(LeakAlert alert) =>
           MaterialApp(home: AlertDetailScreen(alert: alert));
       await tester.pumpWidget(screen(suspect));
-      expect(find.text('Suspect Condition'), findsOneWidget);
+      expect(find.text('Suspect'), findsOneWidget);
       await tester.pumpWidget(
         screen(suspect.copyWith(severity: 'leak_detected')),
       );
       await tester.pump();
       expect(find.text('Leak Detected'), findsOneWidget);
-      expect(find.text('Suspect Condition'), findsNothing);
+      expect(find.text('Suspect'), findsNothing);
     });
 
     testWidgets('the detail view separates segment identity from TDOA', (
@@ -118,7 +118,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: AlertDetailScreen(alert: alert)),
       );
-      expect(find.text('Monitored Segment'), findsOneWidget);
+      expect(find.text('Monitored segment'), findsOneWidget);
       expect(find.text('Localization (TDOA)'), findsOneWidget);
       expect(
         find.textContaining('TDOA localization unavailable'),
