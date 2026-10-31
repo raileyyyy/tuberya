@@ -187,9 +187,6 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.5,
-                          fontWeight: alert.isSimulated
-                              ? FontWeight.w700
-                              : FontWeight.normal,
                           color: ThemeColors.getTextSecondary(context),
                         ),
                       ),

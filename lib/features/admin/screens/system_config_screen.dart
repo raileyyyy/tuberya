@@ -588,13 +588,6 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                         ),
                         const SizedBox(height: 12),
                         _InfoRow(
-                          label: 'Telemetry source',
-                          value: monitoring?.isSimulated == true
-                              ? 'Simulation (not a measurement)'
-                              : 'Live device',
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoRow(
                           label: 'Sensors reporting',
                           value: '$reporting of ${sensors.length}',
                         ),

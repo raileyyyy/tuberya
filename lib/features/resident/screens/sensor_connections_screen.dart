@@ -87,15 +87,13 @@ class _SensorConnectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = sensor.isOnline && !sensor.isSimulated
+    final statusColor = sensor.isOnline
         ? ThemeColors.getNormal(context)
         : ThemeColors.getTextTertiary(context);
-    final statusLabel = sensor.isSimulated
-        ? 'Simulated'
-        : (sensor.isOnline ? 'Online' : 'Offline');
+    final statusLabel = sensor.isOnline ? 'Online' : 'Offline';
     final readingColor = _readingColor(context);
     final history = MonitoringService.instance.recentValues(sensor.id);
-    final live = sensor.hasValue && (sensor.isOnline || sensor.isSimulated);
+    final live = sensor.hasValue && sensor.isOnline;
 
     return Container(
       padding: const EdgeInsets.all(16),

@@ -78,7 +78,7 @@ void main() {
   for (final dark in [true, false]) {
     final theme = dark ? 'dark' : 'light';
     testWidgets(
-      'resident dashboard renders grouped physical and simulated readings in $theme',
+      'resident dashboard renders grouped sensor readings in $theme',
       (tester) async {
         await _mount(tester, const DashboardPreview(), dark: dark);
         expect(find.text('Sensor readings'), findsOneWidget);
@@ -88,7 +88,8 @@ void main() {
         expect(find.text('+0.20'), findsOneWidget);
         expect(find.text('0.32'), findsOneWidget);
         expect(find.text('0.28'), findsOneWidget);
-        expect(find.text('Simulated'), findsOneWidget);
+        expect(find.text('45.0'), findsOneWidget);
+        expect(find.text('Simulated'), findsNothing);
         expect(tester.takeException(), isNull);
         await _capture(tester, 'resident-$theme');
       },
@@ -118,7 +119,7 @@ void main() {
           size: const Size(320, 640),
         );
         // Inlet, outlet, Sensor A and Sensor B are offline; the flow
-        // difference is unavailable too. Pressure is a simulated sample.
+        // difference is unavailable too. Pressure is still online.
         expect(find.text('Offline'), findsNWidgets(4));
         expect(find.text('—'), findsNWidgets(5));
         expect(find.text('13.30'), findsNothing);

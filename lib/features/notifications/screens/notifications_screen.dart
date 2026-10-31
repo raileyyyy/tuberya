@@ -251,7 +251,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               subtitle: Text(
                                 '${notification.body}\n'
                                 '${Helpers.formatDateTime(notification.createdAt)} · '
-                                '${notification.isDeviceEntry ? (notification.isSimulated ? 'Simulated, this device' : 'Detected on this device') : 'From server'}',
+                                '${notification.isDeviceEntry ? 'Detected on this device' : 'From server'}',
                               ),
                               isThreeLine: true,
                               onTap: () => _openAlert(

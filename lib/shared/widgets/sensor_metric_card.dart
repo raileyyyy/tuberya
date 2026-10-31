@@ -9,13 +9,12 @@ class SensorMetricCard extends StatelessWidget {
     required this.value,
     required this.unit,
     required this.color,
-    this.isSimulated = false,
     this.isOffline = false,
   });
   final IconData icon;
   final String label, value, unit;
   final Color color;
-  final bool isSimulated, isOffline;
+  final bool isOffline;
   @override
   Widget build(BuildContext context) {
     final accent = ThemeColors.getPrimary(context);
@@ -42,13 +41,13 @@ class SensorMetricCard extends StatelessWidget {
                 child: Icon(icon, color: accent, size: 22),
               ),
               const Spacer(),
-              if (isSimulated || isOffline)
+              if (isOffline)
                 Flexible(
                   flex: 3,
                   child: Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: Text(
-                      isSimulated ? 'Sample' : 'Offline',
+                      'Offline',
                       textAlign: TextAlign.end,
                       style: TextStyle(
                         fontSize: 10,

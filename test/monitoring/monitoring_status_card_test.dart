@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/detection/detection_config.dart';
-import 'package:tuberya/core/detection/leak_classifier.dart';
 import 'package:tuberya/core/monitoring/monitoring_engine.dart';
 import 'package:tuberya/core/theme/app_theme.dart';
 import 'package:tuberya/models/leak_alert.dart';
@@ -13,14 +12,10 @@ import '../support/dashboard_preview.dart';
 import '../support/frames.dart';
 
 /// Builds real snapshots by running the engine on firmware-shaped frames.
-MonitoringSnapshot _snapshot(
-  String state, {
-  TelemetrySource source = TelemetrySource.live,
-}) {
+MonitoringSnapshot _snapshot(String state) {
   final seq = FrameSequence();
   final engine = MonitoringEngine(
     config: DetectionConfig.defaults('household-1'),
-    source: source,
     startedAt: daytime,
   );
   void feed(
@@ -171,15 +166,10 @@ void main() {
     expect(find.textContaining('An incident remains open'), findsOneWidget);
   });
 
-  testWidgets('labels simulated monitoring', (tester) async {
-    await _mount(
-      tester,
-      MonitoringStatusCard(
-        snapshot: _snapshot('normal', source: TelemetrySource.simulation),
-      ),
-    );
-    expect(find.text('SIMULATION'), findsOneWidget);
-    expect(find.textContaining('Simulated data'), findsOneWidget);
+  testWidgets('names the live device as the only source', (tester) async {
+    await _mount(tester, MonitoringStatusCard(snapshot: _snapshot('normal')));
+    expect(find.textContaining('Live device'), findsOneWidget);
+    expect(find.textContaining('Simulat'), findsNothing);
   });
 
   testWidgets('an empty alert list never claims the pipe is normal', (

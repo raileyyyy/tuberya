@@ -7,7 +7,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../routes/app_routes.dart';
 import '../../../shared/layouts/admin_shell.dart';
-import '../../../shared/widgets/account_monitoring_settings.dart';
+import '../../../shared/widgets/edit_display_name_dialog.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
@@ -210,10 +210,6 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       Navigator.pushNamed(context, AppRoutes.notifications),
                 ),
               ),
-              const SizedBox(height: 26),
-              const AppSectionHeader(title: 'Monitoring'),
-              const SizedBox(height: 12),
-              const SimulationModeCard(),
               const SizedBox(height: 26),
               const AppSectionHeader(title: 'Appearance'),
               const SizedBox(height: 12),

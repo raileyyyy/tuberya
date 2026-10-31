@@ -9,7 +9,7 @@ import '../../../models/leak_alert.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/alert_repository.dart';
 import '../../../services/alert_service.dart';
-import '../../../shared/widgets/account_monitoring_settings.dart';
+import '../../../shared/widgets/edit_display_name_dialog.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/custom_button.dart';
@@ -206,10 +206,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 26),
-                    const AppSectionHeader(title: 'Monitoring'),
-                    const SizedBox(height: 12),
-                    const SimulationModeCard(),
                     const SizedBox(height: 26),
                     const AppSectionHeader(title: 'Appearance'),
                     const SizedBox(height: 12),
