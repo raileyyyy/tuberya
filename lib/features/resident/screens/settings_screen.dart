@@ -33,9 +33,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _handleLogout() async {
     final confirmed = await DialogHelper.showConfirmationDialog(
       context,
-      title: 'Confirm Logout',
-      message: 'Are you sure you want to logout?',
-      confirmText: 'Logout',
+      title: 'Sign out?',
+      message: 'You will need to sign in again to see your alerts.',
+      confirmText: 'Sign out',
       cancelText: 'Cancel',
       isDangerous: true,
     );
@@ -88,8 +88,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             titleContent: AppHeaderAvatarTitle(
               name: user?.name ?? 'Resident',
               subtitle: user?.isAdmin == true
-                  ? 'Admin Account'
-                  : 'Resident Account',
+                  ? 'Admin account'
+                  : 'Resident account',
             ),
           ),
           child: AppContentCard(
@@ -104,7 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppSectionHeader(title: 'Account Information'),
+                    const AppSectionHeader(title: 'Account information'),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -119,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           InfoTile(
                             icon: Icons.person_outline_rounded,
-                            label: 'Display Name',
+                            label: 'Display name',
                             value: user?.name.isNotEmpty == true
                                 ? user!.name
                                 : '—',
@@ -141,7 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: 16),
                           InfoTile(
                             icon: Icons.smartphone_outlined,
-                            label: 'Phone Number',
+                            label: 'Phone number',
                             value: user?.phone ?? 'Not verified',
                           ),
                           if (user?.phone == null) ...[
@@ -182,7 +182,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.privacy_tip_outlined),
-                        title: const Text('Privacy Settings'),
+                        title: const Text('Privacy settings'),
                         subtitle: const Text(
                           'Control notification previews and review account access.',
                         ),
@@ -215,7 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 12),
                     Card(
                       child: SwitchListTile(
-                        title: const Text('Dark Mode'),
+                        title: const Text('Dark mode'),
                         subtitle: const Text(
                           'Switch between light and dark theme.',
                         ),
@@ -224,21 +224,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 26),
-                    const AppSectionHeader(title: 'Usage Statistics'),
+                    const AppSectionHeader(title: 'Usage statistics'),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
                           child: _StatTile(
                             value: countsKnown ? '${alerts.length}' : '—',
-                            label: 'Total Alerts',
+                            label: 'Total alerts',
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: _StatTile(
                             value: countsKnown ? '$leakCount' : '—',
-                            label: 'Leaks Detected',
+                            label: 'Leaks detected',
                           ),
                         ),
                       ],
@@ -249,7 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Expanded(
                           child: _StatTile(
                             value: user?.daysActive?.toString() ?? '—',
-                            label: 'Days Active',
+                            label: 'Days active',
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -260,7 +260,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 26),
                     CustomButton(
-                      label: 'Sign Out',
+                      label: 'Sign out',
                       icon: Icons.logout,
                       isOutlined: true,
                       onPressed: _handleLogout,
