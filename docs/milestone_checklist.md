@@ -56,7 +56,7 @@ The app has no simulation or demo mode; every reading comes from the sensors.
 ## Deferred physical validation and infrastructure
 
 - Calibrate both flow channels (pulses per litre), verify sensor direction, and measure the rig's normal line pressure to replace the 70 PSI placeholder baseline.
-- Run controlled, independently labelled leak and no-leak trials with ordinary use, pump and valve changes, knocks, sensor disconnection and network interruption; set thresholds from development trials and report precision, recall, F1 and false alarms on separate test trials.
-- Firmware (not changed here): report real sensor health, add device/household identity, consider authenticated RTDB writes, and add paired-waveform capture for TDOA.
+- Run controlled, independently labelled leak and no-leak trials with ordinary use, pump and valve changes, knocks, sensor disconnection and network interruption; set thresholds from development trials and report precision, recall, F1 and false alarms on separate test trials. First stages: [physical_test_plan.md](physical_test_plan.md).
+- Firmware: report real sensor health, add household identity, and consider authenticated RTDB writes. Paired-waveform capture exists (`wavecap-1` flashed; `wavecap-2` with automatic upload not flashed), but usable TDOA needs a shared sensor clock and wider sensor spacing (see [waveform_capture.md](waveform_capture.md)).
 - Deploy the updated `firestore.rules` after review; Cloud Functions and FCM push for closed-app alerts require billing (see `docs/shared_alert_design.md`).
 - Usability evaluation with residents and administrators.
