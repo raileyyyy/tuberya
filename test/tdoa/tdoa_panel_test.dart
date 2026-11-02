@@ -284,4 +284,49 @@ void main() {
       });
     }
   });
+
+  testWidgets('shows capture flags and gives no location for them', (
+    tester,
+  ) async {
+    final recording = TdoaSimulation.build(
+      TdoaSimulationScenario.sourceNearA,
+      measuredAt: _now,
+    ).recording;
+    final wire =
+        jsonDecode(jsonEncode(recording.toContractJson()))
+            as Map<String, Object?>;
+    wire['capture_flags'] = [
+      "the two sensors' clocks drifted 3400 µs apart over the window",
+    ];
+    final state = TdoaLiveState.fromSnapshots(
+      recordingValue: wire,
+      calibrationValue: <Object?, Object?>{
+        'sensor_spacing_m': 10.0,
+        'propagation_speed_m_s': 500.0,
+      },
+    );
+    expect(state.recording!.captureFlags, hasLength(1));
+    expect(state.result!.isValid, isFalse);
+    await _mount(tester, live: state);
+    expect(find.text('Location estimated'), findsNothing);
+    expect(find.textContaining('Flagged at capture'), findsWidgets);
+  });
+
+  test('capture_flags must be a list of strings', () {
+    final recording = TdoaSimulation.build(
+      TdoaSimulationScenario.sourceNearA,
+      measuredAt: _now,
+    ).recording;
+    final wire =
+        jsonDecode(jsonEncode(recording.toContractJson()))
+            as Map<String, Object?>;
+    wire['capture_flags'] = 'drift';
+    expect(
+      TdoaLiveState.fromSnapshots(
+        recordingValue: wire,
+        calibrationValue: null,
+      ).status,
+      TdoaLiveStatus.incompatibleRecording,
+    );
+  });
 }

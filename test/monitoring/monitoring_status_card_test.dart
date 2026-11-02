@@ -10,57 +10,44 @@ import 'package:tuberya/shared/widgets/monitoring_status_card.dart';
 
 import '../support/dashboard_preview.dart';
 import '../support/frames.dart';
+import '../support/rig.dart';
+import '../support/waveforms.dart';
 
-/// Builds real snapshots by running the engine on firmware-shaped frames.
+/// Builds real snapshots by running the engine on firmware-shaped frames
+/// and test-only paired recordings.
 MonitoringSnapshot _snapshot(String state) {
-  final seq = FrameSequence();
-  final engine = MonitoringEngine(
-    config: DetectionConfig.defaults('household-1'),
-    startedAt: daytime,
-  );
-  void feed(
-    int n, {
-    double inlet = 5,
-    double outlet = 5,
-    double? p = 68,
-    double? v = 0.2,
-    bool outletOk = true,
-  }) {
-    for (var i = 0; i < n; i++) {
-      final frame = seq.next(
-        inlet: inlet,
-        outlet: outlet,
-        pressurePsi: p,
-        vibrationA: v,
-        includeOutlet: outletOk,
-      );
-      engine.ingest(frame, now: frame.recordedAt!);
-    }
-  }
-
   switch (state) {
     case 'waiting':
-      break;
+      return Rig(primed: false).engine.snapshot;
     case 'normal':
-      feed(3);
+      return (Rig()..normal(3)).engine.snapshot;
     case 'confirming':
-      feed(1);
-      feed(2, inlet: 6, outlet: 4);
+      return (Rig()..suspect(2)).engine.snapshot;
     case 'suspect':
-      feed(1);
-      feed(8, inlet: 6, outlet: 4);
+      return (Rig()..suspect(7)).engine.snapshot;
     case 'leak':
-      feed(1);
-      feed(8, inlet: 6, outlet: 4, p: 55, v: 1.2);
+      return (Rig()..corroborated(4)).engine.snapshot;
+    case 'hydraulic':
+      return (Rig()..run(7, source: null, pressure: rigPressureDrop))
+          .engine
+          .snapshot;
+    case 'anomaly':
+      return (Rig(
+        calibration: rigCalibration(calibrated: false),
+      )..run(7)).engine.snapshot;
     case 'insufficient':
-      feed(3, outletOk: false);
+      return (Rig(primed: false)..run(3, wave: false)).engine.snapshot;
     case 'stale':
-      feed(3);
-      engine.refresh(seq.at.add(const Duration(minutes: 5)));
+      final rig = Rig()..normal(3);
+      return rig.engine.refresh(rig.seq.at.add(const Duration(minutes: 5)));
     case 'offline':
-      engine.setConnection(MonitoringConnection.offline, now: daytime);
+      final engine = MonitoringEngine(
+        config: DetectionConfig.defaults('household-1'),
+        startedAt: daytime,
+      )..setConnection(MonitoringConnection.offline, now: daytime);
+      return engine.snapshot;
   }
-  return engine.snapshot;
+  throw ArgumentError(state);
 }
 
 Future<void> _mount(
@@ -112,8 +99,10 @@ void main() {
     'waiting': 'Waiting for readings',
     'normal': 'Normal',
     'confirming': 'Checking unusual reading',
-    'suspect': 'Suspect',
+    'suspect': 'Suspected Leak',
     'leak': 'Leak Detected',
+    'hydraulic': 'Hydraulic Warning',
+    'anomaly': 'Vibration Anomaly',
     'insufficient': 'Insufficient Data',
     'stale': 'Stale',
     'offline': 'Offline',
@@ -145,9 +134,11 @@ void main() {
     await _mount(tester, MonitoringStatusCard(snapshot: _snapshot('leak')));
     await tester.tap(find.text('Why this condition?'));
     await tester.pump();
+    expect(find.textContaining('Abnormal vibration: A'), findsOneWidget);
+    expect(find.textContaining('Reliable TDOA'), findsOneWidget);
     expect(find.textContaining('Flow imbalance: inlet'), findsOneWidget);
     expect(find.textContaining('Pressure drop: baseline'), findsOneWidget);
-    expect(find.textContaining('Vibration elevated'), findsOneWidget);
+    expect(find.textContaining('Rule V+T+F+P'), findsOneWidget);
     expect(find.textContaining('not an independently verified'), findsWidgets);
   });
 
@@ -197,10 +188,22 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Suspect'), findsOneWidget);
+    expect(find.text('Suspected Leak'), findsOneWidget);
     expect(find.text('Inlet flow'), findsOneWidget);
     expect(find.text('Outlet flow'), findsOneWidget);
     expect(find.text('Flow difference (in − out)'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('advisory states say that no incident is opened', (tester) async {
+    for (final state in ['hydraulic', 'anomaly']) {
+      await _mount(tester, MonitoringStatusCard(snapshot: _snapshot(state)));
+      expect(
+        find.textContaining('no incident is opened'),
+        findsOneWidget,
+        reason: state,
+      );
+      expect(find.text('Normal'), findsNothing, reason: state);
+    }
   });
 }

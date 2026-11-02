@@ -1,0 +1,14 @@
+{
+  "description": "Which physical MPU6050 is TDOA channel a (position 0) and which is channel b (position L). Firmware channel fa is the MPU on I2C bus 0 (SDA 21, SCL 22), printed as vibration_a in telemetry; fb is the MPU on I2C bus 1 (SDA 18, SCL 19), printed as vibration_b. During the 1 November 2026 pilot tests fa was mounted at the outlet and fb at the inlet. The default keeps the firmware labels (no swap): distance_from_a is measured from the outlet sensor. To measure from the inlet instead, exchange the two entries here, and only here. Set verified to true only after a tap test on the installed rig (docs/waveform_capture.md).",
+  "position_0": {
+    "firmware_channel": "fa",
+    "sensor_id": "mpu6050_fwA",
+    "pipe_end": "outlet"
+  },
+  "position_L": {
+    "firmware_channel": "fb",
+    "sensor_id": "mpu6050_fwB",
+    "pipe_end": "inlet"
+  },
+  "verified": false
+}

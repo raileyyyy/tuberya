@@ -267,7 +267,7 @@ void main() {
         );
         expect(fields['Description'], contains('Flow imbalance'));
         expect(fields['Description'], contains('Pressure drop'));
-        expect(fields['Description'], contains('Vibration elevated'));
+        expect(fields['Description'], contains('Abnormal vibration'));
         expect(fields['Source'], contains('classified by the TuBerya app'));
         expect(fields['Source'], contains(LeakClassifier.algorithmVersion));
         expect(fields['Source'], contains('cfg-'));
