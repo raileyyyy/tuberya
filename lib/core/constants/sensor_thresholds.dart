@@ -18,4 +18,8 @@ class SensorThresholds {
   static const String statusNormal = 'normal';
   static const String statusSuspect = 'suspect';
   static const String statusLeakDetected = 'leak_detected';
+
+  /// An advisory condition (hydraulic warning, vibration anomaly): shown,
+  /// but never an incident.
+  static const String statusWarning = 'warning';
 }

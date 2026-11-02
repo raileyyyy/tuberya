@@ -8,6 +8,7 @@ import '../core/constants/monitoring_defaults.dart';
 import '../core/constants/sensor_thresholds.dart';
 import '../core/detection/detection_config.dart';
 import '../core/detection/leak_classifier.dart';
+import '../core/detection/vibration_evidence.dart';
 import '../core/detection/measurement.dart';
 import '../core/monitoring/frame_gate.dart';
 import '../core/monitoring/incident_policy.dart';
@@ -20,8 +21,10 @@ import '../models/leak_alert.dart';
 import '../models/pipe_segment.dart';
 import '../models/pipe_telemetry.dart';
 import '../models/sensor_node.dart';
+import '../models/tdoa_live_state.dart';
 import 'config_service.dart';
 import 'local_monitoring_store.dart';
+import 'tdoa_service.dart';
 import 'telemetry_service.dart';
 
 /// An in-app notice for a device incident event. The UI chooses [detailBody]
@@ -40,9 +43,10 @@ class LocalNotice {
   final String incidentId;
 }
 
-/// Owns live monitoring outside the widget tree: the telemetry subscription,
-/// configuration, classification, sustained-condition tracking, device
-/// incidents, the device inbox and hourly observation history.
+/// Owns live monitoring outside the widget tree: the telemetry and paired
+/// waveform subscriptions, configuration, classification, sustained-
+/// condition tracking, device incidents, the device inbox and hourly
+/// observation history.
 ///
 /// It follows the signed-in account. Signing out or switching accounts
 /// cancels every subscription and clears in-memory readings, so one
@@ -56,9 +60,11 @@ class MonitoringService {
     required AppUser? Function() currentUser,
     required Future<SharedPreferences> Function() preferences,
     required DateTime Function() clock,
+    Stream<TdoaLiveState> Function()? waveforms,
     bool Function()? emailVerificationPending,
     this.refreshInterval = const Duration(seconds: 5),
   }) : _liveFrames = liveFrames,
+       _waveforms = waveforms ?? (() => const Stream.empty()),
        _configs = configs,
        _authChanges = authChanges,
        _currentUser = currentUser,
@@ -73,10 +79,15 @@ class MonitoringService {
     currentUser: () => AuthService.instance.currentUser,
     preferences: SharedPreferences.getInstance,
     clock: TelemetryService.instance.serverNow,
+    waveforms: TdoaService.instance.watchLive,
     emailVerificationPending: () => AuthService.instance.needsEmailVerification,
   );
 
   final Stream<PipeTelemetry?> Function() _liveFrames;
+
+  /// Paired waveform recordings with their baselines and calibration. Without
+  /// them, abnormal vibration and TDOA are reported unavailable.
+  final Stream<TdoaLiveState> Function() _waveforms;
   final Stream<DetectionConfig> Function(String householdId) _configs;
   final Stream<AppUser?> Function() _authChanges;
   final AppUser? Function() _currentUser;
@@ -92,6 +103,7 @@ class MonitoringService {
   AppUser? _user;
   MonitoringEngine? _engine;
   StreamSubscription<PipeTelemetry?>? _frames;
+  StreamSubscription<TdoaLiveState>? _waveformSubscription;
   StreamSubscription<DetectionConfig>? _configSubscription;
   StreamSubscription<AppUser?>? _auth;
   Timer? _refreshTimer;
@@ -132,6 +144,8 @@ class MonitoringService {
   String _segmentStatus() => switch (_snapshot.display) {
     MonitoringDisplay.leakDetected => SensorThresholds.statusLeakDetected,
     MonitoringDisplay.suspect => SensorThresholds.statusSuspect,
+    MonitoringDisplay.hydraulicWarning ||
+    MonitoringDisplay.vibrationAnomaly => SensorThresholds.statusWarning,
     MonitoringDisplay.normal ||
     MonitoringDisplay.confirming => SensorThresholds.statusNormal,
     _ => 'unavailable',
@@ -371,7 +385,7 @@ class MonitoringService {
         value: frame?.vibrationA.rmsMeasurement.value,
         reporting: frame?.vibrationA.rmsMeasurement.isValid ?? false,
         unit: SensorThresholds.vibrationUnit,
-        detail: 'Windowed RMS of |‖a‖ − g| over the upload interval',
+        detail: _vibrationDetail(snapshot, 'A'),
       ),
       node(
         id: MonitoringDefaults.vibrationSensorBId,
@@ -381,9 +395,20 @@ class MonitoringService {
         value: frame?.vibrationB.rmsMeasurement.value,
         reporting: frame?.vibrationB.rmsMeasurement.isValid ?? false,
         unit: SensorThresholds.vibrationUnit,
-        detail: 'Windowed RMS of |‖a‖ − g| over the upload interval',
+        detail: _vibrationDetail(snapshot, 'B'),
       ),
     ];
+  }
+
+  /// The telemetry value is the 5 s RMS summary; leak evidence comes only
+  /// from paired waveform recordings, so say which is which.
+  static String _vibrationDetail(MonitoringSnapshot snapshot, String sensor) {
+    final v = snapshot.classification?.vibration;
+    final rms = sensor == 'A' ? v?.rmsA : v?.rmsB;
+    final waveform = rms == null
+        ? 'Waveform evidence unavailable'
+        : 'Waveform RMS ${rms.toStringAsFixed(4)} m/s²';
+    return '5 s telemetry RMS of |‖a‖ − g| (display only). $waveform.';
   }
 
   Stream<List<SensorNode>> watchSensorNodes() =>
@@ -471,11 +496,29 @@ class MonitoringService {
         _emitEngine();
       }),
     );
+    _waveformSubscription = _waveforms().listen(
+      (state) => _enqueue(() async {
+        final engine = _engine;
+        if (_scope != scope || engine == null || _paused) return;
+        engine.observeWaveforms(state, now: _clock());
+        _emitEngine();
+      }),
+      onError: (Object error) => _enqueue(() async {
+        if (_scope != scope) return;
+        _engine?.observeWaveforms(
+          const TdoaLiveState.unavailable('The waveform stream failed.'),
+          now: _clock(),
+        );
+        _emitEngine();
+      }),
+    );
   }
 
   Future<void> _stopSources() async {
     await _frames?.cancel();
     _frames = null;
+    await _waveformSubscription?.cancel();
+    _waveformSubscription = null;
   }
 
   Future<void> _unbind({bool keepUser = false}) async {
@@ -535,7 +578,14 @@ class MonitoringService {
     if (result.verdict == FrameVerdict.accepted) {
       final classification = result.classification!;
       await _recordObservation(scope, classification);
-      await _apply(scope, store, result.decision, classification, open);
+      await _apply(
+        scope,
+        store,
+        result.decision,
+        classification,
+        open,
+        triggeredRule: result.step?.leakRule ?? LeakRule.none,
+      );
     }
     if (engine.armed != armedBefore) {
       await store.setArmed(scope, MonitoringDefaults.segmentId, engine.armed);
@@ -583,12 +633,24 @@ class MonitoringService {
     LocalMonitoringStore store,
     IncidentDecision decision,
     Classification c,
-    LeakAlert? open,
-  ) async {
+    LeakAlert? open, {
+    LeakRule triggeredRule = LeakRule.none,
+  }) async {
     final at = c.observedAt;
     final now = _clock();
-    final evidence = IncidentEvidence.fromClassification(c);
+    final evidence = IncidentEvidence.fromClassification(
+      c,
+      triggeredRule: triggeredRule,
+    );
     final readings = AlertReadings.fromEvaluated(c.readings);
+    // A location only from confirmed T; otherwise the incident identifies
+    // the segment only.
+    final location = c.vibration.tdoa == EvidenceStatus.present
+        ? c.vibration.locationFromAMeters
+        : null;
+    final validated =
+        location != null &&
+        c.vibration.tdoaValidation == TdoaValidationStatus.validated;
     LeakAlert? incident;
     String? event;
     switch (decision.action) {
@@ -616,6 +678,8 @@ class MonitoringService {
           householdId: scope.householdId,
           lastObservedAt: at,
           evidence: evidence,
+          distanceFromAMeters: location,
+          locationHardwareValidated: validated,
         );
         event = 'created';
       case IncidentAction.escalate:
@@ -628,6 +692,10 @@ class MonitoringService {
           suggestedAction: MonitoringDefaults.suggestedActionLeak,
           readings: readings,
           evidence: evidence,
+          distanceFromAMeters: location ?? open.distanceFromAMeters,
+          locationHardwareValidated: location != null
+              ? validated
+              : open.locationHardwareValidated,
         );
         event = 'escalated';
       case IncidentAction.recur:
@@ -644,9 +712,7 @@ class MonitoringService {
     await store.saveIncident(scope, incident, now: now);
     if (event == null) return;
 
-    final level = incident.isLeakDetected
-        ? 'Leak Detected'
-        : 'Suspect condition';
+    final level = incident.isLeakDetected ? 'Leak Detected' : 'Suspected Leak';
     final title = switch (event) {
       'escalated' => 'Escalated to Leak Detected',
       'recurred' => 'Condition returned: $level',

@@ -151,6 +151,8 @@ class LeakAlert {
     'last_observed_at': lastObservedAt?.millisecondsSinceEpoch,
     'recurrence_count': recurrenceCount,
     'evidence': evidence?.toJson(),
+    'distance_from_a_m': distanceFromAMeters,
+    'location_hardware_validated': locationHardwareValidated,
   };
 
   static LeakAlert? fromLocalJson(Object? value) {
@@ -160,6 +162,8 @@ class LeakAlert {
     if (id is! String || id.isEmpty || triggered is! int) return null;
     DateTime? time(Object? v) =>
         v is int ? DateTime.fromMillisecondsSinceEpoch(v) : null;
+    final stored = _finiteNumber(value['distance_from_a_m']);
+    final distance = stored != null && stored >= 0 ? stored : null;
     return LeakAlert(
       id: id,
       pipeSegmentId: _string(value['pipe_segment_id']) ?? '',
@@ -183,6 +187,9 @@ class LeakAlert {
           ? value['recurrence_count'] as int
           : 0,
       evidence: IncidentEvidence.fromJson(value['evidence']),
+      distanceFromAMeters: distance,
+      locationHardwareValidated:
+          distance != null && value['location_hardware_validated'] == true,
     );
   }
 

@@ -1,0 +1,18 @@
+{
+ "V2": {
+  "baseline_id": "bl-fixture-v2",
+  "operating_condition": "V2",
+  "device_id": "tuberya-esp32-b0cbd8cf3e70",
+  "sensor_a_id": "mpu6050_fwA",
+  "sensor_b_id": "mpu6050_fwB",
+  "axis": "z",
+  "sample_rate_hz": 1000.0,
+  "sample_count": 2048,
+  "accel_filter": "mpu6050_dlpf0_260hz",
+  "processing": "mean_removed_rms_v1",
+  "rms_p99_a_m_s2": 0.2543858393437972,
+  "rms_p99_b_m_s2": 0.12908258020161936,
+  "recording_count": 5,
+  "measured_at_ms": 1793500000002
+ }
+}

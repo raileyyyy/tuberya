@@ -15,9 +15,18 @@ class IncidentEvidence {
     required this.inactiveHours,
     required this.algorithmVersion,
     required this.configVersion,
+    this.rule = 'unknown',
+    this.triggeredRule,
+    this.policyVersion = 'unknown',
+    this.factors = const {},
   });
 
-  factory IncidentEvidence.fromClassification(Classification c) {
+  /// [triggeredRule] is the leak rule that established the sustained
+  /// condition, when one did (`V+T+F` or `V+T+F+P`).
+  factory IncidentEvidence.fromClassification(
+    Classification c, {
+    LeakRule triggeredRule = LeakRule.none,
+  }) {
     final t = c.thresholds;
     return IncidentEvidence(
       level: c.level.name,
@@ -28,16 +37,32 @@ class IncidentEvidence {
       diagnostics: List.unmodifiable(c.diagnostics),
       readings: c.readings,
       thresholds: Map.unmodifiable({
-        'flow_absolute_tolerance_lpm': t.flowAbsoluteToleranceLpm,
-        'flow_relative_tolerance': t.flowRelativeTolerance,
-        'pressure_baseline_psi': t.pressureBaselinePsi,
-        'pressure_drop_evidence_psi': t.pressureDropEvidencePsi,
-        'vibration_evidence_m_s2': t.vibrationEvidenceMs2,
-        'sensitivity': t.sensitivity,
+        ...c.factorThresholds,
+        'flow_consistency_absolute_lpm': t.flowAbsoluteToleranceLpm,
+        'flow_consistency_relative': t.flowRelativeTolerance,
       }),
       inactiveHours: c.inactiveHours,
       algorithmVersion: c.algorithmVersion,
       configVersion: c.configVersion,
+      rule: c.outcome.rule,
+      triggeredRule: switch (triggeredRule) {
+        LeakRule.hydraulicCorroborated =>
+          DetectionOutcome.leakCorroborated.rule,
+        LeakRule.flowSupported => DetectionOutcome.leakFlowSupported.rule,
+        LeakRule.none => null,
+      },
+      policyVersion: c.policyVersion,
+      factors: Map.unmodifiable({
+        for (final f in c.evidence)
+          f.modality.name: {
+            'status': f.status.name,
+            'value': f.value,
+            'threshold': f.threshold,
+            'unit': f.unit,
+            'summary': f.summary,
+          },
+        'waveforms': c.vibration.toJson(),
+      }),
     );
   }
 
@@ -53,6 +78,20 @@ class IncidentEvidence {
   final String algorithmVersion;
   final String configVersion;
 
+  /// The factor combination of the classified reading, for example `V+T`.
+  final String rule;
+
+  /// The leak rule whose confirmation time was met, when one was.
+  final String? triggeredRule;
+
+  /// The vibration policy, baselines and calibration in force.
+  final String policyVersion;
+
+  /// Per-factor status, value and threshold, and the waveform evidence:
+  /// baseline identity, recording identities and times, TDOA location and
+  /// validation status.
+  final Map<String, Object?> factors;
+
   Map<String, Object?> toJson() => {
     'level': level,
     'availability': availability,
@@ -65,6 +104,10 @@ class IncidentEvidence {
     'inactive_hours': inactiveHours,
     'algorithm_version': algorithmVersion,
     'config_version': configVersion,
+    'rule': rule,
+    'triggered_rule': triggeredRule,
+    'policy_version': policyVersion,
+    'factors': factors,
   };
 
   static IncidentEvidence? fromJson(Object? value) {
@@ -76,13 +119,14 @@ class IncidentEvidence {
         for (final item in list)
           if (item is String) item,
     ];
+    String text(String key, String fallback) =>
+        value[key] is String ? value[key] as String : fallback;
     final thresholds = value['thresholds'];
+    final factors = value['factors'];
     return IncidentEvidence(
-      level: value['level'] is String ? value['level'] as String : 'suspect',
-      availability: value['availability'] is String
-          ? value['availability'] as String
-          : 'partial',
-      headline: value['headline'] is String ? value['headline'] as String : '',
+      level: text('level', 'suspect'),
+      availability: text('availability', 'partial'),
+      headline: text('headline', ''),
       reasons: strings(value['reasons']),
       missingEvidence: strings(value['missing_evidence']),
       diagnostics: strings(value['diagnostics']),
@@ -94,12 +138,19 @@ class IncidentEvidence {
               entry.key as String: (entry.value as num).toDouble(),
       },
       inactiveHours: value['inactive_hours'] == true,
-      algorithmVersion: value['algorithm_version'] is String
-          ? value['algorithm_version'] as String
-          : 'unknown',
-      configVersion: value['config_version'] is String
-          ? value['config_version'] as String
-          : 'unknown',
+      algorithmVersion: text('algorithm_version', 'unknown'),
+      configVersion: text('config_version', 'unknown'),
+      rule: text('rule', 'unknown'),
+      triggeredRule: value['triggered_rule'] is String
+          ? value['triggered_rule'] as String
+          : null,
+      policyVersion: text('policy_version', 'unknown'),
+      factors: factors is Map
+          ? {
+              for (final entry in factors.entries)
+                if (entry.key is String) entry.key as String: entry.value,
+            }
+          : const {},
     );
   }
 }

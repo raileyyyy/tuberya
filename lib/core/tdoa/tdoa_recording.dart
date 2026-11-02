@@ -73,6 +73,9 @@ class TdoaRecordingPair {
     this.deviceId,
     this.uploadedAt,
     this.droppedSamples = 0,
+    this.operatingCondition,
+    this.accelFilter,
+    this.captureFlags = const [],
   });
 
   static const int schemaVersion = 1;
@@ -82,6 +85,21 @@ class TdoaRecordingPair {
 
   final String recordingId;
   final String? deviceId;
+
+  /// The rig's declared operating condition during capture (for example a
+  /// valve setting such as `V2`), set by the capture tool or firmware. The
+  /// device cannot observe valve positions, so this is a declaration, not a
+  /// measurement. Detection baselines are matched on it.
+  final String? operatingCondition;
+
+  /// The accelerometer filter configured on both sensors during capture
+  /// (for example `mpu6050_dlpf0_260hz`). Baselines are matched on it.
+  final String? accelFilter;
+
+  /// Checks this recording failed at capture (for example clock drift
+  /// between the two sensors), attached by the capture tool or firmware.
+  /// A flagged recording never gives a location.
+  final List<String> captureFlags;
 
   /// Wall-clock time capture started, from the device (`captured_at_ms`).
   /// Shown to the user as the measurement time. Never used in the delay
@@ -160,6 +178,9 @@ class TdoaRecordingPair {
       'schema_version': schemaVersion,
       'recording_id': recordingId,
       'device_id': ?deviceId,
+      'operating_condition': ?operatingCondition,
+      'accel_filter': ?accelFilter,
+      if (captureFlags.isNotEmpty) 'capture_flags': captureFlags,
       'captured_at_ms': measuredAt.millisecondsSinceEpoch,
       'timing': {
         'clock': clock,
@@ -203,6 +224,23 @@ class TdoaRecordingPair {
       problems.add(_malformed('recording_id must be a non-empty string.'));
     }
     final deviceId = value['device_id'];
+    String? optionalText(String key) {
+      final text = value[key];
+      if (text == null) return null;
+      if (text is String && text.isNotEmpty) return text;
+      problems.add(_malformed('$key must be a non-empty string when present.'));
+      return null;
+    }
+
+    final operatingCondition = optionalText('operating_condition');
+    final accelFilter = optionalText('accel_filter');
+    final rawFlags = value['capture_flags'];
+    final captureFlags = <String>[];
+    if (rawFlags is List && rawFlags.every((f) => f is String)) {
+      captureFlags.addAll(rawFlags.cast<String>());
+    } else if (rawFlags != null) {
+      problems.add(_malformed('capture_flags must be a list of strings.'));
+    }
 
     final capturedAtMs = _asInt(value['captured_at_ms']);
     if (capturedAtMs == null || capturedAtMs <= 0) {
@@ -267,6 +305,9 @@ class TdoaRecordingPair {
       TdoaRecordingPair(
         recordingId: recordingId as String,
         deviceId: deviceId is String ? deviceId : null,
+        operatingCondition: operatingCondition,
+        accelFilter: accelFilter,
+        captureFlags: List.unmodifiable(captureFlags),
         measuredAt: DateTime.fromMillisecondsSinceEpoch(capturedAtMs!),
         uploadedAt: uploadedAtMs == null
             ? null

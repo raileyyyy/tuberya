@@ -644,6 +644,23 @@ class _RecordingDetails extends StatelessWidget {
         ),
         _DetailLine(label: 'Sensor A', value: _channel(recording.a)),
         _DetailLine(label: 'Sensor B', value: _channel(recording.b)),
+        if (recording.operatingCondition != null)
+          _DetailLine(
+            label: 'Condition',
+            value:
+                '${recording.operatingCondition}'
+                '${recording.accelFilter == null ? '' : ' · ${recording.accelFilter}'}',
+          ),
+        if (recording.captureFlags.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          _DetailLine(
+            label: 'Capture flags',
+            value:
+                'This recording failed checks at capture and is never used '
+                'for a location:',
+          ),
+          for (final flag in recording.captureFlags) _Bullet(text: flag),
+        ],
         if (cal != null)
           _DetailLine(
             label: 'Calibration',

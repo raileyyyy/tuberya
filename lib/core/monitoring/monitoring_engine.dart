@@ -1,7 +1,10 @@
 import '../../models/pipe_telemetry.dart';
+import '../../models/tdoa_live_state.dart';
 import '../detection/detection_config.dart';
 import '../detection/flow_interval.dart';
 import '../detection/leak_classifier.dart';
+import '../detection/vibration_evidence.dart';
+import '../detection/vibration_policy.dart';
 import 'frame_gate.dart';
 import 'incident_policy.dart';
 import 'sustained_tracker.dart';
@@ -34,6 +37,14 @@ enum MonitoringDisplay {
 
   /// An abnormal reading is being confirmed but is not yet sustained.
   confirming,
+
+  /// Sustained flow or pressure anomaly without qualifying vibration
+  /// evidence. Advisory: no incident.
+  hydraulicWarning,
+
+  /// Sustained abnormal vibration without a reliable TDOA localization.
+  /// Advisory: no incident.
+  vibrationAnomaly,
   suspect,
   leakDetected,
   insufficientData,
@@ -47,7 +58,9 @@ extension MonitoringDisplayLabel on MonitoringDisplay {
   String get label => switch (this) {
     MonitoringDisplay.normal => 'Normal',
     MonitoringDisplay.confirming => 'Checking unusual reading',
-    MonitoringDisplay.suspect => 'Suspect',
+    MonitoringDisplay.hydraulicWarning => 'Hydraulic Warning',
+    MonitoringDisplay.vibrationAnomaly => 'Vibration Anomaly',
+    MonitoringDisplay.suspect => 'Suspected Leak',
     MonitoringDisplay.leakDetected => 'Leak Detected',
     MonitoringDisplay.insufficientData => 'Insufficient Data',
     MonitoringDisplay.stale => 'Stale',
@@ -61,6 +74,8 @@ extension MonitoringDisplayLabel on MonitoringDisplay {
   bool get isCondition =>
       this == MonitoringDisplay.normal ||
       this == MonitoringDisplay.confirming ||
+      this == MonitoringDisplay.hydraulicWarning ||
+      this == MonitoringDisplay.vibrationAnomaly ||
       this == MonitoringDisplay.suspect ||
       this == MonitoringDisplay.leakDetected;
 }
@@ -71,11 +86,13 @@ class MonitoringSnapshot {
     required this.connection,
     required this.config,
     required this.evaluatedAt,
+    this.policy = VibrationLeakPolicy.proposed,
     this.latestFrame,
     this.latestSeenAt,
     this.classification,
     this.sustainedLevel,
     this.abnormalFor,
+    this.confirmingFor,
     this.settling = false,
     this.detail,
     this.lastVerdict,
@@ -85,6 +102,9 @@ class MonitoringSnapshot {
 
   final MonitoringConnection connection;
   final DetectionConfig config;
+
+  /// The vibration-led policy in force.
+  final VibrationLeakPolicy policy;
 
   /// When freshness was last checked.
   final DateTime evaluatedAt;
@@ -102,6 +122,10 @@ class MonitoringSnapshot {
   /// How long the current abnormal streak has lasted.
   final Duration? abnormalFor;
 
+  /// How long the condition being confirmed has lasted, measured against
+  /// [requiredDuration].
+  final Duration? confirmingFor;
+
   /// Inside the settling window: readings are shown but not counted.
   final bool settling;
 
@@ -111,7 +135,12 @@ class MonitoringSnapshot {
   final int acceptedFrames;
   final int rejectedFrames;
 
-  Duration get requiredDuration => config.sustainedDuration;
+  /// How long the current reading's condition must last to be sustained.
+  Duration get requiredDuration => switch (classification?.leakRule) {
+    LeakRule.hydraulicCorroborated => policy.corroboratedLeakConfirmation,
+    LeakRule.flowSupported => policy.leakConfirmation,
+    _ => config.sustainedDuration,
+  };
 
   MonitoringDisplay get display {
     switch (connection) {
@@ -138,7 +167,15 @@ class MonitoringSnapshot {
     if (sustainedLevel == MonitoringLevel.suspect) {
       return MonitoringDisplay.suspect;
     }
-    if (classification.level.isAbnormal) return MonitoringDisplay.confirming;
+    if (sustainedLevel == MonitoringLevel.hydraulicWarning) {
+      return MonitoringDisplay.hydraulicWarning;
+    }
+    if (sustainedLevel == MonitoringLevel.vibrationAnomaly) {
+      return MonitoringDisplay.vibrationAnomaly;
+    }
+    if (classification.level.isAbnormal || classification.level.isAdvisory) {
+      return MonitoringDisplay.confirming;
+    }
     return MonitoringDisplay.normal;
   }
 
@@ -146,11 +183,13 @@ class MonitoringSnapshot {
     MonitoringConnection? connection,
     DetectionConfig? config,
     DateTime? evaluatedAt,
+    VibrationLeakPolicy? policy,
     PipeTelemetry? latestFrame,
     DateTime? latestSeenAt,
     Classification? classification,
     MonitoringLevel? sustainedLevel,
     Duration? abnormalFor,
+    Duration? confirmingFor,
     bool? settling,
     String? detail,
     FrameVerdict? lastVerdict,
@@ -163,6 +202,7 @@ class MonitoringSnapshot {
       connection: connection ?? this.connection,
       config: config ?? this.config,
       evaluatedAt: evaluatedAt ?? this.evaluatedAt,
+      policy: policy ?? this.policy,
       latestFrame: latestFrame ?? this.latestFrame,
       latestSeenAt: latestSeenAt ?? this.latestSeenAt,
       classification: classification ?? this.classification,
@@ -170,6 +210,9 @@ class MonitoringSnapshot {
           ? null
           : sustainedLevel ?? this.sustainedLevel,
       abnormalFor: clearSustained ? null : abnormalFor ?? this.abnormalFor,
+      confirmingFor: clearSustained
+          ? null
+          : confirmingFor ?? this.confirmingFor,
       settling: settling ?? this.settling,
       detail: clearDetail ? null : detail ?? this.detail,
       lastVerdict: lastVerdict ?? this.lastVerdict,
@@ -198,7 +241,13 @@ class EngineResult {
 }
 
 /// Pure monitoring pipeline: frame gate → matched flow interval →
-/// classification → sustained condition → incident decision.
+/// classification (with the latest waveform evidence) → sustained
+/// condition → incident decision.
+///
+/// Two inputs arrive independently: 5 s telemetry frames through [ingest]
+/// and paired waveform recordings through [observeWaveforms]. Only frames
+/// advance confirmation; waveforms only update the V and T evidence the
+/// next frame is classified with.
 ///
 /// It owns no timers, streams or storage. Callers inject the time and the
 /// open incident, which keeps every behaviour testable.
@@ -210,7 +259,10 @@ class MonitoringEngine {
   }) : _config = config,
        _tracker = SustainedTracker(
          sustainedDuration: config.sustainedDuration,
-         continuityGap: config.continuityGap,
+         leakDuration: VibrationLeakPolicy.proposed.leakConfirmation,
+         corroboratedLeakDuration:
+             VibrationLeakPolicy.proposed.corroboratedLeakConfirmation,
+         continuityGap: VibrationLeakPolicy.proposed.acquisitionContinuityLimit,
          rearmAfter: config.rearmAfter,
          armed: armed,
        ),
@@ -224,6 +276,7 @@ class MonitoringEngine {
 
   final FrameGate _gate = FrameGate();
   final SustainedTracker _tracker;
+  final VibrationEvidenceTracker _vibration = VibrationEvidenceTracker();
   DetectionConfig _config;
   DateTime _settlingUntil;
   late MonitoringSnapshot _snapshot;
@@ -232,9 +285,85 @@ class MonitoringEngine {
   /// interval-average flow. Cleared on any interruption.
   PipeTelemetry? _pairFrame;
 
+  /// Acquisition clock: a frame's time on the board's own uptime, anchored
+  /// to the first frame of a continuous run. Upload and delivery delays do
+  /// not move it, so confirmation is measured in acquisition time.
+  DateTime? _anchorAt;
+  int? _anchorUptimeMs;
+  int? _lastUptimeMs;
+  DateTime? _lastAcquisitionAt;
+
   MonitoringSnapshot get snapshot => _snapshot;
   DetectionConfig get config => _config;
+  VibrationLeakPolicy get policy => _vibration.policy;
   bool get armed => _tracker.armed;
+
+  /// Applies a new live TDOA state: a new paired recording, or a change of
+  /// baselines, policy or calibration. A repeated recording changes
+  /// nothing. A changed setup or a declared change of operating condition
+  /// restarts confirmation, so time never accumulates across them.
+  WaveformUpdate observeWaveforms(
+    TdoaLiveState state, {
+    required DateTime now,
+  }) {
+    final update = _vibration.observe(state);
+    _applyPolicy();
+    if (update.restart) {
+      _tracker.breakContinuity();
+      _snapshot = _snapshot.copyWith(
+        evaluatedAt: now,
+        policy: policy,
+        clearSustained: true,
+        detail:
+            'The vibration detection setup or the declared operating '
+            'condition changed; confirmation restarted.',
+      );
+    } else {
+      _snapshot = _snapshot.copyWith(policy: policy);
+    }
+    return update;
+  }
+
+  void _applyPolicy() {
+    final p = policy;
+    _tracker
+      ..leakDuration = p.leakConfirmation
+      ..corroboratedLeakDuration = p.corroboratedLeakConfirmation
+      ..continuityGap = p.acquisitionContinuityLimit;
+  }
+
+  /// The acquisition time of [frame], and whether acquisition was not
+  /// continuous since the previous accepted frame (missing uptime, reboot,
+  /// or an uptime gap above the continuity limit).
+  ({DateTime at, bool broken}) _acquisition(PipeTelemetry frame, DateTime at) {
+    final uptime = frame.uptimeMs;
+    final last = _lastUptimeMs;
+    if (uptime == null) {
+      _anchorAt = null;
+      _anchorUptimeMs = null;
+      _lastUptimeMs = null;
+      _lastAcquisitionAt = null;
+      return (at: at, broken: true);
+    }
+    if (last != null && uptime == last && _lastAcquisitionAt != null) {
+      return (at: _lastAcquisitionAt!, broken: false);
+    }
+    final continuous =
+        last != null &&
+        _anchorAt != null &&
+        uptime > last &&
+        uptime - last <= policy.acquisitionContinuityLimit.inMilliseconds;
+    if (!continuous) {
+      _anchorAt = at;
+      _anchorUptimeMs = uptime;
+    }
+    _lastUptimeMs = uptime;
+    final acquired = _anchorAt!.add(
+      Duration(milliseconds: uptime - _anchorUptimeMs!),
+    );
+    _lastAcquisitionAt = acquired;
+    return (at: acquired, broken: last != null && !continuous);
+  }
 
   EngineResult ingest(
     PipeTelemetry frame, {
@@ -283,29 +412,42 @@ class MonitoringEngine {
     if (previous == null) {
       flow = const FlowInterval.unavailable(FlowIntervalStatus.firstFrame);
     } else if (at.difference(previous.recordedAt!) > _config.continuityGap) {
+      // Delivery gap on server time: conservative, even if the board's
+      // acquisition was continuous.
       flow = const FlowInterval.unavailable(FlowIntervalStatus.gap);
     } else {
       flow = FlowInterval.derive(
         previous,
         frame,
-        maxInterval: _config.continuityGap,
+        maxInterval: policy.acquisitionContinuityLimit,
       );
     }
     if (flow.breaksContinuity) _tracker.breakContinuity();
+    final acquisition = _acquisition(frame, at);
+    if (acquisition.broken) _tracker.breakContinuity();
 
+    final vibration = _vibration.evidenceAt(at);
     final classification = LeakClassifier.classify(
       frame: frame,
       flow: flow,
       config: _config,
       observedAt: at,
+      vibration: vibration,
     );
 
-    final settling = at.isBefore(_settlingUntil);
+    final valveSettlingUntil = vibration.settlingUntil;
+    final settling =
+        at.isBefore(_settlingUntil) ||
+        (valveSettlingUntil != null && at.isBefore(valveSettlingUntil));
     SustainedStep? step;
     var decision = IncidentDecision.none;
     if (!settling) {
       final armedBefore = _tracker.armed;
-      step = _tracker.observe(classification.level, at);
+      step = _tracker.observe(
+        classification.level,
+        acquisition.at,
+        leakRule: classification.leakRule,
+      );
       decision = IncidentPolicy.decide(
         step: step,
         open: openIncident,
@@ -319,11 +461,17 @@ class MonitoringEngine {
       connection: MonitoringConnection.receiving,
       config: _config,
       evaluatedAt: now,
+      policy: policy,
       latestFrame: frame,
       latestSeenAt: at,
       classification: classification,
       sustainedLevel: step?.sustainedLevel,
       abnormalFor: step?.abnormalFor,
+      confirmingFor: switch (classification.leakRule) {
+        LeakRule.hydraulicCorroborated => step?.corroboratedFor,
+        LeakRule.flowSupported => step?.leakFor,
+        LeakRule.none => step?.abnormalFor ?? step?.advisoryFor,
+      },
       settling: settling,
       detail: flow.breaksContinuity ? flow.description : null,
       lastVerdict: verdict,
@@ -362,7 +510,6 @@ class MonitoringEngine {
     _config = config;
     _tracker
       ..sustainedDuration = config.sustainedDuration
-      ..continuityGap = config.continuityGap
       ..rearmAfter = config.rearmAfter;
     if (changed) {
       _tracker.breakContinuity();
@@ -382,7 +529,12 @@ class MonitoringEngine {
     String? detail,
   }) {
     _tracker.breakContinuity();
+    _vibration.interrupt();
     _pairFrame = null;
+    _anchorAt = null;
+    _anchorUptimeMs = null;
+    _lastUptimeMs = null;
+    _lastAcquisitionAt = null;
     _settlingUntil = now.add(_config.settlingWindow);
     _snapshot = _snapshot.copyWith(
       connection: connection,
