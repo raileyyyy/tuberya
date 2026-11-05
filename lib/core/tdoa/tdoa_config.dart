@@ -5,7 +5,7 @@
 /// * [TdoaCalibration] has no defaults on purpose. Sensor spacing and
 ///   propagation speed must come from measurements on the installed pipe.
 /// * [TdoaThresholds] ships with PROVISIONAL placeholders. They were only
-///   exercised against simulated recordings and must be re-derived from
+///   exercised against synthetic test recordings and must be re-derived from
 ///   bench/field recordings before any result is trusted.
 library;
 
@@ -115,9 +115,10 @@ class TdoaCalibrationParse {
 
 /// Acceptance thresholds for a TDOA estimate.
 ///
-/// PROVISIONAL: every default below is a placeholder chosen so the simulated
-/// scenarios behave sensibly. None was derived from TuBerya hardware. Replace
-/// them with values measured on the rig, then set [isProvisional] to false.
+/// PROVISIONAL: every default below is a placeholder chosen so the synthetic
+/// test scenarios behave sensibly. None was derived from TuBerya hardware.
+/// Replace them with values measured on the rig, then set [isProvisional] to
+/// false.
 class TdoaThresholds {
   const TdoaThresholds({
     this.minSignalRmsMetersPerSecondSquared = 0.0012,

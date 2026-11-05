@@ -195,7 +195,6 @@ class _DashboardPreview extends StatelessWidget {
         lastValue: 45,
         unit: 'PSI',
         lastUpdated: now,
-        isSimulated: true,
       ),
       SensorNode(
         id: 'a',

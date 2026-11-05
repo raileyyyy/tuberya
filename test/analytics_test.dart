@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/analytics/incident_analytics.dart';
 import 'package:tuberya/core/detection/household_time.dart';
-import 'package:tuberya/core/detection/leak_classifier.dart';
 import 'package:tuberya/models/leak_alert.dart';
 import 'package:tuberya/services/local_monitoring_store.dart';
 
@@ -16,7 +15,6 @@ LeakAlert _incident(
   DateTime at, {
   bool leak = false,
   DateTime? resolvedAt,
-  bool simulated = false,
   AlertOrigin origin = AlertOrigin.device,
 }) => LeakAlert(
   id: id,
@@ -29,7 +27,6 @@ LeakAlert _incident(
   explanation: '',
   suggestedAction: '',
   origin: origin,
-  source: simulated ? TelemetrySource.simulation : TelemetrySource.live,
 );
 
 void main() {
@@ -127,28 +124,6 @@ void main() {
       expect(summary.resolutionRate, isNull);
       expect(summary.buckets.every((b) => b.count == 0), isTrue);
     });
-
-    test(
-      'simulated incidents are excluded by default and counted as excluded',
-      () {
-        final incidents = [
-          _incident('live', _local(28, 9)),
-          _incident('sim', _local(28, 10), simulated: true),
-        ];
-        final live = IncidentAnalytics.summarize(
-          incidents: incidents,
-          range: range,
-        );
-        expect(live.totalIncidents, 1);
-        expect(live.excludedSimulated, 1);
-        final all = IncidentAnalytics.summarize(
-          incidents: incidents,
-          range: range,
-          includeSimulated: true,
-        );
-        expect(all.totalIncidents, 2);
-      },
-    );
 
     test('the same record listed twice is counted once', () {
       final incident = _incident('dup', _local(28, 9));

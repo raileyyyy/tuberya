@@ -103,6 +103,7 @@ class ThemeColors {
       case SensorThresholds.statusLeakDetected:
         return getLeakDetected(context);
       case SensorThresholds.statusSuspect:
+      case SensorThresholds.statusWarning:
         return getSuspect(context);
       case SensorThresholds.statusNormal:
       default:
@@ -133,6 +134,7 @@ class ThemeColors {
       case SensorThresholds.statusLeakDetected:
         return getLeakBackground(context);
       case SensorThresholds.statusSuspect:
+      case SensorThresholds.statusWarning:
         return getSuspectBackground(context);
       case SensorThresholds.statusNormal:
       default:

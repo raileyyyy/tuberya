@@ -1,18 +1,15 @@
-/// Deterministic simulated recordings for exercising TDOA before hardware
-/// testing.
+/// Deterministic synthetic recordings for the TDOA tests. Test-only: the
+/// app itself never generates recordings.
 ///
-/// SIMULATION ONLY. Every number here (spacing, wave speed, noise, signal
-/// band, attenuation) is an illustrative value picked so the scenarios are
-/// easy to reason about. None describes the TuBerya rig, none is a
-/// calibration, and simulated recordings are never written to or mixed with
-/// live measurements.
+/// Every number here (spacing, wave speed, noise, signal band,
+/// attenuation) is an illustrative value picked so the scenarios are easy
+/// to reason about. None describes the TuBerya rig and none is a
+/// calibration.
 library;
 
 import 'dart:math' as math;
 
-import 'tdoa_config.dart';
-import 'tdoa_recording.dart';
-import 'tdoa_result.dart';
+import 'package:tuberya/core/tdoa/tdoa.dart';
 
 /// Illustrative parameters for the simulated pipe and sensors.
 class TdoaSimulationParameters {
@@ -402,7 +399,6 @@ class TdoaSimulation {
       measuredAt: measuredAt ?? DateTime.fromMillisecondsSinceEpoch(0),
       sampleRateHz: p.sampleRateHz,
       clock: 'simulated_us',
-      isSimulated: true,
       a: TdoaChannel(
         sensorId: 'sim-mpu6050-a',
         axis: 'z',
@@ -428,7 +424,6 @@ class TdoaSimulation {
     measuredAt: base.measuredAt,
     sampleRateHz: base.sampleRateHz,
     clock: base.clock,
-    isSimulated: true,
     a: base.a,
     b: TdoaChannel(
       sensorId: base.b.sensorId,

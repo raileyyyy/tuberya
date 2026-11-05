@@ -1,69 +1,111 @@
+import 'dart:math' as math;
+
 import '../../models/pipe_telemetry.dart';
 import 'detection_config.dart';
+import 'evidence_status.dart';
 import 'flow_interval.dart';
 import 'measurement.dart';
+import 'vibration_evidence.dart';
+import 'vibration_policy.dart';
 
-/// Where telemetry came from. Simulated readings are never presented as
-/// measurements and are stored separately from live ones.
-enum TelemetrySource { live, simulation }
-
-extension TelemetrySourceLabel on TelemetrySource {
-  String get wireValue => this == TelemetrySource.live ? 'live' : 'simulation';
-  String get label => this == TelemetrySource.live
-      ? 'Live device'
-      : 'Simulation (not a measurement)';
-
-  static TelemetrySource parse(Object? value) =>
-      value == 'simulation' ? TelemetrySource.simulation : TelemetrySource.live;
-}
+export 'evidence_status.dart';
 
 /// The classification of one reading.
-enum MonitoringLevel { normal, suspect, leakDetected, insufficientData }
+///
+/// [suspect] and [leakDetected] can open incidents. [hydraulicWarning] and
+/// [vibrationAnomaly] are advisory: they are shown but never open, escalate
+/// or resolve an incident.
+enum MonitoringLevel {
+  normal,
+  hydraulicWarning,
+  vibrationAnomaly,
+  suspect,
+  leakDetected,
+  insufficientData,
+}
 
 extension MonitoringLevelLabel on MonitoringLevel {
   String get label => switch (this) {
     MonitoringLevel.normal => 'Normal',
-    MonitoringLevel.suspect => 'Suspect',
+    MonitoringLevel.hydraulicWarning => 'Hydraulic Warning',
+    MonitoringLevel.vibrationAnomaly => 'Vibration Anomaly',
+    MonitoringLevel.suspect => 'Suspected Leak',
     MonitoringLevel.leakDetected => 'Leak Detected',
     MonitoringLevel.insufficientData => 'Insufficient Data',
   };
 
+  /// A level that can open or escalate an incident.
   bool get isAbnormal =>
       this == MonitoringLevel.suspect || this == MonitoringLevel.leakDetected;
+
+  /// A shown-but-not-incident level.
+  bool get isAdvisory =>
+      this == MonitoringLevel.hydraulicWarning ||
+      this == MonitoringLevel.vibrationAnomaly;
 }
 
-/// The two flow sensors form one modality, and so do the two vibration
-/// sensors.
-enum EvidenceModality { flowBalance, pressureDrop, vibration }
+/// Which combination of factors produced a reading's level.
+enum DetectionOutcome {
+  /// V + T + F + P: Leak Detected with hydraulic corroboration (15 s rule).
+  leakCorroborated('V+T+F+P'),
+
+  /// V + T + F: Leak Detected (30 s rule).
+  leakFlowSupported('V+T+F'),
+
+  /// V + T + P without flow loss: Suspected Leak, not promoted.
+  suspectPressureSupported('V+T+P'),
+
+  /// V + T without hydraulic support: Suspected Leak.
+  suspectVibrationTdoa('V+T'),
+
+  /// Flow loss without reliable V + T (team decision, 1 Nov 2026): Suspected
+  /// Leak, never promoted to Leak Detected.
+  suspectFlowLoss('F'),
+
+  /// V without reliable TDOA or flow loss: localization unavailable.
+  vibrationAnomaly('V'),
+
+  /// A pressure drop or an ambiguous zero-outlet flow reading, without V
+  /// or flow loss.
+  hydraulicWarning('F/P'),
+  normal('none'),
+  insufficientData('unavailable');
+
+  const DetectionOutcome(this.rule);
+
+  /// The factor rule, recorded with incidents.
+  final String rule;
+}
+
+/// The leak rule a Leak Detected reading satisfies, which decides how long
+/// it must be sustained.
+enum LeakRule {
+  none,
+
+  /// V + T + F: [VibrationLeakPolicy.leakConfirmation].
+  flowSupported,
+
+  /// V + T + F + P: [VibrationLeakPolicy.corroboratedLeakConfirmation].
+  hydraulicCorroborated,
+}
+
+/// The four factors. The two vibration sensors feed V and T together.
+enum EvidenceModality { vibration, tdoa, flowBalance, pressureDrop }
 
 extension EvidenceModalityLabel on EvidenceModality {
   String get label => switch (this) {
-    EvidenceModality.flowBalance => 'Flow balance (inlet − outlet)',
-    EvidenceModality.pressureDrop => 'Pressure drop',
-    EvidenceModality.vibration => 'Vibration (Sensor A/B)',
+    EvidenceModality.vibration => 'V — Abnormal vibration (waveforms)',
+    EvidenceModality.tdoa => 'T — Reliable TDOA',
+    EvidenceModality.flowBalance => 'F — Flow imbalance (inlet − outlet)',
+    EvidenceModality.pressureDrop => 'P — Pressure drop',
   };
 }
 
-enum EvidenceStatus {
-  /// Abnormal evidence observed.
-  present,
-
-  /// Evaluated and within normal limits.
-  absent,
-
-  /// Could not be evaluated.
-  unavailable,
-
-  /// Evaluated, but the readings contradict each other (outlet exceeds
-  /// inlet). Treated as unavailable for classification.
-  inconsistent,
-}
-
 enum DataAvailability {
-  /// All three modalities evaluated and both vibration sensors reporting.
+  /// All four factors evaluated.
   complete,
 
-  /// Classified, but some corroborating evidence was unavailable.
+  /// Classified, but some factors were unavailable.
   partial,
 
   /// Not enough evidence to classify.
@@ -78,27 +120,21 @@ class EvidenceFinding {
     this.value,
     this.threshold,
     this.unit = '',
-    this.strong = false,
   });
 
   final EvidenceModality modality;
   final EvidenceStatus status;
 
-  /// The compared quantity: signed Qin − Qout, the pressure drop below the
-  /// baseline, or the larger vibration RMS.
+  /// The compared quantity: signed Qin − Qout, or the pressure drop below
+  /// the condition's baseline mean.
   final double? value;
 
-  /// The effective threshold or tolerance it was compared with.
+  /// The effective threshold it was compared with.
   final double? threshold;
   final String unit;
   final String summary;
 
-  /// The value also reached the "strong" threshold. Reported only; it does
-  /// not change the classification.
-  final bool strong;
-
-  bool get isEvaluated =>
-      status == EvidenceStatus.present || status == EvidenceStatus.absent;
+  bool get isEvaluated => status.isEvaluated;
 }
 
 /// The values the classifier evaluated, kept with every result and incident.
@@ -140,7 +176,13 @@ class EvaluatedReadings {
   final double? inletTotalLiters;
   final double? outletTotalLiters;
   final double? pressurePsi;
+
+  /// Drop below the current condition's measured baseline mean, when one
+  /// exists.
   final double? pressureDropPsi;
+
+  /// The firmware's 5 s telemetry RMS summaries. Kept for display and
+  /// traceability only; never used as vibration evidence.
   final double? vibrationARmsMs2;
   final double? vibrationBRmsMs2;
   final int? uptimeMs;
@@ -203,30 +245,47 @@ class EvaluatedReadings {
 class Classification {
   const Classification({
     required this.level,
+    required this.outcome,
+    required this.leakRule,
     required this.availability,
     required this.evidence,
     required this.readings,
     required this.thresholds,
+    required this.factorThresholds,
+    required this.vibration,
     required this.headline,
     required this.reasons,
     required this.missingEvidence,
     required this.diagnostics,
     required this.observedAt,
-    required this.source,
     required this.configVersion,
+    required this.policyVersion,
     this.algorithmVersion = LeakClassifier.algorithmVersion,
   });
 
   final MonitoringLevel level;
+  final DetectionOutcome outcome;
+  final LeakRule leakRule;
   final DataAvailability availability;
+
+  /// V, T, F and P, in that order.
   final List<EvidenceFinding> evidence;
   final EvaluatedReadings readings;
+
+  /// The household configuration's thresholds (inactive hours, flow
+  /// consistency tolerance).
   final EffectiveThresholds thresholds;
+
+  /// Every threshold the factor rules used, for incident evidence.
+  final Map<String, double> factorThresholds;
+
+  /// The waveform evidence behind V and T.
+  final VibrationEvidence vibration;
 
   /// One sentence explaining the level.
   final String headline;
 
-  /// One line per evaluated modality.
+  /// One line per factor.
   final List<String> reasons;
 
   /// What could not be evaluated, and why.
@@ -235,9 +294,11 @@ class Classification {
   /// Sensor or data inconsistencies worth checking.
   final List<String> diagnostics;
   final DateTime observedAt;
-  final TelemetrySource source;
   final String algorithmVersion;
   final String configVersion;
+
+  /// The vibration policy, baselines and calibration in force.
+  final String policyVersion;
 
   EvidenceFinding finding(EvidenceModality modality) =>
       evidence.firstWhere((e) => e.modality == modality);
@@ -245,117 +306,174 @@ class Classification {
   bool get inactiveHours => thresholds.inactiveHours;
 }
 
-/// Deterministic, provisional leak classifier for one monitored segment.
+/// Deterministic, provisional vibration-led leak classifier for one
+/// monitored segment.
 ///
-/// Flow evidence (main): the signed imbalance D = Qin − Qout between
-/// interval-average inlet and outlet flows over one matched interval.
+/// Factors (docs/detection_policy.md):
 ///
-///     T = max(a, r × max(Qin, Qout))
-///     present       ⇔  D >  T
-///     inconsistent  ⇔  −D > T   (outlet exceeds inlet: diagnostic)
-///     absent        otherwise   (|D| ≤ T, boundary included)
+/// * **V** abnormal vibration: either sensor's processed waveform RMS
+///   exceeds that sensor's own non-leak P99 for the declared operating
+///   condition. Paired raw recordings only; never the 5 s telemetry RMS.
+/// * **T** reliable TDOA: the TDOA processor accepts the recording, the
+///   correlation is at least the policy minimum, the secondary-peak ratio is
+///   at most the policy maximum, and enough consecutive recordings agree on
+///   the location.
+/// * **F** flow loss: `Qin − Qout > a` and `> r × Qin`, from matched
+///   interval averages on the board's uptime clock.
+/// * **P** pressure drop: `mean − P > max(d, k × σ)` against the condition's
+///   measured baseline.
 ///
-/// where a is the absolute tolerance (the low-flow guard) and r the relative
-/// tolerance. Pressure evidence: baseline − P ≥ evidence threshold. Vibration
-/// evidence: max(RMS_A, RMS_B) ≥ evidence threshold, using the firmware's
-/// windowed RMS of |‖a‖ − g| in m/s². During inactive hours every tolerance
-/// and threshold is divided by the sensitivity multiplier.
+/// | Factors       | Level            | Sustained for                  |
+/// |---------------|------------------|--------------------------------|
+/// | V + T + F + P | Leak Detected    | 15 s (only time with P counts) |
+/// | V + T + F     | Leak Detected    | 30 s                           |
+/// | V + T + P     | Suspected Leak   | sustained duration             |
+/// | V + T         | Suspected Leak   | sustained duration             |
+/// | F, no V + T   | Suspected Leak   | sustained duration             |
+/// | V only        | Vibration Anomaly (advisory)                      |
+/// | P only        | Hydraulic Warning (advisory)                      |
 ///
-/// Conservative policy (differs from the server function's two-of-three):
-///
-/// | Flow balance  | Pressure | Vibration | Level              |
-/// |---------------|----------|-----------|--------------------|
-/// | present       | present  | present   | Leak Detected      |
-/// | present       | other    | other     | Suspect            |
-/// | absent        | present  | present   | Suspect            |
-/// | absent        | other    | other     | Normal             |
-/// | not evaluated | present  | present   | Suspect            |
-/// | not evaluated | other    | other     | Insufficient Data  |
-///
-/// The result is an application classification, not an independently
-/// verified physical leak. Thresholds are provisional pending experiments.
+/// A correlated vibration source is not necessarily a leak, and the result
+/// is an application classification, not an independently verified leak.
 class LeakClassifier {
   LeakClassifier._();
 
-  static const String algorithmVersion = 'differential-flow-v1';
+  static const String algorithmVersion = 'vibration-tdoa-v1';
 
   static Classification classify({
     required PipeTelemetry frame,
     required FlowInterval flow,
     required DetectionConfig config,
     required DateTime observedAt,
-    required TelemetrySource source,
+    VibrationEvidence? vibration,
   }) {
+    final v =
+        vibration ??
+        VibrationEvidence.unavailable(
+          'no paired waveform evidence was supplied.',
+        );
+    final policy = v.policy;
     final thresholds = config.thresholdsAt(observedAt);
-    final missing = <String>[];
-    final diagnostics = <String>[];
+    final missing = <String>[...v.missing];
+    final diagnostics = <String>[...v.diagnostics];
 
-    final flowFinding = _flow(frame, flow, thresholds, missing, diagnostics);
-    final pressureFinding = _pressure(frame, thresholds, missing, diagnostics);
-    final vibrationFinding = _vibration(frame, thresholds, missing);
+    final vFinding = EvidenceFinding(
+      modality: EvidenceModality.vibration,
+      status: v.vibration,
+      summary: v.vibrationSummary,
+      unit: 'm/s²',
+    );
+    final tFinding = EvidenceFinding(
+      modality: EvidenceModality.tdoa,
+      status: v.tdoa,
+      summary: v.tdoaSummary,
+    );
+    final fFinding = _flow(flow, policy, thresholds, missing, diagnostics);
+    final pressure = _pressure(frame, v, policy, missing, diagnostics);
+    final pFinding = pressure.finding;
 
-    final flowStatus = flowFinding.status;
-    final pressurePresent = pressureFinding.status == EvidenceStatus.present;
-    final vibrationPresent = vibrationFinding.status == EvidenceStatus.present;
-    final corroborated = pressurePresent && vibrationPresent;
+    final vPresent = v.vibration == EvidenceStatus.present;
+    final tPresent = v.tdoa == EvidenceStatus.present;
+    final fPresent = fFinding.status == EvidenceStatus.present;
+    final pPresent = pFinding.status == EvidenceStatus.present;
+    final flowAmbiguous = fFinding.status == EvidenceStatus.ambiguous;
 
-    final MonitoringLevel level;
-    final String headline;
-    if (flowStatus == EvidenceStatus.present) {
-      if (corroborated) {
-        level = MonitoringLevel.leakDetected;
-        headline =
-            'Flow imbalance, pressure drop and vibration all indicate a leak '
-            'in this reading. This is an application classification, not an '
-            'independently verified leak.';
-      } else {
-        level = MonitoringLevel.suspect;
-        headline =
-            'More water entered the segment than left it, but pressure drop '
-            'and vibration do not both corroborate a leak.';
-      }
-    } else if (flowStatus == EvidenceStatus.absent) {
-      if (corroborated) {
-        level = MonitoringLevel.suspect;
-        headline =
-            'Pressure drop and vibration are both abnormal while inlet and '
-            'outlet flow agree.';
-      } else {
-        level = MonitoringLevel.normal;
-        headline = pressurePresent || vibrationPresent
-            ? 'Inlet and outlet flow agree. A single abnormal pressure or '
-                  'vibration reading is not treated as a leak on its own.'
-            : 'Inlet and outlet flow agree within tolerance.';
-      }
-    } else if (corroborated) {
-      level = MonitoringLevel.suspect;
-      headline =
-          'Pressure drop and vibration are both abnormal, but flow balance '
-          'could not be evaluated.';
+    final DetectionOutcome outcome;
+    if (vPresent && tPresent && fPresent && pPresent) {
+      outcome = DetectionOutcome.leakCorroborated;
+    } else if (vPresent && tPresent && fPresent) {
+      outcome = DetectionOutcome.leakFlowSupported;
+    } else if (vPresent && tPresent && pPresent) {
+      outcome = DetectionOutcome.suspectPressureSupported;
+    } else if (vPresent && tPresent) {
+      outcome = DetectionOutcome.suspectVibrationTdoa;
+    } else if (fPresent) {
+      outcome = DetectionOutcome.suspectFlowLoss;
+    } else if (vPresent) {
+      outcome = DetectionOutcome.vibrationAnomaly;
+    } else if (pPresent || flowAmbiguous) {
+      outcome = DetectionOutcome.hydraulicWarning;
+    } else if (v.vibration == EvidenceStatus.unavailable) {
+      outcome = DetectionOutcome.insufficientData;
     } else {
-      level = MonitoringLevel.insufficientData;
-      headline =
-          'Flow balance could not be evaluated, so the condition cannot be '
-          'classified.';
+      outcome = DetectionOutcome.normal;
     }
 
-    final bothVibration =
-        frame.vibrationA.rmsMeasurement.isValid &&
-        frame.vibrationB.rmsMeasurement.isValid;
+    final level = switch (outcome) {
+      DetectionOutcome.leakCorroborated ||
+      DetectionOutcome.leakFlowSupported => MonitoringLevel.leakDetected,
+      DetectionOutcome.suspectPressureSupported ||
+      DetectionOutcome.suspectVibrationTdoa ||
+      DetectionOutcome.suspectFlowLoss => MonitoringLevel.suspect,
+      DetectionOutcome.vibrationAnomaly => MonitoringLevel.vibrationAnomaly,
+      DetectionOutcome.hydraulicWarning => MonitoringLevel.hydraulicWarning,
+      DetectionOutcome.normal => MonitoringLevel.normal,
+      DetectionOutcome.insufficientData => MonitoringLevel.insufficientData,
+    };
+    final leakRule = switch (outcome) {
+      DetectionOutcome.leakCorroborated => LeakRule.hydraulicCorroborated,
+      DetectionOutcome.leakFlowSupported => LeakRule.flowSupported,
+      _ => LeakRule.none,
+    };
+
+    final hydraulic = [
+      if (flowAmbiguous) 'an ambiguous zero outlet reading',
+      if (pPresent) 'a pressure drop',
+    ];
+    final headline = switch (outcome) {
+      DetectionOutcome.leakCorroborated =>
+        'Abnormal vibration with a consistent TDOA location, supported by '
+            'flow loss and a pressure drop (V + T + F + P). This is an '
+            'application classification, not an independently verified leak.',
+      DetectionOutcome.leakFlowSupported =>
+        'Abnormal vibration with a consistent TDOA location, supported by '
+            'flow loss (V + T + F). This is an application classification, '
+            'not an independently verified leak.',
+      DetectionOutcome.suspectPressureSupported =>
+        'Abnormal vibration with a consistent TDOA location and a pressure '
+            'drop, without supporting flow loss (V + T + P). Pressure-only '
+            'support is not promoted to Leak Detected until it is validated '
+            'on the rig.',
+      DetectionOutcome.suspectVibrationTdoa =>
+        'Abnormal vibration with a consistent TDOA location, without '
+            'hydraulic support (V + T). A correlated vibration source is not '
+            'necessarily a leak.',
+      DetectionOutcome.suspectFlowLoss =>
+        'More water entered the segment than left it, sustained (F)'
+            '${vPresent ? ', with abnormal vibration' : ''}. Vibration has not '
+            'confirmed or located a leak, so this is a Suspected Leak, not '
+            'Leak Detected.',
+      DetectionOutcome.vibrationAnomaly =>
+        'Abnormal vibration without a reliable TDOA localization: '
+            'localization unavailable. A single sensor reading high is not '
+            'treated as a leak.',
+      DetectionOutcome.hydraulicWarning =>
+        'Hydraulic warning: ${hydraulic.join(' and ')} without qualifying '
+            'vibration evidence. This is not a vibration-confirmed leak.',
+      DetectionOutcome.normal =>
+        'Vibration is within its non-leak baseline and flow and pressure '
+            'show no anomaly.',
+      DetectionOutcome.insufficientData =>
+        'Vibration-led detection is unavailable because no abnormal-'
+            'vibration evidence could be evaluated, and no flow loss or '
+            'pressure drop was found.',
+    };
+
+    final evaluated = [vFinding, tFinding, fFinding, pFinding];
     final availability = level == MonitoringLevel.insufficientData
         ? DataAvailability.insufficient
-        : flowFinding.isEvaluated &&
-              pressureFinding.isEvaluated &&
-              vibrationFinding.isEvaluated &&
-              bothVibration
+        : evaluated.every((f) => f.isEvaluated)
         ? DataAvailability.complete
         : DataAvailability.partial;
 
-    final pressure = frame.pressure.evaluated;
+    final baseline = v.baseline;
+    final reading = frame.pressure.evaluated;
     return Classification(
       level: level,
+      outcome: outcome,
+      leakRule: leakRule,
       availability: availability,
-      evidence: [flowFinding, pressureFinding, vibrationFinding],
+      evidence: evaluated,
       readings: EvaluatedReadings(
         observedAt: observedAt,
         timestampSource: frame.timestampSource,
@@ -370,220 +488,212 @@ class LeakClassifier {
         instantaneousOutletLpm: frame.outlet.rateLpm.value,
         inletTotalLiters: frame.inlet.totalLiters.value,
         outletTotalLiters: frame.outlet.totalLiters.value,
-        pressurePsi: pressure.value,
-        pressureDropPsi: pressure.value == null
+        pressurePsi: reading.value,
+        pressureDropPsi:
+            reading.value == null || baseline?.pressureMeanPsi == null
             ? null
-            : thresholds.pressureBaselinePsi - pressure.value!,
+            : baseline!.pressureMeanPsi! - reading.value!,
         vibrationARmsMs2: frame.vibrationA.rmsMeasurement.value,
         vibrationBRmsMs2: frame.vibrationB.rmsMeasurement.value,
         uptimeMs: frame.uptimeMs,
       ),
       thresholds: thresholds,
+      factorThresholds: Map.unmodifiable({
+        'flow_min_imbalance_lpm': policy.flowMinImbalanceLpm,
+        'flow_min_imbalance_fraction': policy.flowMinImbalanceFraction,
+        'pressure_min_drop_psi': policy.pressureMinDropPsi,
+        'pressure_stddev_multiplier': policy.pressureStdDevMultiplier,
+        'pressure_drop_threshold_psi': ?pressure.threshold,
+        'pressure_baseline_mean_psi': ?baseline?.pressureMeanPsi,
+        'pressure_baseline_stddev_psi': ?baseline?.pressureStdDevPsi,
+        'waveform_rms_p99_a_m_s2': ?baseline?.rmsP99A,
+        'waveform_rms_p99_b_m_s2': ?baseline?.rmsP99B,
+        'min_correlation_score': policy.minCorrelationScore,
+        'max_secondary_peak_ratio': policy.maxSecondaryPeakRatio,
+        'required_recordings': policy.requiredRecordings.toDouble(),
+        'location_tolerance_m': ?v.locationToleranceMeters,
+        'leak_confirmation_s': policy.leakConfirmation.inMilliseconds / 1000,
+        'corroborated_leak_confirmation_s':
+            policy.corroboratedLeakConfirmation.inMilliseconds / 1000,
+        'valve_settling_s': policy.valveSettling.inMilliseconds / 1000,
+        'acquisition_continuity_limit_s':
+            policy.acquisitionContinuityLimit.inMilliseconds / 1000,
+      }),
+      vibration: v,
       headline: headline,
       reasons: [
-        flowFinding.summary,
-        pressureFinding.summary,
-        vibrationFinding.summary,
-        if (thresholds.inactiveHours)
-          'Inactive hours: tolerances and thresholds divided by '
-              '${_n(thresholds.sensitivity, 1)}.',
+        vFinding.summary,
+        tFinding.summary,
+        fFinding.summary,
+        pFinding.summary,
+        if (policy.isProvisional)
+          'Vibration, TDOA and pressure thresholds are proposed engineering '
+              'starting points, not values validated on the rig.',
       ],
       missingEvidence: missing,
       diagnostics: diagnostics,
       observedAt: observedAt,
-      source: source,
       configVersion: config.version,
+      policyVersion: v.setupVersion,
     );
   }
 
   static EvidenceFinding _flow(
-    PipeTelemetry frame,
     FlowInterval flow,
+    VibrationLeakPolicy policy,
     EffectiveThresholds t,
     List<String> missing,
     List<String> diagnostics,
   ) {
     if (!flow.isDerived) {
-      final problems = [
-        for (final channel in [frame.inlet, frame.outlet])
-          if (!channel.totalLiters.isValid)
-            '${channel.position.label} cumulative total '
-                '${channel.totalLiters.quality.label}',
-      ];
-      missing.add(
-        'Flow balance: ${flow.description}'
-        '${problems.isEmpty ? '' : ' (${problems.join('; ')})'}.',
-      );
+      missing.add('Flow imbalance: ${flow.description}.');
       return EvidenceFinding(
         modality: EvidenceModality.flowBalance,
         status: EvidenceStatus.unavailable,
         unit: 'L/min',
-        summary: 'Flow balance not evaluated: ${flow.description}.',
+        summary: 'Flow imbalance not evaluated: ${flow.description}.',
       );
     }
     final qin = flow.inletLpm!;
     final qout = flow.outletLpm!;
     final d = qin - qout;
-    final tolerance = t.flowToleranceFor(qin, qout);
+    final relative = policy.flowMinImbalanceFraction * qin;
+    final threshold = math.max(policy.flowMinImbalanceLpm, relative);
     final comparison =
         'inlet ${_n(qin)} − outlet ${_n(qout)} = ${_signed(d)} L/min; '
-        'tolerance ${_n(tolerance)} L/min';
-    if (d > tolerance) {
-      if (qout == 0 && qin > 0) {
-        diagnostics.add(
-          'The outlet reads zero while the inlet flows. A disconnected outlet '
-          'sensor looks the same, because the firmware reports flow sensor '
-          'health as always true.',
-        );
-      }
-      return EvidenceFinding(
-        modality: EvidenceModality.flowBalance,
-        status: EvidenceStatus.present,
-        value: d,
-        threshold: tolerance,
-        unit: 'L/min',
-        summary: 'Flow imbalance: $comparison (exceeded).',
-      );
-    }
-    if (-d > tolerance) {
+        'needs > ${_n(policy.flowMinImbalanceLpm)} L/min and > '
+        '${_n(policy.flowMinImbalanceFraction * 100, 0)} % of inlet '
+        '(${_n(relative)} L/min)';
+    final consistency = t.flowToleranceFor(qin, qout);
+    if (-d > consistency) {
       diagnostics.add(
-        'Outlet exceeds inlet by ${_n(-d)} L/min, beyond the tolerance. '
+        'Outlet exceeds inlet by ${_n(-d)} L/min, beyond the '
+        '${_n(consistency)} L/min tolerance: a sensor or calibration warning. '
         'Check flow sensor direction, calibration constants, trapped air or '
-        'an inlet sensor fault. This is not treated as leak evidence.',
+        'an inlet sensor fault. This is not leak evidence.',
       );
-      missing.add('Flow balance: inlet and outlet readings are inconsistent.');
+      missing.add(
+        'Flow imbalance: inlet and outlet readings are inconsistent.',
+      );
       return EvidenceFinding(
         modality: EvidenceModality.flowBalance,
         status: EvidenceStatus.inconsistent,
         value: d,
-        threshold: tolerance,
+        threshold: consistency,
         unit: 'L/min',
         summary: 'Flow readings inconsistent: $comparison (outlet higher).',
       );
     }
+    final exceeds = d > policy.flowMinImbalanceLpm && d > relative;
+    if (exceeds && qout == 0 && qin > 0) {
+      diagnostics.add(
+        'The outlet reads zero while the inlet flows. This may be a leak or a '
+        'disconnected outlet sensor; the firmware reports flow sensor health '
+        'as always true, so the two cannot be told apart.',
+      );
+      return EvidenceFinding(
+        modality: EvidenceModality.flowBalance,
+        status: EvidenceStatus.ambiguous,
+        value: d,
+        threshold: threshold,
+        unit: 'L/min',
+        summary:
+            'Flow imbalance ambiguous: $comparison, with the outlet at zero.',
+      );
+    }
     return EvidenceFinding(
       modality: EvidenceModality.flowBalance,
-      status: EvidenceStatus.absent,
+      status: exceeds ? EvidenceStatus.present : EvidenceStatus.absent,
       value: d,
-      threshold: tolerance,
+      threshold: threshold,
       unit: 'L/min',
-      summary: 'Flow balanced: $comparison (within).',
+      summary: exceeds
+          ? 'Flow imbalance: $comparison (exceeded).'
+          : 'Flow balanced: $comparison (not exceeded).',
     );
   }
 
-  static EvidenceFinding _pressure(
+  static ({EvidenceFinding finding, double? threshold}) _pressure(
     PipeTelemetry frame,
-    EffectiveThresholds t,
+    VibrationEvidence v,
+    VibrationLeakPolicy policy,
     List<String> missing,
     List<String> diagnostics,
   ) {
+    ({EvidenceFinding finding, double? threshold}) unavailable(
+      String why, {
+      EvidenceStatus status = EvidenceStatus.unavailable,
+    }) {
+      missing.add('Pressure drop: $why');
+      return (
+        finding: EvidenceFinding(
+          modality: EvidenceModality.pressureDrop,
+          status: status,
+          unit: 'PSI',
+          summary: 'Pressure drop not evaluated: $why',
+        ),
+        threshold: null,
+      );
+    }
+
     final reading = frame.pressure.evaluated;
     if (!reading.isValid) {
       final why = frame.pressure.reportedAvailable
           ? frame.pressure.psi.quality.label
           : ReadingQuality.unavailable.label;
-      missing.add('Pressure: reading $why.');
-      return EvidenceFinding(
-        modality: EvidenceModality.pressureDrop,
-        status: EvidenceStatus.unavailable,
-        unit: 'PSI',
-        summary: 'Pressure not evaluated: reading $why.',
-      );
+      return unavailable('the pressure reading is $why.');
     }
     if (frame.pressure.atTransmitterFloor) {
       diagnostics.add(
         'Pressure reads 0 PSI, the firmware clamp floor. It cannot '
         'distinguish no line pressure from a disconnected transmitter.',
       );
-      missing.add(
-        'Pressure: 0 PSI at the transmitter floor is not used as evidence.',
+      return unavailable(
+        '0 PSI at the transmitter clamp floor is ambiguous.',
+        status: EvidenceStatus.ambiguous,
       );
-      return const EvidenceFinding(
-        modality: EvidenceModality.pressureDrop,
-        status: EvidenceStatus.unavailable,
-        value: null,
-        unit: 'PSI',
-        summary: 'Pressure not evaluated: 0 PSI at the transmitter floor.',
+    }
+    final baseline = v.baseline;
+    if (baseline == null) {
+      return unavailable(
+        v.operatingCondition == null
+            ? 'the operating condition is unknown (no fresh waveform '
+                  'recording declares it), so no pressure baseline applies.'
+            : 'no measured baseline exists for operating condition '
+                  '"${v.operatingCondition}".',
+      );
+    }
+    if (!baseline.hasPressure) {
+      return unavailable(
+        'baseline ${baseline.baselineId} has no measured pressure mean and '
+        'standard deviation.',
       );
     }
     final psi = reading.value!;
-    final drop = t.pressureBaselinePsi - psi;
-    final comparison =
-        'baseline ${_n(t.pressureBaselinePsi, 1)} − ${_n(psi, 1)} = '
-        '${_n(drop, 1)} PSI; evidence from ${_n(t.pressureDropEvidencePsi, 1)} PSI';
-    if (drop >= t.pressureDropEvidencePsi) {
-      final strong = drop >= t.pressureDropStrongPsi;
-      return EvidenceFinding(
-        modality: EvidenceModality.pressureDrop,
-        status: EvidenceStatus.present,
-        value: drop,
-        threshold: t.pressureDropEvidencePsi,
-        unit: 'PSI',
-        strong: strong,
-        summary:
-            'Pressure drop: $comparison (reached${strong ? ', strong' : ''}).',
-      );
-    }
-    return EvidenceFinding(
-      modality: EvidenceModality.pressureDrop,
-      status: EvidenceStatus.absent,
-      value: drop,
-      threshold: t.pressureDropEvidencePsi,
-      unit: 'PSI',
-      summary: 'Pressure normal: $comparison (not reached).',
+    final mean = baseline.pressureMeanPsi!;
+    final sd = baseline.pressureStdDevPsi!;
+    final threshold = math.max(
+      policy.pressureMinDropPsi,
+      policy.pressureStdDevMultiplier * sd,
     );
-  }
-
-  static EvidenceFinding _vibration(
-    PipeTelemetry frame,
-    EffectiveThresholds t,
-    List<String> missing,
-  ) {
-    final readings = <String, Measurement>{
-      'Sensor A': frame.vibrationA.rmsMeasurement,
-      'Sensor B': frame.vibrationB.rmsMeasurement,
-    };
-    for (final entry in readings.entries) {
-      if (!entry.value.isValid) {
-        missing.add('Vibration ${entry.key} RMS ${entry.value.quality.label}.');
-      }
-    }
-    final valid = {
-      for (final entry in readings.entries)
-        if (entry.value.isValid) entry.key: entry.value.value!,
-    };
-    if (valid.isEmpty) {
-      return const EvidenceFinding(
-        modality: EvidenceModality.vibration,
-        status: EvidenceStatus.unavailable,
-        unit: 'm/s²',
-        summary: 'Vibration not evaluated: neither sensor reported an RMS.',
-      );
-    }
-    final top = valid.entries.reduce((a, b) => b.value > a.value ? b : a);
+    final drop = mean - psi;
     final comparison =
-        'max windowed RMS ${_n(top.value)} m/s² (${top.key}); evidence from '
-        '${_n(t.vibrationEvidenceMs2)} m/s²';
-    if (top.value >= t.vibrationEvidenceMs2) {
-      final strong = top.value >= t.vibrationStrongMs2;
-      return EvidenceFinding(
-        modality: EvidenceModality.vibration,
-        status: EvidenceStatus.present,
-        value: top.value,
-        threshold: t.vibrationEvidenceMs2,
-        unit: 'm/s²',
-        strong: strong,
-        summary:
-            'Vibration elevated: $comparison (reached${strong ? ', strong' : ''}).',
-      );
-    }
-    return EvidenceFinding(
-      modality: EvidenceModality.vibration,
-      status: EvidenceStatus.absent,
-      value: top.value,
-      threshold: t.vibrationEvidenceMs2,
-      unit: 'm/s²',
-      summary: 'Vibration normal: $comparison (not reached).',
+        'baseline ${_n(mean)} − ${_n(psi)} = ${_n(drop)} PSI; needs > '
+        '${_n(threshold)} PSI (max of ${_n(policy.pressureMinDropPsi)} and '
+        '${_n(policy.pressureStdDevMultiplier, 0)} × σ ${_n(sd)})';
+    final present = drop > threshold;
+    return (
+      finding: EvidenceFinding(
+        modality: EvidenceModality.pressureDrop,
+        status: present ? EvidenceStatus.present : EvidenceStatus.absent,
+        value: drop,
+        threshold: threshold,
+        unit: 'PSI',
+        summary: present
+            ? 'Pressure drop: $comparison (exceeded).'
+            : 'Pressure normal: $comparison (not exceeded).',
+      ),
+      threshold: threshold,
     );
   }
 

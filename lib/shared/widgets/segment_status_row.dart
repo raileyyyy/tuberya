@@ -13,6 +13,7 @@ class SegmentStatusRow extends StatelessWidget {
     final known =
         status == SensorThresholds.statusNormal ||
         status == SensorThresholds.statusSuspect ||
+        status == SensorThresholds.statusWarning ||
         status == SensorThresholds.statusLeakDetected;
     final color = known
         ? ThemeColors.getStatusColor(context, status!)
@@ -22,7 +23,9 @@ class SegmentStatusRow extends StatelessWidget {
         : status == SensorThresholds.statusLeakDetected
         ? 'Leak Detected'
         : status == SensorThresholds.statusSuspect
-        ? 'Suspect'
+        ? 'Suspected Leak'
+        : status == SensorThresholds.statusWarning
+        ? 'Warning'
         : 'Normal';
     return Align(
       alignment: Alignment.centerLeft,

@@ -109,6 +109,17 @@ class TdoaProcessor {
       );
     }
 
+    // A recording uploaded with capture_flags failed the capture checks
+    // (laptop tool or wavecap-2 firmware) and never gives a location.
+    for (final flag in recording.captureFlags) {
+      reasons.add(
+        TdoaRejection(
+          TdoaRejectionCode.invalidTiming,
+          'Flagged at capture: $flag.',
+        ),
+      );
+    }
+
     if (recording.droppedSamples > thresholds.maxDroppedSamples) {
       reasons.add(
         TdoaRejection(

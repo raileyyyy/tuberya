@@ -32,7 +32,7 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
           leading: AppHeaderBackButton(
             onPressed: () => ResidentShell.switchTab(context, 0),
           ),
-          title: 'Alert History',
+          title: 'Alert history',
           subtitle: 'Past leak and anomaly events',
         ),
         child: AppContentCard(
@@ -47,7 +47,7 @@ class _AlertHistoryScreenState extends State<AlertHistoryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppSectionHeader(
-                    title: 'All Events',
+                    title: 'All events',
                     subtitle:
                         snapshot.hasError ||
                             (feed?.serverUnavailable == true && alerts.isEmpty)

@@ -14,6 +14,7 @@ import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/custom_button.dart';
+import '../../../shared/widgets/dashboard_surface.dart';
 
 const String _deviceId = 'Unavailable';
 const String _firmwareVersion = 'Unavailable';
@@ -302,21 +303,75 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
           leading: AppHeaderBackButton(
             onPressed: () => AdminShell.switchTab(context, 0),
           ),
-          title: 'Parameter Configuration',
-          subtitle: 'Customize system settings',
+          title: 'Detection settings',
+          subtitle:
+              'Thresholds and schedules the app uses to classify readings',
         ),
         child: AppContentCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (_loading) const LinearProgressIndicator(),
-              if (_loadError != null) ...[
-                Text(_loadError!),
-                TextButton(
-                  onPressed: _loadSchedule,
-                  child: const Text('Retry loading configuration'),
+              if (_loadError != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: DashboardSurface(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.cloud_off_outlined,
+                          color: ThemeColors.getTextSecondary(context),
+                          size: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Configuration could not be loaded',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: ThemeColors.getTextPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Editing is locked so the saved settings '
+                                'are not overwritten with defaults. Check '
+                                'your connection and try again.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.5,
+                                  color: ThemeColors.getTextSecondary(context),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _loadError!,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.4,
+                                  color: ThemeColors.getTextTertiary(context),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loading ? null : _loadSchedule,
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(48, 40),
+                                ),
+                                child: const Text('Try again'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
               if (_detectionWarning != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -530,13 +585,6 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                         _InfoRow(
                           label: 'Firmware Version',
                           value: _firmwareVersion,
-                        ),
-                        const SizedBox(height: 12),
-                        _InfoRow(
-                          label: 'Telemetry source',
-                          value: monitoring?.isSimulated == true
-                              ? 'Simulation (not a measurement)'
-                              : 'Live device',
                         ),
                         const SizedBox(height: 12),
                         _InfoRow(

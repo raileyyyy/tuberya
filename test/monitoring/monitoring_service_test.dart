@@ -9,10 +9,12 @@ import 'package:tuberya/core/monitoring/monitoring_engine.dart';
 import 'package:tuberya/features/auth/auth_service.dart';
 import 'package:tuberya/models/app_user.dart';
 import 'package:tuberya/models/pipe_telemetry.dart';
+import 'package:tuberya/models/tdoa_live_state.dart';
 import 'package:tuberya/services/local_monitoring_store.dart';
 import 'package:tuberya/services/monitoring_service.dart';
 
 import '../support/frames.dart';
+import '../support/waveforms.dart';
 
 const _admin = AppUser(
   id: 'admin-1',
@@ -38,10 +40,13 @@ const _pending = AppUser(
   status: 'pending',
 );
 
-/// A MonitoringService wired to fakes. Frames are pushed through [frames];
-/// the clock follows the frames' server time.
+/// A MonitoringService wired to fakes. Frames are pushed through [frames]
+/// and paired recordings through [waveforms]; the clock follows the
+/// frames' server time.
 class _Rig {
-  _Rig({AppUser? user}) : _user = user;
+  _Rig({AppUser? user, this.withWaveforms = true}) : _user = user;
+
+  final bool withWaveforms;
 
   AppUser? _user;
   DateTime now = daytime;
@@ -54,14 +59,22 @@ class _Rig {
         onCancel: () => cancels++,
       );
   final seq = FrameSequence();
+  final waves = WaveformFeed();
+  int waveformListens = 0;
+  int waveformCancels = 0;
+  late final StreamController<TdoaLiveState> waveforms =
+      StreamController<TdoaLiveState>.broadcast(
+        onListen: () => waveformListens++,
+        onCancel: () => waveformCancels++,
+      );
   late final service = MonitoringService(
     liveFrames: () => frames.stream,
+    waveforms: withWaveforms ? () => waveforms.stream : null,
     configs: (household) => Stream.value(DetectionConfig.defaults(household)),
     authChanges: () => auth.stream,
     currentUser: () => _user,
     preferences: SharedPreferences.getInstance,
     clock: () => now,
-    simulationInterval: const Duration(hours: 1),
     refreshInterval: const Duration(hours: 1),
   );
 
@@ -84,33 +97,39 @@ class _Rig {
     await settle();
   }
 
+  /// Uploads a leak-source recording captured 3 s before the next frame.
+  Future<void> record() async {
+    final captured = seq.at.add(const Duration(seconds: 2));
+    now = captured.add(const Duration(seconds: 3));
+    waveforms.add(waves.next(capturedAt: captured));
+    await settle();
+  }
+
+  /// V + T + F + P. The first three frames build TDOA confirmation, so the
+  /// 15 s rule is met on the sixth.
   Future<void> leak(int count) async {
     for (var i = 0; i < count; i++) {
-      await push(
-        seq.next(inlet: 6, outlet: 4, pressurePsi: 55, vibrationA: 1.2),
-      );
+      if (withWaveforms) await record();
+      await push(seq.next(inlet: 6, outlet: 4, pressurePsi: 0.5));
     }
   }
 
+  /// V + T: a Suspected Leak once sustained for 30 s (from the third frame).
   Future<void> suspect(int count) async {
     for (var i = 0; i < count; i++) {
-      await push(seq.next(inlet: 6, outlet: 4));
+      if (withWaveforms) await record();
+      await push(seq.next(inlet: 5, outlet: 5, pressurePsi: 1.0));
     }
   }
 
-  StorageScope scope(
-    String account, [
-    TelemetrySource source = TelemetrySource.live,
-  ]) => StorageScope(
-    accountId: account,
-    householdId: 'household-1',
-    source: source,
-  );
+  StorageScope scope(String account) =>
+      StorageScope(accountId: account, householdId: 'household-1');
 
   Future<void> dispose() async {
     await service.dispose();
     await auth.close();
     await frames.close();
+    await waveforms.close();
   }
 }
 
@@ -127,10 +146,28 @@ void main() {
     final incident = incidents.single;
     expect(incident.isLeakDetected, isTrue);
     expect(incident.isDeviceIncident, isTrue);
-    expect(incident.source, TelemetrySource.live);
     expect(incident.pipeSegmentId, MonitoringDefaults.segmentId);
     expect(incident.evidence!.configVersion, startsWith('cfg-'));
     expect(incident.readings!.flowDifferenceLpm, closeTo(2, 1e-6));
+    final evidence = incident.evidence!;
+    expect(evidence.algorithmVersion, 'vibration-tdoa-v1');
+    expect(evidence.rule, 'V+T+F+P');
+    expect(evidence.triggeredRule, 'V+T+F+P');
+    expect(evidence.policyVersion, startsWith('vib-'));
+    expect(evidence.thresholds['min_correlation_score'], 0.6);
+    expect(evidence.thresholds['pressure_drop_threshold_psi'], 0.3);
+    final waveforms = evidence.factors['waveforms'] as Map;
+    expect((waveforms['baseline'] as Map)['baseline_id'], 'bl-v2-test');
+    expect(waveforms['tdoa_validation'], 'awaitingHardwareValidation');
+    expect(
+      [for (final r in waveforms['tdoa_recordings'] as List) r['recording_id']],
+      ['rec-4', 'rec-5', 'rec-6'],
+    );
+    expect((waveforms['recording'] as Map)['captured_at_ms'], isA<int>());
+    expect((evidence.factors['pressureDrop'] as Map)['status'], 'present');
+    expect(incident.distanceFromAMeters, closeTo(leakFromA, 0.1));
+    expect(incident.locationHardwareValidated, isFalse);
+    expect(incident.localizationDescription, contains('Awaiting hardware'));
     expect(incident.lastObservedAt, isNotNull);
     expect(incident.suggestedAction, isNotEmpty);
     expect(rig.service.current.display, MonitoringDisplay.leakDetected);
@@ -167,10 +204,12 @@ void main() {
       await rig.service.start();
       await rig.suspect(3);
       expect(rig.listens, 1);
+      expect(rig.waveformListens, 1);
       expect(rig.service.sensorNodes().where((s) => s.hasValue), isNotEmpty);
 
       await rig.signIn(null);
       expect(rig.cancels, 1);
+      expect(rig.waveformCancels, 1);
       expect(rig.service.scope, isNull);
       expect(rig.service.current.connection, MonitoringConnection.idle);
       expect(rig.service.sensorNodes().where((s) => s.hasValue), isEmpty);
@@ -187,46 +226,54 @@ void main() {
   });
 
   test(
-    'simulation mode is labelled and stored apart from live records',
+    'start removes retired simulation data and keeps live records',
     () async {
+      const live = 'tuberya.v1/admin-1/household-1/live';
+      const simulated = 'tuberya.v1/admin-1/household-1/simulation';
+      SharedPreferences.setMockInitialValues({
+        'tuberya.v1/admin-1/simulation': true,
+        'tuberya.v1/admin-1/simulation_scenario': 'sustainedLeak',
+        '$simulated/incidents': '[]',
+        '$simulated/inbox': '[]',
+        '$simulated/hourly': '[]',
+        '$simulated/armed/segment-1': false,
+        '$live/armed/segment-1': false,
+        'theme': 'dark',
+      });
       final rig = _Rig(user: _admin);
       await rig.service.start();
-      await rig.leak(9);
-      await rig.service.setSimulationEnabled(true);
-      await rig.settle();
-      expect(rig.cancels, 1, reason: 'live telemetry stops in simulation');
-      expect(rig.service.scope!.source, TelemetrySource.simulation);
-      expect(rig.service.current.isSimulated, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), {'$live/armed/segment-1', 'theme'});
+      expect(rig.scope('admin-1').prefix, live);
       expect(
-        rig.service.current.classification?.source,
-        TelemetrySource.simulation,
+        rig.service.store!.armed(rig.scope('admin-1'), 'segment-1'),
+        isFalse,
+        reason: 'records stored before the change stay readable',
       );
-      final store = rig.service.store!;
-      expect(store.incidents(rig.scope('admin-1')), hasLength(1));
-      expect(
-        store.incidents(rig.scope('admin-1', TelemetrySource.simulation)),
-        isEmpty,
-      );
-      expect(
-        store.hourly(rig.scope('admin-1', TelemetrySource.simulation)),
-        isEmpty,
-        reason: 'simulated frames never enter live observation history',
-      );
-
-      await rig.service.setSimulationEnabled(false);
-      await rig.settle();
-      expect(rig.service.scope!.source, TelemetrySource.live);
-      expect(rig.listens, 2);
+      expect(rig.listens, 1, reason: 'live telemetry is always the source');
       await rig.dispose();
     },
   );
+
+  test('only retired simulation keys are recognised', () {
+    bool retired(String key) =>
+        LocalMonitoringStore.isRetiredSimulationKey(key);
+    expect(retired('tuberya.v1/a/simulation'), isTrue);
+    expect(retired('tuberya.v1/a/simulation_scenario'), isTrue);
+    expect(retired('tuberya.v1/a/h/simulation/incidents'), isTrue);
+    expect(retired('tuberya.v1/a/h/simulation/armed/segment-1'), isTrue);
+    expect(retired('tuberya.v1/a/h/live/incidents'), isFalse);
+    expect(retired('tuberya.v1/a/simulation/live/incidents'), isFalse);
+    expect(retired('tuberya.v1/simulation/h/live/inbox'), isFalse);
+    expect(retired('other/a/simulation'), isFalse);
+  });
 
   test(
     'a restart keeps incidents but does not continue an interrupted streak',
     () async {
       final first = _Rig(user: _admin);
       await first.service.start();
-      await first.suspect(6); // 25 s of a 30 s streak
+      await first.suspect(6); // 15 s of a 30 s streak
       await first.dispose();
 
       final second = _Rig(user: _admin)..seq.at = first.seq.at;
@@ -237,7 +284,7 @@ void main() {
       await second.service.start();
       await second.suspect(2);
       expect(second.service.store!.incidents(second.scope('admin-1')), isEmpty);
-      await second.suspect(6);
+      await second.suspect(7);
       expect(
         second.service.store!.incidents(second.scope('admin-1')),
         hasLength(1),
@@ -352,4 +399,58 @@ void main() {
       await rig.dispose();
     },
   );
+
+  test(
+    'without waveforms the leak pipe raises a flow-based Suspected Leak',
+    () async {
+      final rig = _Rig(user: _admin, withWaveforms: false);
+      await rig.service.start();
+      await rig.leak(12);
+      expect(rig.service.current.display, MonitoringDisplay.suspect);
+      final incident = rig.service.store!
+          .incidents(rig.scope('admin-1'))
+          .single;
+      expect(incident.isLeakDetected, isFalse);
+      expect(incident.evidence!.rule, 'F');
+      expect(rig.service.store!.inbox(rig.scope('admin-1')), hasLength(1));
+      expect(
+        rig.service.current.classification!
+            .finding(EvidenceModality.vibration)
+            .status,
+        EvidenceStatus.unavailable,
+      );
+      await rig.dispose();
+    },
+  );
+
+  test('a failed waveform stream reports vibration unavailable', () async {
+    final rig = _Rig(user: _admin);
+    await rig.service.start();
+    await rig.leak(3);
+    rig.waveforms.addError(StateError('permission denied'));
+    await rig.settle();
+    await rig.push(rig.seq.next(inlet: 6, outlet: 4, pressurePsi: 0.5));
+    final c = rig.service.current.classification!;
+    expect(c.vibration.vibration, EvidenceStatus.unavailable);
+    expect(c.missingEvidence.join(), contains('cannot be read'));
+    await rig.dispose();
+  });
+
+  test('re-delivered recordings never advance confirmation', () async {
+    final rig = _Rig(user: _admin);
+    await rig.service.start();
+    await rig.record();
+    final repeated = rig.waves.state();
+    for (var i = 0; i < 2; i++) {
+      rig.waveforms.add(repeated);
+      await rig.settle();
+      await rig.push(rig.seq.next(inlet: 6, outlet: 4, pressurePsi: 0.5));
+    }
+    expect(
+      rig.service.current.classification!.vibration.tdoaRecordings,
+      hasLength(1),
+    );
+    expect(rig.service.store!.incidents(rig.scope('admin-1')), isEmpty);
+    await rig.dispose();
+  });
 }

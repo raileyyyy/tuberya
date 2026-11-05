@@ -9,227 +9,302 @@ import 'package:tuberya/models/detection_settings.dart';
 import 'package:tuberya/models/pipe_telemetry.dart';
 
 import '../support/frames.dart';
+import '../support/rig.dart';
+import '../support/waveforms.dart';
 
-final _defaults = DetectionConfig.defaults('household-1');
-
-/// Feeds frames to an engine and applies its incident decisions the way
-/// MonitoringService does, so tests see one open incident per segment.
-class _Harness {
-  _Harness({DetectionConfig? config, bool armed = true, DateTime? start})
-    : seq = FrameSequence(start: start),
-      engine = MonitoringEngine(
-        config: config ?? _defaults,
-        source: TelemetrySource.live,
-        startedAt: start ?? daytime,
-        armed: armed,
-      );
-
-  final FrameSequence seq;
-  MonitoringEngine engine;
-  OpenIncidentRef? open;
-  int created = 0;
-  final decisions = <IncidentDecision>[];
-
-  int count(IncidentAction action) =>
-      decisions.where((d) => d.action == action).length;
-
-  int get notifications => decisions.where((d) => d.notifies).length;
-
-  EngineResult feed(PipeTelemetry frame, {DateTime? now}) {
-    final result = engine.ingest(
-      frame,
-      now: now ?? frame.recordedAt!,
-      openIncident: open,
-    );
-    final d = result.decision;
-    decisions.add(d);
-    final at = frame.recordedAt ?? now ?? daytime;
-    switch (d.action) {
-      case IncidentAction.create:
-        created++;
-        open = OpenIncidentRef(
-          id: 'i$created',
-          isLeak: d.isLeak,
-          lastObservedAt: at,
-        );
-      case IncidentAction.escalate:
-        open = OpenIncidentRef(id: open!.id, isLeak: true, lastObservedAt: at);
-      case IncidentAction.recur:
-      case IncidentAction.touch:
-        open = OpenIncidentRef(
-          id: open!.id,
-          isLeak: open!.isLeak,
-          lastObservedAt: at,
-        );
-      case IncidentAction.none:
-        break;
-    }
-    return result;
-  }
-
-  List<EngineResult> run(
-    int frames, {
-    double inlet = 5,
-    double outlet = 5,
-    double? pressurePsi = 68,
-    double? vibrationA = 0.2,
-    Duration step = const Duration(seconds: 5),
-  }) => [
-    for (var i = 0; i < frames; i++)
-      feed(
-        seq.next(
-          inlet: inlet,
-          outlet: outlet,
-          pressurePsi: pressurePsi,
-          vibrationA: vibrationA,
-          step: step,
-        ),
-      ),
-  ];
-
-  List<EngineResult> leak(int frames) =>
-      run(frames, inlet: 6, outlet: 4, pressurePsi: 55, vibrationA: 1.2);
-  List<EngineResult> suspect(int frames) => run(frames, inlet: 6, outlet: 4);
-  List<EngineResult> normal(int frames) => run(frames);
-
-  /// An administrator resolves the open incident.
-  void resolve() => open = null;
-}
+/// Index of the first result with [action], or -1.
+int _first(List<EngineResult> results, IncidentAction action) =>
+    results.indexWhere((r) => r.decision.action == action);
 
 void main() {
-  group('sustained conditions', () {
-    test(
-      'sustained imbalance with corroboration opens one Leak Detected incident',
-      () {
-        final h = _Harness();
-        // The first frame has no interval to average and normal pressure and
-        // vibration, so it is Insufficient Data. The 30 s streak starts on the
-        // second frame; the edge comes 30 s later, on the eighth.
-        h.normal(1);
-        final results = h.leak(7);
-        expect(
-          results
-              .take(6)
-              .every((r) => r.decision.action == IncidentAction.none),
-          isTrue,
-        );
-        expect(results.last.decision.action, IncidentAction.create);
-        expect(results.last.decision.isLeak, isTrue);
-        expect(results.last.snapshot.display, MonitoringDisplay.leakDetected);
-        h.leak(20);
-        expect(h.created, 1, reason: 'one incident per segment');
-        expect(h.notifications, 1);
-      },
-    );
-
-    test('a transient mismatch is shown as being checked and never raises', () {
-      final h = _Harness();
-      h.normal(2);
-      final transient = h.suspect(3);
-      expect(transient.last.snapshot.display, MonitoringDisplay.confirming);
-      final after = h.normal(10);
-      expect(after.last.snapshot.display, MonitoringDisplay.normal);
-      expect(h.created, 0);
+  group('vibration-led rules', () {
+    test('V + T + F + P confirms Leak Detected after 15 s', () {
+      final h = Rig();
+      final results = h.corroborated(6);
+      // Frames 0–3 span 15 s of acquisition time; the edge is on frame 3.
+      expect(_first(results, IncidentAction.create), 3);
+      expect(results[3].decision.isLeak, isTrue);
+      expect(results[3].step!.leakRule, LeakRule.hydraulicCorroborated);
+      expect(results[3].snapshot.display, MonitoringDisplay.leakDetected);
+      expect(results[2].snapshot.display, MonitoringDisplay.confirming);
+      expect(results[2].snapshot.requiredDuration, const Duration(seconds: 15));
+      h.corroborated(20);
+      expect(h.created, 1, reason: 'one incident per segment');
+      expect(h.notifications, 1);
     });
 
-    test('matched high consumption stays normal for as long as it lasts', () {
-      final h = _Harness();
-      final results = h.run(60, inlet: 16, outlet: 15.6);
-      expect(results.last.snapshot.display, MonitoringDisplay.normal);
-      expect(h.created, 0);
+    test('V + T + F confirms Leak Detected after 30 s, not 15 s', () {
+      final h = Rig();
+      final results = h.flowLeak(8);
+      expect(_first(results, IncidentAction.create), 6);
+      expect(results[6].decision.isLeak, isTrue);
+      expect(results[6].step!.leakRule, LeakRule.flowSupported);
+      expect(results[3].snapshot.display, MonitoringDisplay.confirming);
+      expect(results[3].snapshot.requiredDuration, const Duration(seconds: 30));
     });
 
-    test('near-zero flow over a long idle period stays normal', () {
-      final h = _Harness(start: nighttime);
-      h.run(60, inlet: 0.1, outlet: 0);
-      expect(h.created, 0);
+    test('switching to the 15 s rule does not reuse time without P', () {
+      final h = Rig();
+      h.flowLeak(2); // 5 s of V + T + F
+      final corroborated = h.corroborated(5);
+      // Pressure support starts here, so 15 s more are needed: frame 3.
+      // Reusing the earlier time would have confirmed on frame 1.
+      expect(_first(corroborated, IncidentAction.create), 3);
+      expect(corroborated[3].step!.leakRule, LeakRule.hydraulicCorroborated);
     });
 
-    test(
-      'a suspect incident escalates to Leak Detected without duplication',
-      () {
-        final h = _Harness();
-        h.suspect(8);
-        expect(h.created, 1);
-        expect(h.open!.isLeak, isFalse);
-        h.leak(8);
-        expect(h.count(IncidentAction.escalate), 1);
-        expect(h.created, 1);
-        expect(h.open!.isLeak, isTrue);
-        expect(h.notifications, 2);
-      },
-    );
-
-    test(
-      'pressure and vibration before the first flow interval start as Suspect',
-      () {
-        final h = _Harness();
-        // Frame 1 has no flow interval, but pressure drop and vibration are
-        // both present, so it is Suspect; Leak Detected needs flow balance.
-        final results = h.leak(8);
-        expect(results.first.classification!.level, MonitoringLevel.suspect);
-        expect(results[6].decision.action, IncidentAction.create);
-        expect(results[6].decision.isLeak, isFalse);
-        expect(results[7].decision.action, IncidentAction.escalate);
-        expect(h.created, 1);
-      },
-    );
-
-    test('daytime leak detection works outside inactive hours', () {
-      final h = _Harness(start: daytime);
-      final results = h.leak(8);
-      expect(results.last.classification!.inactiveHours, isFalse);
+    test('V + T sustained is a Suspected Leak that escalates with F', () {
+      final h = Rig();
+      final suspect = h.suspect(8);
+      expect(_first(suspect, IncidentAction.create), 6);
+      expect(suspect[6].decision.isLeak, isFalse);
+      expect(suspect[6].snapshot.display, MonitoringDisplay.suspect);
+      final leak = h.corroborated(5);
+      expect(h.count(IncidentAction.escalate), 1);
+      expect(_first(leak, IncidentAction.escalate), 3);
       expect(h.created, 1);
+      expect(h.open!.isLeak, isTrue);
+    });
+
+    test('V + T + P stays a Suspected Leak however long it lasts', () {
+      final h = Rig();
+      final results = h.pressureSupported(40);
+      expect(h.created, 1);
+      expect(h.open!.isLeak, isFalse);
+      expect(results.last.classification!.outcome.rule, 'V+T+P');
+      expect(h.count(IncidentAction.escalate), 0);
+    });
+
+    test('abnormal vibration without TDOA is an advisory, no incident', () {
+      final h = Rig(calibration: rigCalibration(calibrated: false));
+      final results = h.run(10);
+      expect(results.last.snapshot.display, MonitoringDisplay.vibrationAnomaly);
+      expect(
+        results.last.classification!.headline,
+        contains('localization unavailable'),
+      );
+      expect(h.created, 0);
+    });
+
+    test('sustained flow loss is a Suspected Leak that never escalates', () {
+      final h = Rig();
+      final results = h.hydraulic(8);
+      expect(_first(results, IncidentAction.create), 6);
+      expect(results[6].decision.isLeak, isFalse);
+      expect(results[6].classification!.outcome.rule, 'F');
+      expect(results[6].snapshot.display, MonitoringDisplay.suspect);
+      h.hydraulic(30);
+      expect(h.created, 1);
+      expect(h.count(IncidentAction.escalate), 0);
+    });
+
+    test('without waveforms the leak pipe is a Suspected Leak by flow', () {
+      final h = Rig(primed: false);
+      final results = h.run(12, wave: false, inlet: 6, outlet: 4);
+      expect(results.last.snapshot.display, MonitoringDisplay.suspect);
+      expect(
+        results.last.classification!.missingEvidence.join(),
+        contains('no paired waveform recording'),
+      );
+      expect(h.created, 1);
+      expect(h.open!.isLeak, isFalse);
+    });
+
+    test('pressure drop alone is a hydraulic warning, no incident', () {
+      final h = Rig();
+      final results = h.run(10, source: null, pressure: rigPressureDrop);
+      expect(results.last.snapshot.display, MonitoringDisplay.hydraulicWarning);
+      expect(h.created, 0);
+    });
+
+    test('without waveforms the non-leak pipe is Insufficient Data', () {
+      final h = Rig(primed: false);
+      final results = h.run(6, wave: false);
+      expect(results.last.snapshot.display, MonitoringDisplay.insufficientData);
+    });
+
+    test('a high telemetry RMS summary alone raises nothing', () {
+      final h = Rig(primed: false);
+      for (var i = 0; i < 10; i++) {
+        h.feed(h.seq.next(inlet: 5, outlet: 5, vibrationA: 9.0));
+      }
+      expect(h.engine.snapshot.display, MonitoringDisplay.insufficientData);
+      expect(h.created, 0);
     });
   });
 
-  group('delivery robustness (carried over from the backend review)', () {
-    test('replaying one abnormal frame does not count as three readings', () {
-      final h = _Harness();
+  group('timer interruptions', () {
+    test('a stale recording interrupts confirmation', () {
+      final h = Rig();
+      h.corroborated(2);
+      // Frames keep arriving but no new recording is uploaded.
+      final stale = h.run(5, wave: false, inlet: 6, outlet: 4, pressure: 0.5);
+      expect(
+        stale.last.classification!.vibration.vibration,
+        EvidenceStatus.unavailable,
+      );
+      expect(
+        stale.last.snapshot.display,
+        isNot(MonitoringDisplay.leakDetected),
+      );
+      expect(h.decisions.where((d) => d.isLeak), isEmpty);
+    });
+
+    test('a repeated recording does not advance TDOA confirmation', () {
+      final h = Rig(primed: false);
+      h.step(wave: false);
+      final first = h.waves.next(
+        capturedAt: h.seq.at.add(const Duration(seconds: 2)),
+      );
+      for (var i = 0; i < 2; i++) {
+        h.engine.observeWaveforms(first, now: h.seq.at);
+        h.feed(h.seq.next(inlet: 6, outlet: 4, pressurePsi: 0.5));
+        final c = h.engine.snapshot.classification!;
+        expect(c.vibration.tdoa, EvidenceStatus.absent);
+        expect(c.vibration.tdoaRecordings, hasLength(1));
+      }
+      h.engine.observeWaveforms(first, now: h.seq.at);
+      h.feed(h.seq.next(inlet: 6, outlet: 4, pressurePsi: 0.5));
+      expect(
+        h.engine.snapshot.classification!.vibration.vibration,
+        EvidenceStatus.unavailable,
+        reason: 'one recording is not fresh for long',
+      );
+      expect(h.created, 0);
+    });
+
+    test('an acquisition gap above 6 s breaks the streak', () {
+      final h = Rig();
+      h.corroborated(2);
+      // One missed frame: the board uptime jumps 10 s.
+      final gap = h.corroborated(1).single;
+      expect(gap.flow!.status, FlowIntervalStatus.derived);
+      final late = h
+          .run(
+            1,
+            inlet: 6,
+            outlet: 4,
+            pressure: 0.5,
+            step: const Duration(seconds: 10),
+          )
+          .single;
+      expect(late.flow!.status, FlowIntervalStatus.gap);
+      final after = h.corroborated(3);
+      expect(h.created, 0, reason: 'only 10 s since the gap');
+      expect(after.last.step!.corroboratedFor, const Duration(seconds: 10));
+    });
+
+    test('confirmation is measured on acquisition time, not upload time', () {
+      final h = Rig();
+      // Uploads arrive late and bunched; the board's uptime advances 5 s
+      // per frame. 15 s of acquisition confirms the corroborated rule.
+      final base = h.seq.at;
+      final arrivals = [9, 11, 12, 20];
+      EngineResult? last;
+      for (var i = 0; i < arrivals.length; i++) {
+        final captured = base.add(Duration(seconds: 5 * i + 2));
+        h.engine.observeWaveforms(
+          h.waves.next(capturedAt: captured),
+          now: captured.add(const Duration(seconds: 3)),
+        );
+        final map = h.seq.nextMap(inlet: 6, outlet: 4, pressurePsi: 0.5);
+        map['timestamp'] = base
+            .add(Duration(seconds: arrivals[i]))
+            .millisecondsSinceEpoch;
+        last = h.feed(PipeTelemetry.fromSnapshotValue(map)!);
+      }
+      expect(last!.step!.corroboratedFor, const Duration(seconds: 15));
+      expect(h.created, 1);
+    });
+
+    test('a board reboot breaks the streak and the counters restart', () {
+      final h = Rig();
+      h.corroborated(3);
+      h.seq.reboot();
+      final rebooted = h.corroborated(1).single;
+      expect(rebooted.flow!.status, FlowIntervalStatus.reboot);
+      expect(h.created, 0);
+      h.corroborated(4);
+      expect(h.created, 1, reason: 'sustained again after the reboot');
+    });
+
+    test('a changed baseline restarts confirmation', () {
+      final h = Rig();
+      h.corroborated(3);
+      h.waves.calibration = rigCalibration(
+        baselines: {rigCondition: baselineEntry(id: 'bl-v2-remeasured')},
+      );
+      h.engine.observeWaveforms(h.waves.state(), now: h.seq.at);
+      final after = h.corroborated(3);
+      expect(h.created, 0);
+      expect(
+        after.last.classification!.vibration.baseline!.baselineId,
+        'bl-v2-remeasured',
+      );
+    });
+
+    test('a declared valve movement settles 10 s before counting', () {
+      final h = Rig(
+        calibration: rigCalibration(
+          baselines: {
+            rigCondition: baselineEntry(),
+            'V3': baselineEntry(id: 'bl-v3', condition: 'V3'),
+          },
+        ),
+      );
+      h.corroborated(2);
+      final moved = [
+        for (var i = 0; i < 3; i++)
+          h.step(inlet: 6, outlet: 4, pressure: 0.5, condition: 'V3'),
+      ];
+      expect(moved.first.snapshot.settling, isTrue);
+      expect(moved.first.step, isNull, reason: 'not counted');
+      expect(moved[2].snapshot.settling, isFalse);
+      expect(h.created, 0);
+    });
+  });
+
+  group('delivery robustness', () {
+    test('replaying one frame does not count as three readings', () {
+      final h = Rig();
       final frame = h.seq.next(inlet: 6, outlet: 4);
       expect(h.feed(frame).verdict, FrameVerdict.accepted);
       expect(h.feed(frame).verdict, FrameVerdict.duplicate);
       expect(h.feed(frame).verdict, FrameVerdict.duplicate);
-      expect(h.engine.snapshot.acceptedFrames, 1);
+      expect(h.engine.snapshot.acceptedFrames, 2, reason: 'plus the primer');
       expect(h.created, 0);
     });
 
     test('a late older frame does not erase newer progress', () {
-      final h = _Harness();
+      final h = Rig();
       final old = h.seq.next(inlet: 5, outlet: 5);
-      h.suspect(4); // the first has no interval; the streak starts on the 2nd
-      expect(h.feed(old).verdict, FrameVerdict.outOfOrder);
-      h.suspect(4);
-      expect(h.created, 1, reason: '30 s of newer consecutive abnormal frames');
-    });
-
-    test('a long telemetry outage breaks a sustained streak', () {
-      final h = _Harness();
-      h.suspect(5);
-      final late = h.run(
-        1,
-        inlet: 6,
-        outlet: 4,
-        step: const Duration(hours: 1),
-      );
-      expect(late.single.flow!.status, FlowIntervalStatus.gap);
+      h.feed(old);
+      final late = PipeTelemetry.fromSnapshotValue(
+        firmwareFrame(
+          at: old.recordedAt!.subtract(const Duration(seconds: 1)),
+          uptimeMs: 1000,
+          inletTotal: 0,
+          outletTotal: 0,
+        ),
+      )!;
       h.suspect(3);
-      expect(h.created, 0, reason: 'an hour apart is not sustained');
+      expect(h.feed(late).verdict, FrameVerdict.outOfOrder);
+      h.suspect(4);
+      expect(h.created, 1);
     });
 
     test('an empty object is not a healthy normal frame', () {
-      final h = _Harness();
+      final h = Rig();
       final result = h.feed(
         PipeTelemetry.fromSnapshotValue(<String, Object?>{})!,
         now: daytime,
       );
       expect(result.verdict, FrameVerdict.undated);
       expect(result.classification, isNull);
-      expect(result.snapshot.display, MonitoringDisplay.waiting);
     });
 
     test('stale frames are shown as stale and never classified', () {
-      final h = _Harness();
+      final h = Rig();
       final frame = h.seq.next(inlet: 6, outlet: 4);
       final result = h.feed(
         frame,
@@ -240,24 +315,20 @@ void main() {
       expect(result.classification, isNull);
     });
 
-    test('a board reboot breaks the streak and the counters restart', () {
-      final h = _Harness();
+    test('a long telemetry outage breaks a sustained streak', () {
+      final h = Rig();
       h.suspect(5);
-      h.seq.reboot();
-      final rebooted = h.suspect(1).single;
-      expect(rebooted.flow!.status, FlowIntervalStatus.reboot);
-      h.suspect(4);
-      expect(h.created, 0);
-      h.suspect(4);
-      expect(h.created, 1, reason: 'sustained again after the reboot');
+      final late = h.run(1, step: const Duration(hours: 1)).single;
+      expect(late.flow!.status, FlowIntervalStatus.gap);
+      h.suspect(3);
+      expect(h.created, 0, reason: 'an hour apart is not sustained');
     });
   });
 
   group('refresh, restart and configuration', () {
     test('refreshing never advances a sustained streak', () {
-      final h = _Harness();
-      final results = h.suspect(3);
-      final last = results.last.snapshot;
+      final h = Rig();
+      final last = h.suspect(3).last.snapshot;
       var now = h.seq.at;
       for (var i = 0; i < 100; i++) {
         now = now.add(const Duration(seconds: 1));
@@ -269,25 +340,22 @@ void main() {
     });
 
     test('a restart does not continue an interrupted streak', () {
-      final h = _Harness();
-      h.suspect(6); // 25 s of a 30 s streak
+      final h = Rig();
+      h.suspect(5); // 20 s of a 30 s streak
       h.engine = MonitoringEngine(
-        config: _defaults,
-        source: TelemetrySource.live,
+        config: rigDefaults,
         startedAt: h.seq.at,
         armed: h.engine.armed,
       );
-      h.suspect(3);
-      expect(h.created, 0);
-      h.suspect(5);
-      expect(h.created, 1);
+      h.suspect(4);
+      expect(h.created, 0, reason: 'a new engine needs three recordings');
     });
 
     test('a configuration change restarts the streak', () {
-      final h = _Harness();
-      h.suspect(6);
+      final h = Rig();
+      h.suspect(5);
       h.engine.updateConfig(
-        _defaults.copyWith(
+        rigDefaults.copyWith(
           settings: DetectionSettings.defaults.copyWith(
             flowAbsoluteToleranceLpm: 0.4,
           ),
@@ -299,33 +367,33 @@ void main() {
     });
 
     test('an unchanged configuration does not restart the streak', () {
-      final h = _Harness();
-      h.suspect(6);
+      final h = Rig();
+      h.suspect(5);
       h.engine.updateConfig(DetectionConfig.defaults('household-1'), h.seq.at);
       h.suspect(2);
       expect(h.created, 1);
     });
 
     test('the settling window shows readings without counting them', () {
-      final h = _Harness(
-        config: _defaults.copyWith(
+      final h = Rig(
+        config: rigDefaults.copyWith(
           settings: DetectionSettings.defaults.copyWith(
-            settlingWindow: const Duration(seconds: 20),
+            settlingWindow: const Duration(seconds: 25),
           ),
         ),
       );
-      final early = h.suspect(3);
+      final early = h.suspect(2);
       expect(early.last.snapshot.settling, isTrue);
       expect(early.last.classification!.level, MonitoringLevel.suspect);
       h.suspect(6);
-      expect(h.created, 0, reason: 'only 25 s counted after settling');
+      expect(h.created, 0, reason: 'only 20 s counted after settling');
       h.suspect(2);
       expect(h.created, 1);
     });
 
     test('pausing and resuming interrupts the streak', () {
-      final h = _Harness();
-      h.suspect(6);
+      final h = Rig();
+      h.suspect(5);
       h.engine.interrupt(h.seq.at, connection: MonitoringConnection.paused);
       expect(h.engine.snapshot.display, MonitoringDisplay.paused);
       h.suspect(3);
@@ -335,8 +403,8 @@ void main() {
 
   group('resolution, recovery and rearm', () {
     test('resolving during an unchanged condition does not re-alert', () {
-      final h = _Harness();
-      h.suspect(8);
+      final h = Rig();
+      h.suspect(7);
       expect(h.created, 1);
       h.resolve();
       h.suspect(30);
@@ -344,28 +412,37 @@ void main() {
     });
 
     test('a brief recovery is not enough to rearm', () {
-      final h = _Harness();
-      h.suspect(8);
+      final h = Rig();
+      h.suspect(7);
       h.resolve();
       h.normal(6); // 30 s < 60 s rearm
-      h.suspect(8);
+      h.suspect(9); // two frames to rebuild three TDOA recordings
       expect(h.created, 1);
     });
 
     test('after a full recovery the condition may raise a new incident', () {
-      final h = _Harness();
-      h.suspect(8);
+      final h = Rig();
+      h.suspect(7);
       h.resolve();
       h.normal(14); // > 60 s of normal readings
-      h.suspect(8);
+      h.suspect(9); // two frames to rebuild three TDOA recordings
       expect(h.created, 2);
     });
 
+    test('advisory readings are not a recovery', () {
+      final h = Rig();
+      h.suspect(7);
+      h.resolve();
+      h.hydraulic(20);
+      h.suspect(9); // two frames to rebuild three TDOA recordings
+      expect(h.created, 1);
+    });
+
     test('a return after recovery while still open is one recurrence', () {
-      final h = _Harness();
-      h.suspect(8);
+      final h = Rig();
+      h.suspect(7);
       h.normal(14);
-      h.suspect(8);
+      h.suspect(9); // two frames to rebuild three TDOA recordings
       expect(h.created, 1);
       expect(h.count(IncidentAction.recur), 1);
       h.suspect(20);
@@ -374,41 +451,39 @@ void main() {
     });
 
     test('a return without recovery only refreshes the open incident', () {
-      final h = _Harness();
-      h.suspect(8);
+      final h = Rig();
+      h.suspect(7);
       h.normal(3);
-      h.suspect(8);
+      h.suspect(15);
       expect(h.count(IncidentAction.recur), 0);
       expect(h.count(IncidentAction.touch), greaterThan(0));
       expect(h.notifications, 1);
     });
 
-    test(
-      'worsening to Leak Detected after a resolved suspect opens a new incident',
-      () {
-        final h = _Harness();
-        h.suspect(8);
-        h.resolve();
-        h.leak(8);
-        expect(h.created, 2);
-        expect(h.open!.isLeak, isTrue);
-      },
-    );
+    test('worsening to Leak Detected after a resolved suspect opens anew', () {
+      final h = Rig();
+      h.suspect(7);
+      h.resolve();
+      h.corroborated(5);
+      expect(h.created, 2);
+      expect(h.open!.isLeak, isTrue);
+    });
 
-    test('telemetry loss never resolves an open incident', () {
-      final h = _Harness();
-      h.leak(8);
+    test('telemetry loss and valve closure never resolve an incident', () {
+      final h = Rig();
+      h.corroborated(5);
       final open = h.open;
-      h.run(1, inlet: 6, outlet: 4, step: const Duration(hours: 2));
+      // The valve closes: no flow, no vibration source.
+      h.normal(30);
+      h.run(1, wave: false, step: const Duration(hours: 2));
       h.engine.refresh(h.seq.at.add(const Duration(hours: 1)));
-      expect(h.open, isNotNull);
       expect(h.open!.id, open!.id);
       expect(h.engine.snapshot.display, MonitoringDisplay.stale);
     });
 
     test('touch updates are throttled to avoid a write per frame', () {
-      final h = _Harness();
-      h.suspect(8);
+      final h = Rig();
+      h.suspect(7);
       h.suspect(24); // two minutes more
       expect(h.count(IncidentAction.touch), inInclusiveRange(1, 2));
     });

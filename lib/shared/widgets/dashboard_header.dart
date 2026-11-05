@@ -63,7 +63,7 @@ class DashboardHeader extends StatelessWidget {
           Text(
             isAdmin
                 ? 'Monitor conditions. Prioritize action.'
-                : 'Readings and alerts, together.',
+                : 'Live readings from the sensors on your pipe.',
             style: TextStyle(
               fontSize: 13,
               height: 1.5,

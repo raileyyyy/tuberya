@@ -18,14 +18,12 @@ class AppNotification {
     required this.createdAt,
     this.readAt,
     this.origin = NotificationOrigin.server,
-    this.isSimulated = false,
     this.event,
   });
   final String id, alertId, title, body;
   final DateTime createdAt;
   final DateTime? readAt;
   final NotificationOrigin origin;
-  final bool isSimulated;
 
   /// For device entries: created, escalated or recurred.
   final String? event;
@@ -61,7 +59,6 @@ class AppNotification {
     'body': body,
     'created_at': createdAt.millisecondsSinceEpoch,
     'read_at': readAt?.millisecondsSinceEpoch,
-    'simulated': isSimulated,
     'event': event,
   };
 
@@ -85,7 +82,6 @@ class AppNotification {
       createdAt: DateTime.fromMillisecondsSinceEpoch(created),
       readAt: read is int ? DateTime.fromMillisecondsSinceEpoch(read) : null,
       origin: NotificationOrigin.device,
-      isSimulated: row['simulated'] == true,
       event: row['event'] is String ? row['event'] as String : null,
     );
   }
@@ -98,7 +94,6 @@ class AppNotification {
     createdAt: createdAt,
     readAt: readAt ?? at,
     origin: origin,
-    isSimulated: isSimulated,
     event: event,
   );
 

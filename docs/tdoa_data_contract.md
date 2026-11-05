@@ -1,7 +1,7 @@
 # TDOA data contract and firmware integration
 
 **Schema version:** 1 (draft)
-**Status:** Implemented in the app and checked against simulated recordings only. Not yet validated on hardware. Every acceptance threshold is provisional. No calibrated hardware values exist yet.
+**Status:** Implemented in the app (TDOA panel and vibration-led detection) and checked against simulated recordings only. Not yet validated on hardware. Every acceptance threshold is provisional. No calibrated hardware values exist yet.
 **Firmware reference:** `tuberya_final.ino`. This document describes changes to it but does not make them.
 
 ---
@@ -13,14 +13,21 @@
 | TDOA processor (cross-correlation, delay, position, rejection) | `lib/core/tdoa/tdoa_processor.dart` |
 | Recording model and contract parser (this schema) | `lib/core/tdoa/tdoa_recording.dart` |
 | Calibration and provisional thresholds | `lib/core/tdoa/tdoa_config.dart` |
-| Deterministic simulator | `lib/core/tdoa/tdoa_simulation.dart` |
+| Deterministic synthetic recordings (tests only) | `test/support/tdoa_simulation.dart` |
 | Live state (database nodes → display state) | `lib/models/tdoa_live_state.dart` |
 | Firebase listener | `lib/services/tdoa_service.dart` |
-| UI (Admin → Analysis → Leak Localization) | `lib/shared/widgets/tdoa_localization_panel.dart` |
+| UI (Admin → Analysis → Leak localization) | `lib/shared/widgets/tdoa_localization_panel.dart` |
 
 The app reads two new Realtime Database nodes, `water_monitoring/tdoa/latest` and `water_monitoring/tdoa/calibration`. It does not change how `water_monitoring/current` and `water_monitoring/history` are read or written. While `tdoa/latest` is empty, the panel shows **"Waiting for compatible sensor recordings"**.
 
-Simulation runs only when an admin switches the panel to **Simulation**. It generates recordings in the app, labels every result "Simulated result", and never writes to Firebase or feeds the live state.
+The same recordings also drive vibration-led leak detection (`MonitoringService` subscribes to them, see [detection_policy.md](detection_policy.md)):
+
+- **V**, abnormal vibration: each sensor's processed waveform RMS is compared with its own non-leak baseline.
+- **T**, reliable TDOA: three consecutive recordings with agreeing locations.
+
+That needs the optional `operating_condition` and `accel_filter` fields (section 4) and the `detection_baselines` entries in the calibration node (section 5). Without them, abnormal vibration is reported unavailable.
+
+The panel has no simulation mode. Synthetic recordings are generated only by the automated tests and never by the app.
 
 ---
 
@@ -160,7 +167,7 @@ Distances and delays are null on rejected results. The correlation score is kept
 }
 ```
 
-To print a full, valid example payload (`int16_base64` encoding, simulated samples), run `dart run tool/tdoa_simulation.dart --json sourceNearA`.
+The data contract tests in `test/tdoa/tdoa_data_contract_test.dart` build full, valid payloads (`int16_base64` encoding, synthetic samples) and parse them back.
 
 ### Top-level fields
 
@@ -168,7 +175,9 @@ To print a full, valid example payload (`int16_base64` encoding, simulated sampl
 |---|---|---|---|---|
 | `schema_version` | int | – | yes | Must be `1`. |
 | `recording_id` | string | – | yes | Unique per capture, for example device ID plus a counter. |
-| `device_id` | string | – | no | Which ESP32 made the recording. |
+| `device_id` | string | – | no | Which ESP32 made the recording. Needed for detection: baselines are matched on it. |
+| `operating_condition` | string | – | no | The rig condition declared during capture, for example `V2` for a valve setting. The device cannot observe valve positions, so the capture tool or operator writes this; it is a declaration, not a measurement. Detection picks the matching non-leak baseline by it, and a change between recordings is treated as a known valve movement (10 s settling, confirmation restarts). Without it, V and P are unavailable. |
+| `accel_filter` | string | – | no | The accelerometer filter set on both sensors, for example `mpu6050_dlpf_260hz`. It must equal the baseline's `accel_filter`. |
 | `captured_at_ms` | int | ms since Unix epoch | yes | Device wall-clock time when capture started, from NTP. The app shows it as the **measurement time**. It is never used in the delay calculation. |
 | `uploaded_at` | server timestamp | ms since Unix epoch | no | Shown only as "Uploaded". Never used for timing. |
 | `timing.clock` | string | – | yes | Name of the clock that produced `first_sample_us`, for example `esp_timer_us`. |
@@ -233,13 +242,52 @@ Any missing required field, wrong type, wrong `schema_version`, wrong units, a `
 
 There are **no defaults** for spacing or speed. Until both are present and positive, the panel shows **"Calibration required"** and computes no location. `timing_bias_s` is defined as `measuredDelay − trueDelay`. Live results show **"Awaiting hardware validation"** until `hardware_validated` and `thresholds.validated` are both `true`.
 
+### Detection baselines and policy (same node)
+
+```json
+{
+  "detection_baselines": {
+    "V2": {
+      "baseline_id": "rig-v2-2026-11-02",
+      "operating_condition": "V2",
+      "device_id": "tuberya-esp32-01",
+      "sensor_a_id": "mpu6050_a",
+      "sensor_b_id": "mpu6050_b",
+      "axis": "z",
+      "sample_rate_hz": 1000.0,
+      "sample_count": 2048,
+      "accel_filter": "mpu6050_dlpf_260hz",
+      "processing": "mean_removed_rms_v1",
+      "rms_p99_a_m_s2": <measured>,
+      "rms_p99_b_m_s2": <measured>,
+      "recording_count": <number of non-leak recordings used>,
+      "pressure_mean_psi": <measured, optional>,
+      "pressure_stddev_psi": <measured, optional>,
+      "measured_at_ms": <optional>
+    }
+  },
+  "detection_policy": { "min_correlation_score": 0.6, "validated": false }
+}
+```
+
+- **One baseline per operating condition**, keyed by the condition name, which must equal its `operating_condition`. It must be **measured** on the rig with the non-leak pipe, using the same device, sensors, axis, sample rate, window length and filter as live captures:
+  - `rms_p99_*` is the 99th percentile of each sensor's mean-removed waveform RMS (`processing: "mean_removed_rms_v1"`) across those recordings.
+  - `pressure_mean_psi` and `pressure_stddev_psi` come from non-leak telemetry at that condition. Give both or neither.
+- **There are no defaults.** An entry with a missing or invalid field is skipped and reported. A recording with no matching, compatible baseline gets no V.
+- **`detection_policy` overrides the proposed thresholds and timings.** The keys are listed in [detection_policy.md](detection_policy.md#policy-settings-and-baselines). An invalid override falls back to the proposed policy with a reported problem.
+- **Any change to this node restarts confirmation**, so time never accumulates across changed baselines or calibration.
+
 > Note: the current firmware uses `NoAuth`, which relies on open database rules. With open rules, anyone could also change the calibration node. Tighten the rules before field use.
 
 ---
 
 ## 6. Required firmware changes
 
-These changes are **not** made in this task. `tuberya_final.ino` is unchanged.
+Firmware `tuberya-final-wavecap-1` (flashed) implements a first version over USB serial instead of a direct Firebase write: a buffered 2048-sample capture at 1 kHz, single signed axis, the same filter on both sensors, data-ready detection, and NTP wall time. The laptop tool `tool/rig/waveform_capture.py` turns it into this contract and uploads it only when asked. `tuberya-final-wavecap-2` (in the repository, not flashed) also captures every 15 s and uploads directly. See [waveform_capture.md](waveform_capture.md).
+
+When NTP has not synced, the tool sets `captured_at_ms` from the PC clock minus the device time elapsed since the first sample. The capture sidecar records which source was used.
+
+On the rig (1 Nov 2026) every recording was flagged: the two MPU6050 clocks run 0.17 % apart (about 3.4 ms of drift per window), and the sensors are 0.32 m apart, below the spacing rule. No recording has produced a location, and flagged recordings uploaded for the demo are not TDOA evidence. The items below remain the reference for a direct-upload capture mode.
 
 1. **Keep the existing uploads.** Leave the 5 s `current` and `history` payloads unchanged so that current monitoring keeps working. Add TDOA as a separate capture mode.
 2. **Sample uniformly and fast.** Sample from a hardware timer or `esp_timer` at a fixed rate, not from `millis()` polling every 20 ms. The MPU6050 accelerometer outputs at most 1 kHz. Pick `fs` so that `(L / v) · fs` is comfortably above 4. That needs the calibrated `v`, so confirm it on the bench.
@@ -249,11 +297,12 @@ These changes are **not** made in this task. `tuberya_final.ino` is unchanged.
 6. **Buffer one capture.** For example, 2048 samples per channel, about 2 s at 1 kHz, which is 8 KB as int16 for both channels together. While capturing, do not service Wi-Fi or Firebase, or run the capture in a dedicated FreeRTOS task, so network work cannot delay samples. Count late or missed samples in `dropped_samples`.
 7. **Use wall-clock time.** Sync with NTP (`configTime`) and stamp `captured_at_ms` when capture starts.
 8. **Encode and upload.** Use `int16_base64` (or `float_array` during bring-up) and write it with `Database.set` to `/water_monitoring/tdoa/latest`. Build the JSON string with `reserve()` or stream it, to avoid heap fragmentation.
-9. **Decide the trigger policy.** Options include a periodic capture during inactive hours, a capture when the 5 s RMS rises, or an on-request flag. This is a product decision that is still open.
+9. **Decide the trigger policy.** Options include a periodic capture during inactive hours, a capture when the 5 s RMS rises, or an on-request flag. This is a product decision that is still open. For leak *confirmation*, recordings must arrive at least every ~10 s (`waveform_max_age_s`, `waveform_max_interval_s`): the leak rules need three consecutive recordings and a fresh one for every telemetry frame they count.
 10. **Measure the clock behaviour of the sensors.** Each MPU6050 samples on its own internal oscillator. Polling the data registers from the ESP32 returns that chip's latest internal sample, which adds timing uncertainty of up to one internal sample period per channel. Its phase can also drift during a capture.
     - A *constant* offset can be removed through `timing_bias_s`. Jitter and drift cannot.
     - Measure this on the bench. If it is significant, consider data-ready interrupts with per-sample timestamps, or a shared external clock on `CLKIN` if the breakout exposes it.
     - If each sensor's internal FIFO is used instead, the two sample rates will differ slightly. That would need a schema v2 with per-channel rates.
+11. **Declare the operating condition and filter.** Write `operating_condition` and `accel_filter` with every recording (section 4), so detection can choose the right baseline.
 
 ---
 
@@ -268,10 +317,8 @@ These changes are **not** made in this task. `tuberya_final.ino` is unchanged.
 
 ---
 
-## 8. Running the simulation and tests
+## 8. Running the tests
 
-- **In the app:** Admin → **Analysis** → Leak Localization → **Simulation**, then pick a scenario. Each scenario shows its simulated true source next to the estimate.
-- **Command line:** `dart run tool/tdoa_simulation.dart` prints every scenario and its outcome. `dart run tool/tdoa_simulation.dart --json sourceNearA` prints a full contract payload.
-- **Tests:** `flutter test test/tdoa`. There are four files: processor, data contract and live state, simulation, and panel UI.
+- **Tests:** `flutter test test/tdoa`. There are four files: processor, data contract and live state, synthetic recordings, and panel UI.
 
-The simulation uses illustrative values: 10 m spacing, 500 m/s, 1 kHz and 2048 samples. **These are not TuBerya hardware values and must not be used as calibration.**
+The synthetic test recordings use illustrative values: 10 m spacing, 500 m/s, 1 kHz and 2048 samples. **These are not TuBerya hardware values and must not be used as calibration.**

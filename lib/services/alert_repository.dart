@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import '../core/detection/leak_classifier.dart';
 import '../features/auth/auth_service.dart';
 import '../models/app_notification.dart';
 import '../models/leak_alert.dart';
@@ -33,7 +32,6 @@ Stream<AlertFeed> combineAlertFeed({
   required Stream<List<LeakAlert>> server,
   required Stream<List<LeakAlert>> device,
   String? status,
-  bool includeSimulated = true,
 }) {
   late final StreamController<AlertFeed> controller;
   StreamSubscription<List<LeakAlert>>? serverSub;
@@ -47,7 +45,6 @@ Stream<AlertFeed> combineAlertFeed({
     final byKey = <String, LeakAlert>{};
     for (final alert in [...?serverAlerts, ...deviceAlerts!]) {
       if (status != null && alert.status != status) continue;
-      if (!includeSimulated && alert.isSimulated) continue;
       byKey[alert.key] = alert;
     }
     final alerts = byKey.values.toList()
@@ -99,8 +96,7 @@ Stream<AlertFeed> combineAlertFeed({
 /// Server records come from Firestore `alerts` (written only by the
 /// undeployed server function; clients cannot create them). Device records
 /// are incidents this app classified, stored on this device for the
-/// signed-in account and household. Simulated incidents are included only
-/// while simulation mode is on, and are always labelled.
+/// signed-in account and household.
 class AlertRepository {
   AlertRepository._();
 
@@ -131,8 +127,7 @@ class AlertRepository {
     final store = MonitoringService.instance.store;
     final scope = MonitoringService.instance.scope;
     if (store == null || scope == null) return null;
-    return store.incident(scope.withSource(TelemetrySource.live), id) ??
-        store.incident(scope.withSource(TelemetrySource.simulation), id);
+    return store.incident(scope, id);
   }
 
   /// Only approved administrators may resolve.

@@ -26,7 +26,6 @@ class AnalysisScreen extends StatefulWidget {
 class _AnalysisScreenState extends State<AnalysisScreen> {
   AnalyticsPeriod _period = AnalyticsPeriod.last7Days;
   DateTimeRange? _custom;
-  bool _includeSimulated = false;
 
   // Created once so period changes do not resubscribe the live streams.
   late final _tdoaStates = TdoaService.instance.watchLive();
@@ -79,7 +78,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const AppSectionHeader(
-                title: 'Leak Localization',
+                title: 'Leak localization',
                 subtitle: 'Time difference of arrival between Sensor A and B',
               ),
               const SizedBox(height: 12),
@@ -91,7 +90,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               ),
               const SizedBox(height: 26),
               const AppSectionHeader(
-                title: 'Incident Analytics',
+                title: 'Incident analytics',
                 subtitle: 'Server alerts and incidents recorded on this device',
               ),
               const SizedBox(height: 12),
@@ -109,13 +108,6 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-              FilterChip(
-                label: const Text('Include simulated incidents'),
-                selected: _includeSimulated,
-                onSelected: (value) =>
-                    setState(() => _includeSimulated = value),
-              ),
               const SizedBox(height: 16),
               StreamBuilder<AlertFeed>(
                 stream: _incidents,
@@ -124,7 +116,6 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                   final summary = IncidentAnalytics.summarize(
                     incidents: feed?.alerts ?? const [],
                     range: range,
-                    includeSimulated: _includeSimulated,
                     observations: MonitoringService.instance
                         .hourlyObservations(),
                   );
@@ -210,12 +201,11 @@ class _AnalyticsBody extends StatelessWidget {
           '${summary.range.label}: ${Helpers.formatDateTime(summary.range.start)} – '
           '${Helpers.formatDateTime(summary.range.end)}. '
           '${summary.leakIncidents} Leak Detected · ${summary.suspectIncidents} Suspect'
-          '${average == null ? '' : ' · average time to resolve ${ReportGenerator.formatDuration(average)}'}'
-          '${summary.excludedSimulated == 0 ? '' : ' · ${summary.excludedSimulated} simulated excluded'}.',
+          '${average == null ? '' : ' · average time to resolve ${ReportGenerator.formatDuration(average)}'}.',
           style: note,
         ),
         const SizedBox(height: 26),
-        const AppSectionHeader(title: 'Incidents Over Time'),
+        const AppSectionHeader(title: 'Incidents over time'),
         const SizedBox(height: 12),
         Container(
           height: 160,
@@ -258,7 +248,7 @@ class _AnalyticsBody extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 26),
-        const AppSectionHeader(title: 'Average Pressure (PSI)'),
+        const AppSectionHeader(title: 'Average pressure (PSI)'),
         const SizedBox(height: 12),
         Container(
           height: 140,
@@ -292,10 +282,9 @@ class _AnalyticsBody extends StatelessWidget {
         Text(
           'Incidents come from server alert records and from incidents this '
           'app classified on this device for your account; device incidents '
-          'are not synchronized between devices. Simulated incidents are '
-          'excluded unless included above. Pressure averages use only fresh, '
-          'deduplicated frames received while the app was open, stored as '
-          'hourly aggregates for the current telemetry source.',
+          'are not synchronized between devices. Pressure averages use only '
+          'fresh, deduplicated frames received while the app was open, stored '
+          'as hourly aggregates.',
           style: note,
         ),
       ],
@@ -412,23 +401,14 @@ class _AnalysisStatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(Icons.trending_up_rounded, size: 14, color: trendColor),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  trendText,
-                  style: TextStyle(
-                    color: trendColor,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+          Text(
+            trendText,
+            style: TextStyle(
+              color: trendColor,
+              fontSize: 11.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

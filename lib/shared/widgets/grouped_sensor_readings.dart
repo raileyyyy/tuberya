@@ -138,17 +138,13 @@ class GroupedSensorReadings extends StatelessWidget {
 }
 
 bool _shows(SensorNode? sensor) =>
-    sensor != null &&
-    (sensor.isOnline || sensor.isSimulated) &&
-    sensor.hasValue;
+    sensor != null && sensor.isOnline && sensor.hasValue;
 
 String _reading(SensorNode? sensor, {int precision = 1}) =>
     _shows(sensor) ? sensor!.lastValue!.toStringAsFixed(precision) : '—';
 
 String _source(SensorNode? sensor) => sensor == null
     ? 'Unavailable'
-    : sensor.isSimulated
-    ? 'Simulated'
     : sensor.isOnline
     ? 'Online'
     : 'Offline';
@@ -205,8 +201,6 @@ class _DifferenceTile extends StatelessWidget {
     final difference = available
         ? inlet!.lastValue! - outlet!.lastValue!
         : null;
-    final simulated =
-        (inlet?.isSimulated ?? false) || (outlet?.isSimulated ?? false);
     final tertiary = ThemeColors.getTextTertiary(context);
     return DashboardSurface(
       padding: 16,
@@ -236,11 +230,7 @@ class _DifferenceTile extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            difference == null
-                ? 'Unavailable'
-                : simulated
-                ? 'Simulated · same interval'
-                : 'Derived · same interval',
+            difference == null ? 'Unavailable' : 'Derived · same interval',
             style: TextStyle(fontSize: 10, height: 1.4, color: tertiary),
           ),
         ],
@@ -276,9 +266,8 @@ class _ReadingSource extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final source = _source(sensor);
-    final available =
-        sensor != null && (sensor!.isOnline || sensor!.isSimulated);
-    final color = sensor != null && sensor!.isOnline && !sensor!.isSimulated
+    final available = sensor?.isOnline ?? false;
+    final color = available
         ? ThemeColors.getPrimary(context)
         : ThemeColors.getTextTertiary(context);
     return Wrap(
@@ -287,11 +276,7 @@ class _ReadingSource extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Icon(
-          sensor?.isSimulated == true
-              ? Icons.science_outlined
-              : available
-              ? Icons.sensors_rounded
-              : Icons.sensors_off_rounded,
+          available ? Icons.sensors_rounded : Icons.sensors_off_rounded,
           size: 11,
           color: color,
         ),

@@ -7,38 +7,28 @@ import '../core/detection/leak_classifier.dart';
 import '../models/app_notification.dart';
 import '../models/leak_alert.dart';
 
-/// Isolates device-local records by signed-in account, household and
-/// telemetry source. Records from one scope are never visible in another.
+/// Isolates device-local records by signed-in account and household.
+/// Records from one scope are never visible in another.
 class StorageScope {
-  const StorageScope({
-    required this.accountId,
-    required this.householdId,
-    required this.source,
-  });
+  const StorageScope({required this.accountId, required this.householdId});
 
   final String accountId;
   final String householdId;
-  final TelemetrySource source;
 
+  /// The trailing `live` segment predates the removal of simulation mode
+  /// and is kept so records already on the device stay readable.
   String get prefix =>
       'tuberya.v1/${Uri.encodeComponent(accountId)}/'
-      '${Uri.encodeComponent(householdId)}/${source.wireValue}';
-
-  StorageScope withSource(TelemetrySource source) => StorageScope(
-    accountId: accountId,
-    householdId: householdId,
-    source: source,
-  );
+      '${Uri.encodeComponent(householdId)}/live';
 
   @override
   bool operator ==(Object other) =>
       other is StorageScope &&
       other.accountId == accountId &&
-      other.householdId == householdId &&
-      other.source == source;
+      other.householdId == householdId;
 
   @override
-  int get hashCode => Object.hash(accountId, householdId, source);
+  int get hashCode => Object.hash(accountId, householdId);
 }
 
 /// Hourly aggregate of accepted (fresh, deduplicated) frames. Only these
@@ -315,30 +305,30 @@ class LocalMonitoringStore {
     yield* _controller(scope, 'hourly').stream.map((_) => hourly(scope));
   }
 
-  // ── Preferences ────────────────────────────────────────────────────────
+  // ── Cleanup ────────────────────────────────────────────────────────────
 
-  /// Simulation mode is a per-account choice on this device.
-  bool simulationEnabled(String accountId) =>
-      _prefs.getBool(
-        'tuberya.v1/${Uri.encodeComponent(accountId)}/simulation',
-      ) ??
-      false;
+  /// Removes everything the retired simulation mode left on this device:
+  /// its per-account switch and scenario, and the generated incidents,
+  /// inbox entries, rearm state and hourly observations it stored.
+  /// Live records are untouched.
+  Future<void> purgeRetiredSimulationData() async {
+    for (final key in _prefs.getKeys().toList()) {
+      if (isRetiredSimulationKey(key)) await _prefs.remove(key);
+    }
+  }
 
-  Future<void> setSimulationEnabled(String accountId, bool enabled) =>
-      _prefs.setBool(
-        'tuberya.v1/${Uri.encodeComponent(accountId)}/simulation',
-        enabled,
-      );
-
-  String? simulationScenario(String accountId) => _prefs.getString(
-    'tuberya.v1/${Uri.encodeComponent(accountId)}/simulation_scenario',
-  );
-
-  Future<void> setSimulationScenario(String accountId, String scenario) =>
-      _prefs.setString(
-        'tuberya.v1/${Uri.encodeComponent(accountId)}/simulation_scenario',
-        scenario,
-      );
+  /// Account settings were `tuberya.v1/{account}/simulation` and
+  /// `…/simulation_scenario`; records were `tuberya.v1/{account}/
+  /// {household}/simulation/…`. Account and household ids are URI-encoded,
+  /// so they never contain a `/`.
+  static bool isRetiredSimulationKey(String key) {
+    final parts = key.split('/');
+    if (parts.first != 'tuberya.v1') return false;
+    if (parts.length == 3) {
+      return parts[2] == 'simulation' || parts[2] == 'simulation_scenario';
+    }
+    return parts.length >= 5 && parts[3] == 'simulation';
+  }
 
   StreamController<void> _controller(StorageScope scope, String kind) =>
       _changes.putIfAbsent(

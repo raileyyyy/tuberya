@@ -222,15 +222,8 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
   static String _alertKey(LeakAlert alert) => 'alert:${alert.key}';
   static String _reportKey(ReportEntry report) => 'report:${report.id}';
 
-  List<LeakAlert> get _liveAlerts =>
-      widget.alerts.where((a) => !a.isSimulated).toList();
-  List<LeakAlert> get _simulatedAlerts =>
-      widget.alerts.where((a) => a.isSimulated).toList();
-
-  /// "Select all" never includes simulated incidents; they must be ticked
-  /// one by one and are labelled SIMULATED in the report.
   List<String> get _allKeys => [
-    ..._liveAlerts.map(_alertKey),
+    ...widget.alerts.map(_alertKey),
     ...widget.reports.map(_reportKey),
   ];
 
@@ -297,7 +290,7 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
       contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
       content: SizedBox(
         width: double.maxFinite,
-        child: total + _simulatedAlerts.length == 0
+        child: total == 0
             ? const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text('No sensor alerts or resident reports yet.'),
@@ -319,12 +312,12 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
                     child: ListView(
                       shrinkWrap: true,
                       children: [
-                        if (_liveAlerts.isNotEmpty) ...[
+                        if (widget.alerts.isNotEmpty) ...[
                           _sectionLabel(
                             context,
-                            'Sensor alerts (${_liveAlerts.length})',
+                            'Sensor alerts (${widget.alerts.length})',
                           ),
-                          for (final alert in _liveAlerts)
+                          for (final alert in widget.alerts)
                             _option(
                               context,
                               key: _alertKey(alert),
@@ -335,23 +328,6 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
                                   '${alert.segmentLabel} · '
                                   '${alert.isResolved ? 'Resolved' : 'Active'} · '
                                   '${alert.isDeviceIncident ? 'this device' : 'server record'}',
-                            ),
-                        ],
-                        if (_simulatedAlerts.isNotEmpty) ...[
-                          _sectionLabel(
-                            context,
-                            'Simulated incidents, not measurements (${_simulatedAlerts.length})',
-                          ),
-                          for (final alert in _simulatedAlerts)
-                            _option(
-                              context,
-                              key: _alertKey(alert),
-                              title:
-                                  'SIMULATED · ${alert.isLeakDetected ? 'Leak detected' : 'Suspect condition'}'
-                                  ' · ${Helpers.formatDateTime(alert.triggeredAt)}',
-                              subtitle:
-                                  '${alert.segmentLabel} · '
-                                  '${alert.isResolved ? 'Resolved' : 'Active'}',
                             ),
                         ],
                         if (widget.reports.isNotEmpty) ...[

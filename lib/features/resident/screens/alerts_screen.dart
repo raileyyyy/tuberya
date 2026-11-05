@@ -33,7 +33,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           leading: AppHeaderBackButton(
             onPressed: () => ResidentShell.switchTab(context, 0),
           ),
-          title: 'Active Alerts',
+          title: 'Active alerts',
           subtitle: 'Issues that need your attention',
         ),
         child: AppContentCard(
@@ -48,7 +48,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppSectionHeader(
-                    title: 'Current Issues',
+                    title: 'Open alerts',
                     subtitle:
                         snapshot.hasError ||
                             (feed?.serverUnavailable == true && alerts.isEmpty)
@@ -73,6 +73,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   else if (alerts.isEmpty)
                     EmptyState(
                       icon: Icons.notifications_none_rounded,
+                      actionLabel: 'Open dashboard',
+                      onAction: () => ResidentShell.switchTab(context, 0),
                       message: feed?.serverUnavailable == true
                           ? 'No open incidents are recorded on this device, and '
                                 'server alerts could not be loaded. Check the '

@@ -7,8 +7,16 @@ import '../../core/theme/theme_colors.dart';
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
-  const EmptyState({super.key, required this.icon, required this.message});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,11 +24,26 @@ class EmptyState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: ThemeColors.getTextTertiary(context)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(message, style: Theme.of(context).textTheme.bodyMedium),
+                  if (actionLabel != null && onAction != null)
+                    TextButton(
+                      onPressed: onAction,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(48, 40),
+                      ),
+                      child: Text(actionLabel!),
+                    ),
+                ],
+              ),
             ),
           ],
         ),

@@ -1,24 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme_colors.dart';
-import '../../../core/utils/dialog_helper.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../models/sensor_node.dart';
 import '../../../services/monitoring_service.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
-import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 
 class SensorConnectionsScreen extends StatelessWidget {
   const SensorConnectionsScreen({super.key});
-
-  void _showAddSensorInfo(BuildContext context) {
-    DialogHelper.showSnackbarSuccess(
-      context,
-      'New sensors are provisioned by your installer. Contact support to add one.',
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +21,7 @@ class SensorConnectionsScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
             ),
             title: 'Sensors',
-            subtitle: 'Manage connectivity and devices',
+            subtitle: 'Status of the sensors on your pipe',
           ),
           child: AppContentCard(
             child: StreamBuilder<List<SensorNode>>(
@@ -42,13 +33,11 @@ class SensorConnectionsScreen extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppSectionHeader(
-                      title: 'Connected Sensors',
-                      trailing: IconButton(
-                        onPressed: () => _showAddSensorInfo(context),
-                        tooltip: 'Add sensor',
-                        icon: const Icon(Icons.add_circle_outline_rounded),
-                      ),
+                    const AppSectionHeader(
+                      title: 'Your sensors',
+                      subtitle:
+                          'Your installer adds and replaces sensors. Contact '
+                          'them if one stays offline.',
                     ),
                     const SizedBox(height: 12),
                     if (sensors.isEmpty)
@@ -68,12 +57,6 @@ class SensorConnectionsScreen extends StatelessWidget {
                           child: _SensorConnectionCard(sensor: sensor),
                         ),
                       ),
-                    const SizedBox(height: 12),
-                    CustomButton(
-                      label: 'Back to Dashboard',
-                      isOutlined: true,
-                      onPressed: () => Navigator.pop(context),
-                    ),
                   ],
                 );
               },
@@ -104,14 +87,13 @@ class _SensorConnectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = sensor.isOnline && !sensor.isSimulated
+    final statusColor = sensor.isOnline
         ? ThemeColors.getNormal(context)
         : ThemeColors.getTextTertiary(context);
-    final statusLabel = sensor.isSimulated
-        ? 'simulated'
-        : (sensor.isOnline ? 'online' : 'offline');
+    final statusLabel = sensor.isOnline ? 'Online' : 'Offline';
     final readingColor = _readingColor(context);
     final history = MonitoringService.instance.recentValues(sensor.id);
+    final live = sensor.hasValue && sensor.isOnline;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -130,30 +112,13 @@ class _SensorConnectionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            sensor.label,
-                            style: TextStyle(
-                              color: ThemeColors.getTextPrimary(context),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          sensor.isSimulated
-                              ? Icons.science_outlined
-                              : (sensor.isOnline
-                                    ? Icons.check_circle_rounded
-                                    : Icons.cancel_rounded),
-                          color: statusColor,
-                          size: 16,
-                        ),
-                      ],
+                    Text(
+                      sensor.label,
+                      style: TextStyle(
+                        color: ThemeColors.getTextPrimary(context),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -210,7 +175,7 @@ class _SensorConnectionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                sensor.hasValue && (sensor.isOnline || sensor.isSimulated)
+                live
                     ? Helpers.formatReading(sensor.lastValue!, sensor.unit)
                     : '— ${sensor.unit}',
                 style: TextStyle(
@@ -223,7 +188,7 @@ class _SensorConnectionCard extends StatelessWidget {
               Expanded(
                 child: history.length < 2
                     ? Text(
-                        'Collecting trend data...',
+                        live ? 'Collecting trend data…' : 'No recent readings',
                         style: TextStyle(
                           color: ThemeColors.getTextTertiary(context),
                           fontSize: 12,
@@ -242,14 +207,14 @@ class _SensorConnectionCard extends StatelessWidget {
     switch (sensor.type) {
       case SensorNode.typeFlow:
         return sensor.position == SensorNode.positionOutlet
-            ? 'G1 Flow Sensor (outlet, after segment)'
-            : 'G1 Flow Sensor (inlet, before segment)';
+            ? 'G1 flow sensor (outlet, after segment)'
+            : 'G1 flow sensor (inlet, before segment)';
       case SensorNode.typePressure:
-        return 'Pressure Sensor';
+        return 'Pressure sensor';
       case SensorNode.typeVibration:
         return sensor.position != null
-            ? 'Vibration Sensor (Position ${sensor.position!.toUpperCase()})'
-            : 'Vibration Sensor';
+            ? 'Vibration sensor (position ${sensor.position!.toUpperCase()})'
+            : 'Vibration sensor';
       default:
         return 'Sensor';
     }

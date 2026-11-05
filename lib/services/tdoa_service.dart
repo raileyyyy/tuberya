@@ -65,7 +65,7 @@ class TdoaService {
         );
     } catch (error) {
       // No Firebase app (widget tests, misconfigured builds): live TDOA is
-      // unavailable, simulation keeps working.
+      // unavailable.
       debugPrint('TdoaService: unavailable — $error');
       _emit(const TdoaLiveState.unavailable());
     }

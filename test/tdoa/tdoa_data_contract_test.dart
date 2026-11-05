@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/tdoa/tdoa.dart';
 import 'package:tuberya/models/tdoa_live_state.dart';
 
+import '../support/tdoa_simulation.dart';
+
 /// What `tuberya_final.ino`'s `buildPayload` writes to
 /// `/water_monitoring/current` today: windowed RMS and peak of the unsigned
 /// magnitude, one latest x/y/z sample per sensor, and a server timestamp.
@@ -130,7 +132,6 @@ void main() {
         parsed.channelStartOffsetSeconds,
         closeTo(original.channelStartOffsetSeconds!, 1e-12),
       );
-      expect(parsed.isSimulated, isFalse);
     });
 
     test('int16 base64 decodes to the same m/s² values', () {
@@ -421,6 +422,48 @@ void main() {
         state.result!.hasRejection(TdoaRejectionCode.lowCorrelation),
         isTrue,
       );
+    });
+  });
+
+  group('detection fields (optional, schema 1)', () {
+    TdoaRecordingPair base() => TdoaSimulation.recording(
+      sourceFromAMeters: 2.7,
+      id: 'cond-1',
+      measuredAt: DateTime.utc(2026, 11, 1, 2),
+    );
+
+    test('operating condition and filter round-trip', () {
+      final r = base();
+      final json = TdoaRecordingPair(
+        recordingId: r.recordingId,
+        deviceId: r.deviceId,
+        measuredAt: r.measuredAt,
+        sampleRateHz: r.sampleRateHz,
+        clock: r.clock,
+        a: r.a,
+        b: r.b,
+        operatingCondition: 'V2',
+        accelFilter: 'mpu6050_dlpf_260hz',
+      ).toContractJson();
+      expect(json['operating_condition'], 'V2');
+      final parsed = TdoaRecordingPair.fromSnapshotValue(json).recording!;
+      expect(parsed.operatingCondition, 'V2');
+      expect(parsed.accelFilter, 'mpu6050_dlpf_260hz');
+    });
+
+    test('older recordings without them still parse', () {
+      final json = base().toContractJson();
+      expect(json.containsKey('operating_condition'), isFalse);
+      final parsed = TdoaRecordingPair.fromSnapshotValue(json).recording!;
+      expect(parsed.operatingCondition, isNull);
+      expect(parsed.accelFilter, isNull);
+    });
+
+    test('a non-string condition makes the recording incompatible', () {
+      final json = base().toContractJson()..['operating_condition'] = 2;
+      final parse = TdoaRecordingPair.fromSnapshotValue(json);
+      expect(parse.recording, isNull);
+      expect(parse.problems.single.code, TdoaRejectionCode.malformedData);
     });
   });
 }

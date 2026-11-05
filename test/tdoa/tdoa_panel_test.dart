@@ -4,11 +4,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tuberya/core/tdoa/tdoa.dart';
 import 'package:tuberya/core/theme/app_theme.dart';
 import 'package:tuberya/models/sensor_node.dart';
 import 'package:tuberya/models/tdoa_live_state.dart';
 import 'package:tuberya/shared/widgets/tdoa_localization_panel.dart';
+
+import '../support/tdoa_simulation.dart';
 
 final _now = DateTime(2026, 10, 23, 9, 30);
 
@@ -38,12 +39,12 @@ List<SensorNode> _vibrationNodes({bool aOnline = true, bool bOnline = false}) =>
       ),
     ];
 
-/// A live recording as it would arrive from the database.
-TdoaLiveState _processedLive() {
-  final recording = TdoaSimulation.build(
-    TdoaSimulationScenario.sourceNearB,
-    measuredAt: _now,
-  ).recording;
+/// A synthetic recording delivered the way a live one arrives from the
+/// database.
+TdoaLiveState _processedLive([
+  TdoaSimulationScenario scenario = TdoaSimulationScenario.sourceNearB,
+]) {
+  final recording = TdoaSimulation.build(scenario, measuredAt: _now).recording;
   final wire =
       jsonDecode(jsonEncode(recording.toContractJson()))
           as Map<Object?, Object?>;
@@ -86,19 +87,11 @@ Future<void> _mount(
             initialLive: live,
             sensorNodes: const Stream.empty(),
             initialSensorNodes: sensors ?? _vibrationNodes(),
-            clock: () => _now,
           ),
         ),
       ),
     ),
   );
-  await tester.pump();
-}
-
-Future<void> _tapText(WidgetTester tester, String text) async {
-  await tester.ensureVisible(find.text(text));
-  await tester.pump();
-  await tester.tap(find.text(text));
   await tester.pump();
 }
 
@@ -138,7 +131,8 @@ void main() {
       await _mount(tester, live: const TdoaLiveState.unavailable());
 
       expect(find.text('Live measurements unavailable'), findsOne);
-      expect(find.textContaining('Simulation is still available'), findsOne);
+      expect(find.textContaining('Simulat'), findsNothing);
+      expect(find.text('Location estimated'), findsNothing);
     });
 
     testWidgets('asks for calibration instead of inventing values', (
@@ -189,41 +183,36 @@ void main() {
     });
   });
 
-  group('simulation mode', () {
-    testWidgets('is off until explicitly enabled', (tester) async {
-      await _mount(tester, live: const TdoaLiveState.unavailable());
-
-      expect(find.text('Simulation mode — not a measurement'), findsNothing);
-      expect(find.text('Simulated result'), findsNothing);
-    });
-
-    testWidgets('labels every result as simulated and keeps live separate', (
+  group('live results', () {
+    testWidgets('offers no simulation mode or generated results', (
       tester,
     ) async {
-      await _mount(tester, live: const TdoaLiveState.unavailable());
-      await _tapText(tester, 'Simulation');
+      await _mount(tester, live: _processedLive());
 
-      expect(find.text('Simulation mode — not a measurement'), findsOne);
-      expect(find.textContaining('not calibrated hardware values'), findsOne);
-      expect(find.text('Simulated result'), findsOne);
-      expect(find.text('Live measurement'), findsNothing);
-      expect(find.text('Live measurements unavailable'), findsNothing);
+      expect(find.text('Simulation'), findsNothing);
+      expect(find.text('Live sensors'), findsNothing);
+      expect(find.text('SCENARIO'), findsNothing);
+      expect(find.textContaining('Simulat'), findsNothing);
+      expect(find.textContaining('(simulated)'), findsNothing);
+    });
+
+    testWidgets('shows the estimated position from Sensor A', (tester) async {
+      await _mount(
+        tester,
+        live: _processedLive(TdoaSimulationScenario.sourceNearA),
+      );
+
       expect(find.text('Location estimated'), findsOne);
       expect(find.text('From Sensor A'), findsOne);
       expect(find.text('2.69'), findsOne);
-      expect(find.textContaining('Simulated source: 2.70 m'), findsOne);
-      expect(find.textContaining('(simulated)'), findsOne);
-
-      await _tapText(tester, 'Live sensors');
-      expect(find.text('Live measurements unavailable'), findsOne);
-      expect(find.text('Simulated result'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows why a scenario is rejected', (tester) async {
-      await _mount(tester, live: const TdoaLiveState.unavailable());
-      await _tapText(tester, 'Simulation');
-      await _tapText(tester, 'Noise only');
+    testWidgets('shows why a recording is rejected', (tester) async {
+      await _mount(
+        tester,
+        live: _processedLive(TdoaSimulationScenario.uncorrelatedNoise),
+      );
 
       expect(find.text('Rejected'), findsOne);
       expect(find.text('Location estimated'), findsNothing);
@@ -235,8 +224,7 @@ void main() {
     testWidgets('never calls the correlation score a leak probability', (
       tester,
     ) async {
-      await _mount(tester, live: const TdoaLiveState.unavailable());
-      await _tapText(tester, 'Simulation');
+      await _mount(tester, live: _processedLive());
 
       expect(
         find.textContaining('It is not the probability that a leak exists'),
@@ -258,13 +246,11 @@ void main() {
         ) async {
           await _mount(
             tester,
-            live: const TdoaLiveState.unavailable(),
+            live: _processedLive(scenario),
             scale: 2,
             dark: dark,
             size: const Size(320, 4000),
           );
-          await _tapText(tester, 'Simulation');
-          await _tapText(tester, scenario.label);
           expect(tester.takeException(), isNull);
         });
       }
@@ -297,5 +283,50 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  testWidgets('shows capture flags and gives no location for them', (
+    tester,
+  ) async {
+    final recording = TdoaSimulation.build(
+      TdoaSimulationScenario.sourceNearA,
+      measuredAt: _now,
+    ).recording;
+    final wire =
+        jsonDecode(jsonEncode(recording.toContractJson()))
+            as Map<String, Object?>;
+    wire['capture_flags'] = [
+      "the two sensors' clocks drifted 3400 µs apart over the window",
+    ];
+    final state = TdoaLiveState.fromSnapshots(
+      recordingValue: wire,
+      calibrationValue: <Object?, Object?>{
+        'sensor_spacing_m': 10.0,
+        'propagation_speed_m_s': 500.0,
+      },
+    );
+    expect(state.recording!.captureFlags, hasLength(1));
+    expect(state.result!.isValid, isFalse);
+    await _mount(tester, live: state);
+    expect(find.text('Location estimated'), findsNothing);
+    expect(find.textContaining('Flagged at capture'), findsWidgets);
+  });
+
+  test('capture_flags must be a list of strings', () {
+    final recording = TdoaSimulation.build(
+      TdoaSimulationScenario.sourceNearA,
+      measuredAt: _now,
+    ).recording;
+    final wire =
+        jsonDecode(jsonEncode(recording.toContractJson()))
+            as Map<String, Object?>;
+    wire['capture_flags'] = 'drift';
+    expect(
+      TdoaLiveState.fromSnapshots(
+        recordingValue: wire,
+        calibrationValue: null,
+      ).status,
+      TdoaLiveStatus.incompatibleRecording,
+    );
   });
 }

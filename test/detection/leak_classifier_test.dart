@@ -1,419 +1,445 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/detection/detection_config.dart';
 import 'package:tuberya/core/detection/flow_interval.dart';
-import 'package:tuberya/core/detection/household_time.dart';
 import 'package:tuberya/core/detection/leak_classifier.dart';
-import 'package:tuberya/models/detection_settings.dart';
+import 'package:tuberya/core/detection/vibration_evidence.dart';
+import 'package:tuberya/core/detection/vibration_policy.dart';
 import 'package:tuberya/models/pipe_telemetry.dart';
 
 import '../support/frames.dart';
 
 final _config = DetectionConfig.defaults('household-1');
 
+/// Pressure values chosen to be exact in binary: mean 1.5 PSI, σ 0.125 PSI,
+/// so the threshold is max(0.30, 3 × 0.125) = 0.375 PSI.
+OperatingBaseline _baseline({double? mean = 1.5, double? sd = 0.125}) =>
+    OperatingBaseline(
+      baselineId: 'bl-test',
+      operatingCondition: 'V2',
+      deviceId: 'simulator',
+      sensorAId: 'a',
+      sensorBId: 'b',
+      axis: 'z',
+      sampleRateHz: 1000,
+      sampleCount: 2048,
+      accelFilter: 'f',
+      rmsP99A: 0.02,
+      rmsP99B: 0.02,
+      recordingCount: 30,
+      pressureMeanPsi: mean,
+      pressureStdDevPsi: sd,
+    );
+
+const _p = EvidenceStatus.present;
+const _a = EvidenceStatus.absent;
+const _u = EvidenceStatus.unavailable;
+
+VibrationEvidence _waves({
+  EvidenceStatus v = _p,
+  EvidenceStatus t = _p,
+  OperatingBaseline? baseline,
+  bool noBaseline = false,
+  String? condition = 'V2',
+}) => VibrationEvidence(
+  vibration: v,
+  vibrationSummary: 'V: $v',
+  tdoa: t,
+  tdoaSummary: 'T: $t',
+  policy: VibrationLeakPolicy.proposed,
+  baseline: noBaseline ? null : baseline ?? _baseline(),
+  operatingCondition: condition,
+  setupVersion: 'vib-test',
+);
+
 /// Two frames exactly one minute apart, so interval averages equal the
 /// cumulative-total deltas with no rounding.
 Classification _classify({
-  required double inlet,
-  required double outlet,
-  double? pressurePsi = 68.0,
+  double inlet = 5,
+  double outlet = 5,
+  double? pressurePsi = 1.5,
   bool pressureAvailable = true,
   double? vibrationA = 0.2,
-  double? vibrationB = 0.2,
+  VibrationEvidence? waves,
+  bool firstFrame = false,
   DateTime? at,
-  DetectionConfig? config,
-  bool includeOutlet = true,
-  TelemetrySource source = TelemetrySource.live,
 }) {
   final end = at ?? daytime;
   final start = end.subtract(const Duration(minutes: 1));
-  PipeTelemetry frame(
-    DateTime t,
-    int uptime,
-    double inTotal,
-    double outTotal,
-  ) => PipeTelemetry.fromSnapshotValue(
-    firmwareFrame(
-      at: t,
-      uptimeMs: uptime,
-      inletTotal: inTotal,
-      outletTotal: outTotal,
-      pressurePsi: pressurePsi,
-      pressureAvailable: pressureAvailable,
-      vibrationA: vibrationA,
-      vibrationB: vibrationB,
-      includeOutlet: includeOutlet,
-    ),
-  )!;
+  PipeTelemetry frame(DateTime t, int uptime, double inTotal, double out) =>
+      PipeTelemetry.fromSnapshotValue(
+        firmwareFrame(
+          at: t,
+          uptimeMs: uptime,
+          inletTotal: inTotal,
+          outletTotal: out,
+          pressurePsi: pressurePsi,
+          pressureAvailable: pressureAvailable,
+          vibrationA: vibrationA,
+        ),
+      )!;
   final first = frame(start, 60000, 100, 100);
   final second = frame(end, 120000, 100 + inlet, 100 + outlet);
-  final flow = FlowInterval.derive(
-    first,
-    second,
-    maxInterval: const Duration(minutes: 2),
-  );
+  final flow = firstFrame
+      ? const FlowInterval.unavailable(FlowIntervalStatus.firstFrame)
+      : FlowInterval.derive(
+          first,
+          second,
+          maxInterval: const Duration(minutes: 2),
+        );
   return LeakClassifier.classify(
     frame: second,
     flow: flow,
-    config: config ?? _config,
+    config: _config,
     observedAt: second.recordedAt!,
-    source: source,
+    vibration: waves ?? _waves(),
   );
 }
 
-EvidenceStatus _flow(Classification c) =>
-    c.finding(EvidenceModality.flowBalance).status;
+EvidenceStatus _status(Classification c, EvidenceModality m) =>
+    c.finding(m).status;
 
 void main() {
-  group('flow balance formula T = max(a, r × max(Qin, Qout))', () {
-    test('matched high inlet and outlet flow is normal consumption', () {
-      final c = _classify(inlet: 16, outlet: 15.5);
-      expect(c.level, MonitoringLevel.normal);
-      expect(_flow(c), EvidenceStatus.absent);
-      expect(
-        c.finding(EvidenceModality.flowBalance).threshold,
-        closeTo(1.6, 1e-9),
-      );
-      expect(c.readings.differenceLpm, closeTo(0.5, 1e-9));
-    });
-
-    test(
-      'an imbalance equal to the absolute tolerance is within tolerance',
-      () {
-        expect(
-          _flow(_classify(inlet: 3.0, outlet: 2.5)),
-          EvidenceStatus.absent,
-        );
-        expect(
-          _flow(_classify(inlet: 3.0, outlet: 2.4)),
-          EvidenceStatus.present,
-        );
-      },
-    );
-
-    test(
-      'an imbalance equal to the relative tolerance is within tolerance',
-      () {
-        // 10 % of 10 L/min = 1.0 L/min > a = 0.5 L/min.
-        expect(_flow(_classify(inlet: 10, outlet: 9)), EvidenceStatus.absent);
-        expect(
-          _flow(_classify(inlet: 10, outlet: 8.875)),
-          EvidenceStatus.present,
-        );
-      },
-    );
-
-    test('near-zero flow stays below the absolute low-flow guard', () {
-      final c = _classify(inlet: 0.25, outlet: 0);
-      expect(_flow(c), EvidenceStatus.absent);
-      expect(c.level, MonitoringLevel.normal);
-    });
-
-    test(
-      'valid zero flow on both sides is a measurement, not missing data',
-      () {
-        final c = _classify(inlet: 0, outlet: 0);
-        expect(c.level, MonitoringLevel.normal);
-        expect(c.readings.inletLpm, 0);
-        expect(c.availability, DataAvailability.complete);
-      },
-    );
-
-    test(
-      'outlet greater than inlet is a diagnostic inconsistency, not a leak',
-      () {
+  group('factor combinations', () {
+    // inlet 6 / outlet 4 is flow loss; 5 / 5 is balanced. 1.0 PSI is a
+    // 0.5 PSI drop below the 1.5 PSI baseline; 1.5 PSI is none.
+    final cases =
+        <
+          (
+            String,
+            EvidenceStatus,
+            EvidenceStatus,
+            bool,
+            bool,
+            DetectionOutcome,
+            MonitoringLevel,
+          )
+        >[
+          (
+            'V+T+F+P',
+            _p,
+            _p,
+            true,
+            true,
+            DetectionOutcome.leakCorroborated,
+            MonitoringLevel.leakDetected,
+          ),
+          (
+            'V+T+F',
+            _p,
+            _p,
+            true,
+            false,
+            DetectionOutcome.leakFlowSupported,
+            MonitoringLevel.leakDetected,
+          ),
+          (
+            'V+T+P',
+            _p,
+            _p,
+            false,
+            true,
+            DetectionOutcome.suspectPressureSupported,
+            MonitoringLevel.suspect,
+          ),
+          (
+            'V+T',
+            _p,
+            _p,
+            false,
+            false,
+            DetectionOutcome.suspectVibrationTdoa,
+            MonitoringLevel.suspect,
+          ),
+          (
+            'V, T rejected, F+P',
+            _p,
+            _a,
+            true,
+            true,
+            DetectionOutcome.suspectFlowLoss,
+            MonitoringLevel.suspect,
+          ),
+          (
+            'V, T unavailable',
+            _p,
+            _u,
+            false,
+            false,
+            DetectionOutcome.vibrationAnomaly,
+            MonitoringLevel.vibrationAnomaly,
+          ),
+          (
+            'F only',
+            _a,
+            _a,
+            true,
+            false,
+            DetectionOutcome.suspectFlowLoss,
+            MonitoringLevel.suspect,
+          ),
+          (
+            'P only',
+            _a,
+            _a,
+            false,
+            true,
+            DetectionOutcome.hydraulicWarning,
+            MonitoringLevel.hydraulicWarning,
+          ),
+          (
+            'T without V',
+            _a,
+            _p,
+            false,
+            false,
+            DetectionOutcome.normal,
+            MonitoringLevel.normal,
+          ),
+          (
+            'nothing abnormal',
+            _a,
+            _a,
+            false,
+            false,
+            DetectionOutcome.normal,
+            MonitoringLevel.normal,
+          ),
+        ];
+    for (final (name, v, t, flowLoss, drop, outcome, level) in cases) {
+      test('$name → ${outcome.rule}', () {
         final c = _classify(
-          inlet: 3,
-          outlet: 4.5,
-          pressurePsi: 55,
-          vibrationA: 1.2,
+          inlet: flowLoss ? 6 : 5,
+          outlet: flowLoss ? 4 : 5,
+          pressurePsi: drop ? 1.0 : 1.5,
+          waves: _waves(v: v, t: t),
         );
-        expect(_flow(c), EvidenceStatus.inconsistent);
-        expect(c.level, isNot(MonitoringLevel.leakDetected));
-        expect(c.diagnostics.join(), contains('Outlet exceeds inlet'));
-        expect(
-          c.readings.differenceLpm,
-          closeTo(-1.5, 1e-9),
-          reason: 'sign kept',
-        );
-      },
-    );
+        expect(c.outcome, outcome);
+        expect(c.level, level);
+      });
+    }
 
-    test(
-      'outlet greater than inlet without corroboration is insufficient data',
-      () {
-        final c = _classify(inlet: 3, outlet: 4.5);
-        expect(c.level, MonitoringLevel.insufficientData);
-        expect(c.availability, DataAvailability.insufficient);
-      },
-    );
-
-    test(
-      'a zero outlet while the inlet flows warns about a disconnected sensor',
-      () {
-        final c = _classify(inlet: 3, outlet: 0);
-        expect(_flow(c), EvidenceStatus.present);
-        expect(c.diagnostics.join(), contains('disconnected outlet'));
-      },
-    );
-  });
-
-  group('conservative corroboration policy', () {
-    test(
-      'flow imbalance with pressure drop and vibration is Leak Detected',
-      () {
-        final c = _classify(
-          inlet: 6,
-          outlet: 4,
-          pressurePsi: 55,
-          vibrationA: 1.2,
-        );
-        expect(c.level, MonitoringLevel.leakDetected);
-        expect(c.availability, DataAvailability.complete);
-        expect(c.headline, contains('not an independently verified leak'));
-      },
-    );
-
-    test('flow imbalance alone is Suspect', () {
-      expect(_classify(inlet: 6, outlet: 4).level, MonitoringLevel.suspect);
+    test('the corroborated rule is the 15 s rule, the flow rule 30 s', () {
+      expect(
+        _classify(inlet: 6, outlet: 4, pressurePsi: 1.0).leakRule,
+        LeakRule.hydraulicCorroborated,
+      );
+      expect(_classify(inlet: 6, outlet: 4).leakRule, LeakRule.flowSupported);
+      expect(_classify(pressurePsi: 1.0).leakRule, LeakRule.none);
     });
 
-    test('flow imbalance with only one corroborating modality is Suspect', () {
-      expect(
-        _classify(inlet: 6, outlet: 4, pressurePsi: 55).level,
-        MonitoringLevel.suspect,
-      );
-      expect(
-        _classify(inlet: 6, outlet: 4, vibrationA: 1.2).level,
-        MonitoringLevel.suspect,
-      );
-    });
-
-    test('pressure drop and vibration without flow imbalance is Suspect', () {
+    test('no waveforms with flow loss is a Suspected Leak, never more', () {
       final c = _classify(
-        inlet: 5,
-        outlet: 5,
-        pressurePsi: 55,
-        vibrationB: 1.2,
+        inlet: 6,
+        outlet: 4,
+        pressurePsi: 1.0,
+        waves: VibrationEvidence.unavailable('no recording.'),
       );
       expect(c.level, MonitoringLevel.suspect);
+      expect(c.outcome.rule, 'F');
+      expect(c.leakRule, LeakRule.none);
+      expect(c.headline, contains('not Leak Detected'));
     });
 
-    test('a single abnormal pressure or vibration reading stays Normal', () {
-      final c = _classify(inlet: 5, outlet: 5, vibrationA: 1.5);
+    test('pressure drop alone stays a hydraulic warning', () {
+      final c = _classify(
+        pressurePsi: 1.0,
+        waves: _waves(v: _a, t: _a),
+      );
+      expect(c.level, MonitoringLevel.hydraulicWarning);
+      expect(c.level.isAdvisory, isTrue);
+    });
+
+    test('no waveforms and no hydraulic anomaly is Insufficient Data', () {
+      final c = _classify(
+        waves: VibrationEvidence.unavailable('no recording.'),
+      );
+      expect(c.level, MonitoringLevel.insufficientData);
+      expect(c.availability, DataAvailability.insufficient);
+      expect(c.missingEvidence.join(), contains('no recording'));
+    });
+
+    test('V + T before the first flow interval is Suspected, not a leak', () {
+      final c = _classify(inlet: 6, outlet: 4, firstFrame: true);
+      expect(_status(c, EvidenceModality.flowBalance), _u);
+      expect(c.level, MonitoringLevel.suspect);
+    });
+  });
+
+  group('F: flow imbalance', () {
+    test('the 0.3 L/min floor applies at low flow', () {
+      // 1.5 − 1.25 = 0.25: above 10 % of inlet (0.15) but under 0.3.
+      final c = _classify(
+        inlet: 1.5,
+        outlet: 1.25,
+        waves: _waves(v: _a, t: _a),
+      );
+      expect(_status(c, EvidenceModality.flowBalance), _a);
+      final over = _classify(inlet: 1.5, outlet: 1.125, waves: _waves(v: _a));
+      expect(_status(over, EvidenceModality.flowBalance), _p);
+    });
+
+    test('exactly 10 % of inlet is not more than 10 %', () {
+      // 10 − 9 = 1.0 = 10 % of 10: above 0.3 L/min but not above 10 %.
+      final c = _classify(inlet: 10, outlet: 9);
+      expect(_status(c, EvidenceModality.flowBalance), _a);
+      final over = _classify(inlet: 10, outlet: 8.875);
+      expect(_status(over, EvidenceModality.flowBalance), _p);
+      expect(over.finding(EvidenceModality.flowBalance).threshold, 1.0);
+    });
+
+    test('the 10 % term uses inlet flow', () {
+      // 20 − 18 = 2 L/min: 10 % of inlet is 2.0, so it is not exceeded.
+      final c = _classify(inlet: 20, outlet: 18);
+      expect(_status(c, EvidenceModality.flowBalance), _a);
+    });
+
+    test('flows are interval averages on the board uptime clock', () {
+      final c = _classify(inlet: 6, outlet: 4);
+      expect(c.readings.flowBasis, contains('board uptime'));
+      expect(c.readings.inletLpm, 6);
+      expect(c.readings.outletLpm, 4);
+    });
+
+    test('outlet zero while the inlet flows is reported as ambiguous', () {
+      final c = _classify(inlet: 6, outlet: 0);
+      expect(
+        _status(c, EvidenceModality.flowBalance),
+        EvidenceStatus.ambiguous,
+      );
+      expect(c.diagnostics.join(), contains('disconnected outlet sensor'));
+      expect(c.level, MonitoringLevel.suspect, reason: 'not promoted');
+      final noV = _classify(
+        inlet: 6,
+        outlet: 0,
+        waves: _waves(v: _a, t: _a),
+      );
+      expect(noV.level, MonitoringLevel.hydraulicWarning);
+    });
+
+    test('outlet exceeding inlet is a sensor or calibration warning', () {
+      final c = _classify(
+        inlet: 4,
+        outlet: 6,
+        waves: _waves(v: _a, t: _a),
+      );
+      expect(
+        _status(c, EvidenceModality.flowBalance),
+        EvidenceStatus.inconsistent,
+      );
+      expect(c.diagnostics.join(), contains('sensor or calibration warning'));
       expect(c.level, MonitoringLevel.normal);
-      expect(c.headline, contains('not treated as a leak on its own'));
     });
 
-    test(
-      'missing outlet flow with corroboration is Suspect, otherwise insufficient',
-      () {
-        final corroborated = _classify(
-          inlet: 6,
-          outlet: 4,
-          includeOutlet: false,
-          pressurePsi: 55,
-          vibrationA: 1.2,
-        );
-        expect(corroborated.level, MonitoringLevel.suspect);
-        final bare = _classify(inlet: 6, outlet: 4, includeOutlet: false);
-        expect(bare.level, MonitoringLevel.insufficientData);
-        expect(
-          bare.missingEvidence.join(),
-          contains('Outlet cumulative total missing'),
-        );
-      },
-    );
-
-    test('an unavailable pressure sensor prevents Leak Detected', () {
-      final c = _classify(
-        inlet: 6,
-        outlet: 4,
-        pressureAvailable: false,
-        vibrationA: 1.2,
-      );
-      expect(c.level, MonitoringLevel.suspect);
-      expect(c.availability, DataAvailability.partial);
-      expect(c.missingEvidence.join(), contains('Pressure'));
-    });
-
-    test('pressure at the transmitter floor is not leak evidence', () {
-      final c = _classify(inlet: 6, outlet: 4, pressurePsi: 0, vibrationA: 1.2);
-      expect(c.level, MonitoringLevel.suspect);
-      expect(
-        c.finding(EvidenceModality.pressureDrop).status,
-        EvidenceStatus.unavailable,
-      );
-      expect(c.diagnostics.join(), contains('transmitter'));
-    });
-
-    test('the two vibration sensors are one modality', () {
-      final c = _classify(
-        inlet: 6,
-        outlet: 4,
-        pressurePsi: 55,
-        vibrationA: null,
-        vibrationB: 1.2,
-      );
-      expect(c.level, MonitoringLevel.leakDetected);
-      expect(c.availability, DataAvailability.partial);
-      expect(c.missingEvidence.join(), contains('Vibration Sensor A'));
-    });
-
-    test('no vibration sensor at all leaves vibration unavailable', () {
-      final c = _classify(
-        inlet: 6,
-        outlet: 4,
-        pressurePsi: 55,
-        vibrationA: null,
-        vibrationB: null,
-      );
-      expect(
-        c.finding(EvidenceModality.vibration).status,
-        EvidenceStatus.unavailable,
-      );
-      expect(c.level, MonitoringLevel.suspect);
-    });
-  });
-
-  group('threshold boundaries', () {
-    test('pressure drop equal to the evidence threshold counts', () {
-      expect(
-        _classify(
-          inlet: 5,
-          outlet: 5,
-          pressurePsi: 60,
-        ).finding(EvidenceModality.pressureDrop).status,
-        EvidenceStatus.present,
-      );
-      expect(
-        _classify(
-          inlet: 5,
-          outlet: 5,
-          pressurePsi: 60.5,
-        ).finding(EvidenceModality.pressureDrop).status,
-        EvidenceStatus.absent,
-      );
-    });
-
-    test('vibration equal to the evidence threshold counts', () {
-      expect(
-        _classify(
-          inlet: 5,
-          outlet: 5,
-          vibrationA: 0.8,
-        ).finding(EvidenceModality.vibration).status,
-        EvidenceStatus.present,
-      );
-      expect(
-        _classify(
-          inlet: 5,
-          outlet: 5,
-          vibrationA: 0.79,
-        ).finding(EvidenceModality.vibration).status,
-        EvidenceStatus.absent,
-      );
-    });
-
-    test('the pressure baseline is explicit and configurable', () {
-      final config = _config.copyWith(
-        thresholds: _config.thresholds.copyWith(pressureBaseline: 45),
-      );
-      final c = _classify(inlet: 5, outlet: 5, pressurePsi: 40, config: config);
-      expect(c.readings.pressureDropPsi, 5);
-      expect(
-        c.finding(EvidenceModality.pressureDrop).status,
-        EvidenceStatus.absent,
-      );
-    });
-  });
-
-  group('inactive hours and time zone', () {
-    test('inactive hours increase sensitivity', () {
-      final day = _classify(inlet: 3.0, outlet: 2.6);
-      final night = _classify(inlet: 3.0, outlet: 2.6, at: nighttime);
-      expect(_flow(day), EvidenceStatus.absent);
-      expect(_flow(night), EvidenceStatus.present);
+    test('inactive hours do not loosen the vibration-led thresholds', () {
+      // 0.5 L/min is exactly 10 % of inlet: not above 10 %, which inactive
+      // hours do not halve.
+      final night = _classify(at: nighttime, inlet: 5, outlet: 4.5);
       expect(night.inactiveHours, isTrue);
-      expect(night.thresholds.flowAbsoluteToleranceLpm, 0.25);
+      expect(_status(night, EvidenceModality.flowBalance), _a);
+    });
+  });
+
+  group('P: pressure drop against the condition baseline', () {
+    test('3σ sets the threshold when it is above 0.30 PSI', () {
+      final at = _classify(pressurePsi: 1.125);
+      expect(_status(at, EvidenceModality.pressureDrop), _a);
+      expect(at.finding(EvidenceModality.pressureDrop).threshold, 0.375);
+      final over = _classify(pressurePsi: 1.0);
+      expect(_status(over, EvidenceModality.pressureDrop), _p);
     });
 
-    test('daytime leak detection stays active', () {
-      final c = _classify(
-        inlet: 6,
-        outlet: 4,
-        pressurePsi: 55,
-        vibrationA: 1.2,
-      );
-      expect(c.inactiveHours, isFalse);
-      expect(c.level, MonitoringLevel.leakDetected);
-    });
-
-    test('the inactive window crosses midnight in the household zone', () {
-      final manila = HouseholdTimeZone.manila;
-      DateTime local(int h, int m) =>
-          DateTime.utc(2026, 10, 29, h, m).subtract(manila.utcOffset);
-      expect(_config.isInactiveAt(local(21, 59)), isFalse);
-      expect(_config.isInactiveAt(local(22, 0)), isTrue);
-      expect(_config.isInactiveAt(local(0, 30)), isTrue);
-      expect(_config.isInactiveAt(local(5, 59)), isTrue);
-      expect(_config.isInactiveAt(local(6, 0)), isFalse);
-    });
-
-    test('the household zone, not the phone zone, decides the window', () {
-      final utcHousehold = _config.copyWith(
-        settings: DetectionSettings.defaults.copyWith(
-          timeZone: const HouseholdTimeZone('UTC', Duration.zero),
-        ),
-      );
-      // 23:00 in Manila is 15:00 UTC.
-      expect(_config.isInactiveAt(nighttime), isTrue);
-      expect(utcHousehold.isInactiveAt(nighttime), isFalse);
-    });
-
-    test('a disabled window never boosts sensitivity', () {
-      final off = _config.copyWith(inactiveHoursEnabled: false);
+    test('0.30 PSI sets the threshold when 3σ is smaller', () {
+      final waves = _waves(baseline: _baseline(sd: 0.0625));
+      final c = _classify(pressurePsi: 1.25, waves: waves);
+      expect(c.finding(EvidenceModality.pressureDrop).threshold, 0.30);
+      expect(_status(c, EvidenceModality.pressureDrop), _a);
       expect(
-        _flow(_classify(inlet: 3.0, outlet: 2.6, at: nighttime, config: off)),
-        EvidenceStatus.absent,
+        _status(
+          _classify(pressurePsi: 1.0, waves: waves),
+          EvidenceModality.pressureDrop,
+        ),
+        _p,
       );
+    });
+
+    test('without a baseline pressure is unavailable evidence', () {
+      final c = _classify(
+        pressurePsi: 0.5,
+        waves: _waves(noBaseline: true, condition: null),
+      );
+      expect(_status(c, EvidenceModality.pressureDrop), _u);
+      expect(
+        c.missingEvidence.join(),
+        contains('operating condition is unknown'),
+      );
+    });
+
+    test('a baseline without measured pressure is unavailable evidence', () {
+      final c = _classify(
+        pressurePsi: 0.5,
+        waves: _waves(baseline: _baseline(mean: null, sd: null)),
+      );
+      expect(_status(c, EvidenceModality.pressureDrop), _u);
+    });
+
+    test('the legacy 70 PSI placeholder is never used', () {
+      final c = _classify(
+        pressurePsi: 50,
+        waves: _waves(v: _a, t: _a, noBaseline: true),
+      );
+      expect(_status(c, EvidenceModality.pressureDrop), _u);
+      expect(c.level, MonitoringLevel.normal);
+      expect(c.readings.pressureDropPsi, isNull);
+    });
+
+    test('zero at the transmitter clamp floor is ambiguous', () {
+      final c = _classify(pressurePsi: 0);
+      expect(
+        _status(c, EvidenceModality.pressureDrop),
+        EvidenceStatus.ambiguous,
+      );
+      expect(c.diagnostics.join(), contains('clamp floor'));
+      expect(c.level, MonitoringLevel.suspect, reason: 'V + T only');
+    });
+
+    test('a pressure sensor reported unavailable is unavailable', () {
+      final c = _classify(pressureAvailable: false);
+      expect(_status(c, EvidenceModality.pressureDrop), _u);
+    });
+  });
+
+  group('telemetry RMS is never vibration evidence', () {
+    test('a high 5 s summary RMS without waveforms is not V', () {
+      final c = _classify(
+        vibrationA: 5.0,
+        waves: VibrationEvidence.unavailable('no recording.'),
+      );
+      expect(_status(c, EvidenceModality.vibration), _u);
+      expect(c.level, MonitoringLevel.insufficientData);
+      expect(c.readings.vibrationARmsMs2, 5.0, reason: 'kept for display');
     });
   });
 
   group('provenance', () {
-    test('records algorithm and configuration versions and the source', () {
-      final c = _classify(
-        inlet: 5,
-        outlet: 5,
-        source: TelemetrySource.simulation,
+    test('records versions, factors and every threshold used', () {
+      final c = _classify(inlet: 6, outlet: 4, pressurePsi: 1.0);
+      expect(c.algorithmVersion, 'vibration-tdoa-v1');
+      expect(c.configVersion, startsWith('cfg-'));
+      expect(c.policyVersion, 'vib-test');
+      expect(c.evidence.map((e) => e.modality), EvidenceModality.values);
+      expect(c.factorThresholds, containsPair('flow_min_imbalance_lpm', 0.3));
+      expect(
+        c.factorThresholds,
+        containsPair('pressure_drop_threshold_psi', 0.375),
       );
-      expect(c.algorithmVersion, LeakClassifier.algorithmVersion);
-      expect(c.configVersion, _config.version);
-      expect(c.source, TelemetrySource.simulation);
+      expect(c.factorThresholds, containsPair('waveform_rms_p99_a_m_s2', 0.02));
+      expect(c.factorThresholds, containsPair('min_correlation_score', 0.6));
+      expect(
+        c.factorThresholds,
+        containsPair('corroborated_leak_confirmation_s', 15),
+      );
+      expect(c.reasons.last, contains('not values validated on the rig'));
+      expect(c.availability, DataAvailability.complete);
     });
-
-    test(
-      'the configuration version is deterministic and changes with settings',
-      () {
-        expect(
-          DetectionConfig.defaults('household-1').version,
-          _config.version,
-        );
-        final changed = _config.copyWith(
-          settings: DetectionSettings.defaults.copyWith(
-            flowAbsoluteToleranceLpm: 0.6,
-          ),
-        );
-        expect(changed.version, isNot(_config.version));
-      },
-    );
-
-    test(
-      'evaluated readings keep the firmware snapshot rates for traceability',
-      () {
-        final c = _classify(inlet: 5, outlet: 5);
-        expect(c.readings.flowBasis, contains('cumulative pulse totals'));
-        expect(c.readings.flowIntervalSeconds, 60);
-      },
-    );
   });
 }

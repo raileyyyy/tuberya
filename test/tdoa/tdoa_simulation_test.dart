@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tuberya/core/tdoa/tdoa.dart';
 
+import '../support/tdoa_simulation.dart';
+
 /// NaN never equals itself, and the corrupted scenario contains NaN on
 /// purpose, so compare it as a marker.
 List<Object> _comparable(List<double> samples) => [
@@ -22,11 +24,10 @@ void main() {
     }
   });
 
-  test('recordings are explicitly marked as simulated', () {
+  test('recordings are marked as synthetic and uncalibrated', () {
     for (final scenario in TdoaSimulationScenario.values) {
       final simulation = TdoaSimulation.build(scenario);
 
-      expect(simulation.recording.isSimulated, isTrue);
       expect(simulation.recording.deviceId, 'simulator');
       expect(simulation.calibration.hardwareValidated, isFalse);
     }

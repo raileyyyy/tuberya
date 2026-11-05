@@ -23,7 +23,6 @@ class SensorReadingCard extends StatelessWidget {
   }
 
   String get _statusLine {
-    if (sensor.isSimulated) return 'Simulated — not a measurement';
     if (!sensor.isOnline) return sensor.detail ?? 'Offline';
     return 'Updated ${Helpers.getRelativeTime(sensor.lastUpdated)}'
         '${sensor.detail == null ? '' : ' · ${sensor.detail}'}';
@@ -64,20 +63,33 @@ class SensorReadingCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(sensor.label, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    sensor.label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     _statusLine,
-                    style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
+                    style: TextStyle(
+                      color: ThemeColors.getTextTertiary(context),
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 12),
             Text(
-              sensor.hasValue
+              // Same rule as the dashboard: an offline sensor's last value is
+              // not shown as if it were current.
+              sensor.hasValue && sensor.isOnline
                   ? Helpers.formatReading(sensor.lastValue!, sensor.unit)
                   : '— ${sensor.unit}',
-              style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: color,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),

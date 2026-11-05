@@ -108,8 +108,7 @@ class LiveSensorCards extends StatelessWidget {
           ? '--'
           : sensor.lastValue!.toStringAsFixed(1),
       color: color,
-      isSimulated: sensor?.isSimulated ?? false,
-      isOffline: sensor != null && !sensor.isOnline && !sensor.isSimulated,
+      isOffline: sensor != null && !sensor.isOnline,
     );
   }
 

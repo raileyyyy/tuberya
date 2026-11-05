@@ -8,11 +8,11 @@ import '../core/constants/monitoring_defaults.dart';
 import '../core/constants/sensor_thresholds.dart';
 import '../core/detection/detection_config.dart';
 import '../core/detection/leak_classifier.dart';
+import '../core/detection/vibration_evidence.dart';
 import '../core/detection/measurement.dart';
 import '../core/monitoring/frame_gate.dart';
 import '../core/monitoring/incident_policy.dart';
 import '../core/monitoring/monitoring_engine.dart';
-import '../core/monitoring/telemetry_simulator.dart';
 import '../features/auth/auth_service.dart';
 import '../models/app_notification.dart';
 import '../models/app_user.dart';
@@ -21,8 +21,10 @@ import '../models/leak_alert.dart';
 import '../models/pipe_segment.dart';
 import '../models/pipe_telemetry.dart';
 import '../models/sensor_node.dart';
+import '../models/tdoa_live_state.dart';
 import 'config_service.dart';
 import 'local_monitoring_store.dart';
+import 'tdoa_service.dart';
 import 'telemetry_service.dart';
 
 /// An in-app notice for a device incident event. The UI chooses [detailBody]
@@ -33,19 +35,18 @@ class LocalNotice {
     required this.detailBody,
     required this.genericBody,
     required this.incidentId,
-    required this.isSimulated,
   });
 
   final String title;
   final String detailBody;
   final String genericBody;
   final String incidentId;
-  final bool isSimulated;
 }
 
-/// Owns live monitoring outside the widget tree: the telemetry subscription,
-/// configuration, classification, sustained-condition tracking, device
-/// incidents, the device inbox and hourly observation history.
+/// Owns live monitoring outside the widget tree: the telemetry and paired
+/// waveform subscriptions, configuration, classification, sustained-
+/// condition tracking, device incidents, the device inbox and hourly
+/// observation history.
 ///
 /// It follows the signed-in account. Signing out or switching accounts
 /// cancels every subscription and clears in-memory readings, so one
@@ -59,10 +60,11 @@ class MonitoringService {
     required AppUser? Function() currentUser,
     required Future<SharedPreferences> Function() preferences,
     required DateTime Function() clock,
+    Stream<TdoaLiveState> Function()? waveforms,
     bool Function()? emailVerificationPending,
-    this.simulationInterval = const Duration(seconds: 5),
     this.refreshInterval = const Duration(seconds: 5),
   }) : _liveFrames = liveFrames,
+       _waveforms = waveforms ?? (() => const Stream.empty()),
        _configs = configs,
        _authChanges = authChanges,
        _currentUser = currentUser,
@@ -77,17 +79,21 @@ class MonitoringService {
     currentUser: () => AuthService.instance.currentUser,
     preferences: SharedPreferences.getInstance,
     clock: TelemetryService.instance.serverNow,
+    waveforms: TdoaService.instance.watchLive,
     emailVerificationPending: () => AuthService.instance.needsEmailVerification,
   );
 
   final Stream<PipeTelemetry?> Function() _liveFrames;
+
+  /// Paired waveform recordings with their baselines and calibration. Without
+  /// them, abnormal vibration and TDOA are reported unavailable.
+  final Stream<TdoaLiveState> Function() _waveforms;
   final Stream<DetectionConfig> Function(String householdId) _configs;
   final Stream<AppUser?> Function() _authChanges;
   final AppUser? Function() _currentUser;
   final Future<SharedPreferences> Function() _preferences;
   final DateTime Function() _clock;
   final bool Function() _emailVerificationPending;
-  final Duration simulationInterval;
   final Duration refreshInterval;
 
   static const int _recentPoints = 20;
@@ -96,13 +102,11 @@ class MonitoringService {
   StorageScope? _scope;
   AppUser? _user;
   MonitoringEngine? _engine;
-  TelemetrySimulator? _simulator;
-  SimulationScenario _scenario = SimulationScenario.normalUse;
   StreamSubscription<PipeTelemetry?>? _frames;
+  StreamSubscription<TdoaLiveState>? _waveformSubscription;
   StreamSubscription<DetectionConfig>? _configSubscription;
   StreamSubscription<AppUser?>? _auth;
   Timer? _refreshTimer;
-  Timer? _simulationTimer;
   bool _started = false;
   bool _paused = false;
   HourlyObservation? _hour;
@@ -117,8 +121,6 @@ class MonitoringService {
   MonitoringSnapshot get current => _snapshot;
   StorageScope? get scope => _scope;
   LocalMonitoringStore? get store => _store;
-  bool get simulationEnabled => _scope?.source == TelemetrySource.simulation;
-  SimulationScenario get scenario => _scenario;
   bool get isPaused => _paused;
 
   Stream<MonitoringSnapshot> watch() async* {
@@ -142,6 +144,8 @@ class MonitoringService {
   String _segmentStatus() => switch (_snapshot.display) {
     MonitoringDisplay.leakDetected => SensorThresholds.statusLeakDetected,
     MonitoringDisplay.suspect => SensorThresholds.statusSuspect,
+    MonitoringDisplay.hydraulicWarning ||
+    MonitoringDisplay.vibrationAnomaly => SensorThresholds.statusWarning,
     MonitoringDisplay.normal ||
     MonitoringDisplay.confirming => SensorThresholds.statusNormal,
     _ => 'unavailable',
@@ -151,31 +155,11 @@ class MonitoringService {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    _store ??= LocalMonitoringStore(await _preferences());
+    final store = _store ??= LocalMonitoringStore(await _preferences());
+    await store.purgeRetiredSimulationData();
     _auth = _authChanges().listen((user) => _enqueue(() => _adopt(user)));
     await _enqueue(() => _adopt(_currentUser()));
   }
-
-  /// Turns the explicit simulation (demonstration) mode on or off for the
-  /// signed-in account on this device.
-  Future<void> setSimulationEnabled(bool enabled) => _enqueue(() async {
-    final user = _user;
-    final store = _store;
-    if (user == null || store == null) return;
-    await store.setSimulationEnabled(user.id, enabled);
-    await _bind(user, force: true);
-  });
-
-  Future<void> setSimulationScenario(SimulationScenario scenario) =>
-      _enqueue(() async {
-        _scenario = scenario;
-        _simulator?.scenario = scenario;
-        final user = _user;
-        if (user != null) {
-          await _store?.setSimulationScenario(user.id, scenario.name);
-        }
-        _emit(_snapshot);
-      });
 
   /// The app went to the background: stop listening. The streak ends, and
   /// the next frames after [resume] start a new one.
@@ -210,8 +194,7 @@ class MonitoringService {
     });
   }
 
-  /// Device incidents for the signed-in account and household: live ones,
-  /// plus simulated ones while simulation mode is on.
+  /// Device incidents for the signed-in account and household.
   Stream<List<LeakAlert>> watchDeviceIncidents() =>
       _watchScoped((store, scope) => store.watchIncidents(scope));
 
@@ -223,42 +206,23 @@ class MonitoringService {
   ) {
     late final StreamController<List<T>> controller;
     StreamSubscription<StorageScope?>? scopes;
-    final inner = <StreamSubscription<List<T>>>[];
+    StreamSubscription<List<T>>? inner;
     controller = StreamController<List<T>>(
       onListen: () {
         scopes = watchScope().listen((scope) {
-          for (final s in inner) {
-            s.cancel();
-          }
-          inner.clear();
+          inner?.cancel();
+          inner = null;
           final store = _store;
           if (scope == null || store == null) {
             controller.add(const []);
             return;
           }
-          final live = scope.withSource(TelemetrySource.live);
-          final scoped = [
-            live,
-            if (scope.source == TelemetrySource.simulation) scope,
-          ];
-          final latest = <StorageScope, List<T>>{};
-          for (final s in scoped) {
-            inner.add(
-              watch(store, s).listen((items) {
-                latest[s] = items;
-                if (latest.length == scoped.length) {
-                  controller.add([for (final list in latest.values) ...list]);
-                }
-              }),
-            );
-          }
+          inner = watch(store, scope).listen(controller.add);
         });
       },
       onCancel: () async {
         await scopes?.cancel();
-        for (final s in inner) {
-          await s.cancel();
-        }
+        await inner?.cancel();
       },
     );
     return controller.stream;
@@ -276,7 +240,7 @@ class MonitoringService {
       );
     }
     if (store == null || !incident.isDeviceIncident) return;
-    final scope = _scopeFor(incident);
+    final scope = _scope;
     if (scope == null) return;
     final current = store.incident(scope, incident.id);
     if (current == null || current.isResolved) return;
@@ -293,7 +257,7 @@ class MonitoringService {
 
   Stream<LeakAlert?> watchDeviceIncident(LeakAlert incident) {
     final store = _store;
-    final scope = _scopeFor(incident);
+    final scope = _scope;
     if (store == null || scope == null) return Stream.value(null);
     return store
         .watchIncidents(scope)
@@ -304,35 +268,25 @@ class MonitoringService {
     final store = _store;
     final scope = _scope;
     if (store == null || scope == null || !entry.isDeviceEntry) return;
-    final target = scope.withSource(
-      entry.isSimulated ? TelemetrySource.simulation : TelemetrySource.live,
-    );
-    await store.markRead(target, entry.id, _clock());
+    await store.markRead(scope, entry.id, _clock());
   }
 
   Future<void> markAllDeviceNotificationsRead() async {
     final store = _store;
     final scope = _scope;
     if (store == null || scope == null) return;
-    await store.markAllRead(scope.withSource(TelemetrySource.live), _clock());
-    if (scope.source == TelemetrySource.simulation) {
-      await store.markAllRead(scope, _clock());
-    }
+    await store.markAllRead(scope, _clock());
   }
-
-  StorageScope? _scopeFor(LeakAlert incident) =>
-      _scope?.withSource(incident.source);
 
   /// Hourly aggregates of accepted frames for analytics. Stored hours plus
   /// the hour in progress.
-  List<HourlyObservation> hourlyObservations({TelemetrySource? source}) {
+  List<HourlyObservation> hourlyObservations() {
     final store = _store;
     final scope = _scope;
     if (store == null || scope == null) return const [];
-    final target = scope.withSource(source ?? scope.source);
-    final stored = store.hourly(target);
+    final stored = store.hourly(scope);
     final hour = _hour;
-    if (hour != null && target == scope) {
+    if (hour != null) {
       final copy = HourlyObservation(hour.hourStart)..merge(hour);
       final index = stored.indexWhere((b) => b.hourStart == hour.hourStart);
       if (index == -1) {
@@ -356,7 +310,6 @@ class MonitoringService {
     final frame = snapshot.latestFrame;
     final readings = snapshot.classification?.readings;
     final receiving = snapshot.connection == MonitoringConnection.receiving;
-    final simulated = snapshot.isSimulated;
     final updated = snapshot.latestSeenAt ?? snapshot.evaluatedAt;
 
     SensorNode node({
@@ -379,7 +332,6 @@ class MonitoringService {
       unit: unit,
       lastUpdated: updated,
       isOnline: receiving && reporting,
-      isSimulated: simulated,
       detail: detail,
     );
 
@@ -433,7 +385,7 @@ class MonitoringService {
         value: frame?.vibrationA.rmsMeasurement.value,
         reporting: frame?.vibrationA.rmsMeasurement.isValid ?? false,
         unit: SensorThresholds.vibrationUnit,
-        detail: 'Windowed RMS of |‖a‖ − g| over the upload interval',
+        detail: _vibrationDetail(snapshot, 'A'),
       ),
       node(
         id: MonitoringDefaults.vibrationSensorBId,
@@ -443,9 +395,20 @@ class MonitoringService {
         value: frame?.vibrationB.rmsMeasurement.value,
         reporting: frame?.vibrationB.rmsMeasurement.isValid ?? false,
         unit: SensorThresholds.vibrationUnit,
-        detail: 'Windowed RMS of |‖a‖ − g| over the upload interval',
+        detail: _vibrationDetail(snapshot, 'B'),
       ),
     ];
+  }
+
+  /// The telemetry value is the 5 s RMS summary; leak evidence comes only
+  /// from paired waveform recordings, so say which is which.
+  static String _vibrationDetail(MonitoringSnapshot snapshot, String sensor) {
+    final v = snapshot.classification?.vibration;
+    final rms = sensor == 'A' ? v?.rmsA : v?.rmsB;
+    final waveform = rms == null
+        ? 'Waveform evidence unavailable'
+        : 'Waveform RMS ${rms.toStringAsFixed(4)} m/s²';
+    return '5 s telemetry RMS of |‖a‖ − g| (display only). $waveform.';
   }
 
   Stream<List<SensorNode>> watchSensorNodes() =>
@@ -471,30 +434,22 @@ class MonitoringService {
     await _bind(user);
   }
 
-  Future<void> _bind(AppUser user, {bool force = false}) async {
+  Future<void> _bind(AppUser user) async {
     final store = _store;
     if (store == null) return;
-    final source = store.simulationEnabled(user.id)
-        ? TelemetrySource.simulation
-        : TelemetrySource.live;
     final scope = StorageScope(
       accountId: user.id,
       householdId: user.householdId ?? AppConstants.defaultHouseholdId,
-      source: source,
     );
     _user = user;
-    if (!force && scope == _scope && _engine != null) return;
+    if (scope == _scope && _engine != null) return;
     await _unbind(keepUser: true);
     _user = user;
     _scope = scope;
-    _scenario = SimulationScenarioLabel.parse(
-      store.simulationScenario(user.id),
-    );
     final now = _clock();
     final config = DetectionConfig.defaults(scope.householdId);
     _engine = MonitoringEngine(
       config: config,
-      source: source,
       startedAt: now,
       armed: store.armed(scope, MonitoringDefaults.segmentId),
     );
@@ -503,7 +458,6 @@ class MonitoringService {
       (config) => _enqueue(() async {
         if (_scope != scope) return;
         _engine?.updateConfig(config, _clock());
-        _simulator?.pressureBaselinePsi = config.thresholds.pressureBaseline;
         _emitEngine();
       }),
       onError: (Object error) => _enqueue(() async {
@@ -528,44 +482,43 @@ class MonitoringService {
   }
 
   void _startSources(StorageScope scope) {
-    if (scope.source == TelemetrySource.live) {
-      _frames = _liveFrames().listen(
-        (frame) => _enqueue(() => _onFrame(scope, frame)),
-        onError: (Object error) => _enqueue(() async {
-          if (_scope != scope) return;
-          _engine?.setConnection(
-            MonitoringConnection.offline,
-            now: _clock(),
-            detail:
-                'Live telemetry is unavailable: the sensor database '
-                'could not be read.',
-          );
-          _emitEngine();
-        }),
-      );
-    } else {
-      final simulator = _simulator ??= TelemetrySimulator(
-        scenario: _scenario,
-        pressureBaselinePsi:
-            _engine?.config.thresholds.pressureBaseline ?? 70.0,
-      );
-      void tick() {
-        final frame = PipeTelemetry.fromSnapshotValue(
-          simulator.frameAt(_clock()),
+    _frames = _liveFrames().listen(
+      (frame) => _enqueue(() => _onFrame(scope, frame)),
+      onError: (Object error) => _enqueue(() async {
+        if (_scope != scope) return;
+        _engine?.setConnection(
+          MonitoringConnection.offline,
+          now: _clock(),
+          detail:
+              'Live telemetry is unavailable: the sensor database '
+              'could not be read.',
         );
-        _enqueue(() => _onFrame(scope, frame));
-      }
-
-      tick();
-      _simulationTimer = Timer.periodic(simulationInterval, (_) => tick());
-    }
+        _emitEngine();
+      }),
+    );
+    _waveformSubscription = _waveforms().listen(
+      (state) => _enqueue(() async {
+        final engine = _engine;
+        if (_scope != scope || engine == null || _paused) return;
+        engine.observeWaveforms(state, now: _clock());
+        _emitEngine();
+      }),
+      onError: (Object error) => _enqueue(() async {
+        if (_scope != scope) return;
+        _engine?.observeWaveforms(
+          const TdoaLiveState.unavailable('The waveform stream failed.'),
+          now: _clock(),
+        );
+        _emitEngine();
+      }),
+    );
   }
 
   Future<void> _stopSources() async {
     await _frames?.cancel();
     _frames = null;
-    _simulationTimer?.cancel();
-    _simulationTimer = null;
+    await _waveformSubscription?.cancel();
+    _waveformSubscription = null;
   }
 
   Future<void> _unbind({bool keepUser = false}) async {
@@ -576,7 +529,6 @@ class MonitoringService {
     _refreshTimer = null;
     await _flushHour();
     _engine = null;
-    _simulator = null;
     _recent.clear();
     if (!keepUser) _user = null;
     if (_scope != null) {
@@ -587,7 +539,6 @@ class MonitoringService {
   }
 
   MonitoringSnapshot _idleSnapshot() => MonitoringSnapshot(
-    source: TelemetrySource.live,
     connection: MonitoringConnection.idle,
     config: DetectionConfig.defaults(AppConstants.defaultHouseholdId),
     evaluatedAt: _clock(),
@@ -627,7 +578,14 @@ class MonitoringService {
     if (result.verdict == FrameVerdict.accepted) {
       final classification = result.classification!;
       await _recordObservation(scope, classification);
-      await _apply(scope, store, result.decision, classification, open);
+      await _apply(
+        scope,
+        store,
+        result.decision,
+        classification,
+        open,
+        triggeredRule: result.step?.leakRule ?? LeakRule.none,
+      );
     }
     if (engine.armed != armedBefore) {
       await store.setArmed(scope, MonitoringDefaults.segmentId, engine.armed);
@@ -675,13 +633,24 @@ class MonitoringService {
     LocalMonitoringStore store,
     IncidentDecision decision,
     Classification c,
-    LeakAlert? open,
-  ) async {
+    LeakAlert? open, {
+    LeakRule triggeredRule = LeakRule.none,
+  }) async {
     final at = c.observedAt;
     final now = _clock();
-    final simulated = scope.source == TelemetrySource.simulation;
-    final evidence = IncidentEvidence.fromClassification(c);
+    final evidence = IncidentEvidence.fromClassification(
+      c,
+      triggeredRule: triggeredRule,
+    );
     final readings = AlertReadings.fromEvaluated(c.readings);
+    // A location only from confirmed T; otherwise the incident identifies
+    // the segment only.
+    final location = c.vibration.tdoa == EvidenceStatus.present
+        ? c.vibration.locationFromAMeters
+        : null;
+    final validated =
+        location != null &&
+        c.vibration.tdoaValidation == TdoaValidationStatus.validated;
     LeakAlert? incident;
     String? event;
     switch (decision.action) {
@@ -690,7 +659,7 @@ class MonitoringService {
       case IncidentAction.create:
         incident = LeakAlert(
           id:
-              'dev-${scope.source.wireValue}-${MonitoringDefaults.segmentId}-'
+              'dev-live-${MonitoringDefaults.segmentId}-'
               '${at.millisecondsSinceEpoch}',
           pipeSegmentId: MonitoringDefaults.segmentId,
           segmentLabel: MonitoringDefaults.segmentLabel,
@@ -706,10 +675,11 @@ class MonitoringService {
           readings: readings,
           createdBy: 'app:${scope.accountId}',
           origin: AlertOrigin.device,
-          source: scope.source,
           householdId: scope.householdId,
           lastObservedAt: at,
           evidence: evidence,
+          distanceFromAMeters: location,
+          locationHardwareValidated: validated,
         );
         event = 'created';
       case IncidentAction.escalate:
@@ -722,6 +692,10 @@ class MonitoringService {
           suggestedAction: MonitoringDefaults.suggestedActionLeak,
           readings: readings,
           evidence: evidence,
+          distanceFromAMeters: location ?? open.distanceFromAMeters,
+          locationHardwareValidated: location != null
+              ? validated
+              : open.locationHardwareValidated,
         );
         event = 'escalated';
       case IncidentAction.recur:
@@ -738,14 +712,11 @@ class MonitoringService {
     await store.saveIncident(scope, incident, now: now);
     if (event == null) return;
 
-    final prefix = simulated ? '[SIMULATION] ' : '';
-    final level = incident.isLeakDetected
-        ? 'Leak Detected'
-        : 'Suspect condition';
+    final level = incident.isLeakDetected ? 'Leak Detected' : 'Suspected Leak';
     final title = switch (event) {
-      'escalated' => '${prefix}Escalated to Leak Detected',
-      'recurred' => '${prefix}Condition returned: $level',
-      _ => '$prefix$level',
+      'escalated' => 'Escalated to Leak Detected',
+      'recurred' => 'Condition returned: $level',
+      _ => level,
     };
     final d = c.readings.differenceLpm;
     final detail =
@@ -764,7 +735,6 @@ class MonitoringService {
         body: detail,
         createdAt: at,
         origin: NotificationOrigin.device,
-        isSimulated: simulated,
         event: event,
       ),
     );
@@ -773,9 +743,8 @@ class MonitoringService {
         LocalNotice(
           title: title,
           detailBody: detail,
-          genericBody: '$prefix$generic',
+          genericBody: generic,
           incidentId: incident.id,
-          isSimulated: simulated,
         ),
       );
     }

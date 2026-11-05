@@ -104,7 +104,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const AppSectionHeader(
-                    title: 'Report an Issue',
+                    title: 'Report an issue',
                     subtitle: 'This goes straight to the admin.',
                   ),
                   const SizedBox(height: 16),
@@ -190,7 +190,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             )
                           : const Icon(Icons.send_rounded, size: 18),
                       label: Text(
-                        _isSubmitting ? 'Sending...' : 'Send to Admin',
+                        _isSubmitting ? 'Sending…' : 'Send to admin',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -204,7 +204,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppSectionHeader(
-                            title: 'My Reports',
+                            title: 'My reports',
                             subtitle: '${reports.length} submitted',
                           ),
                           const SizedBox(height: 12),

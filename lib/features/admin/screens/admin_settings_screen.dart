@@ -7,7 +7,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../routes/app_routes.dart';
 import '../../../shared/layouts/admin_shell.dart';
-import '../../../shared/widgets/account_monitoring_settings.dart';
+import '../../../shared/widgets/edit_display_name_dialog.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
@@ -26,9 +26,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   Future<void> _handleLogout() async {
     final confirmed = await DialogHelper.showConfirmationDialog(
       context,
-      title: 'Confirm Logout',
-      message: 'Are you sure you want to logout?',
-      confirmText: 'Logout',
+      title: 'Sign out?',
+      message: 'You will need to sign in again to see your alerts.',
+      confirmText: 'Sign out',
       cancelText: 'Cancel',
       isDangerous: true,
     );
@@ -80,15 +80,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
           titleContent: AppHeaderAvatarTitle(
             name: user?.name ?? 'Admin',
             subtitle: user?.isAdmin == true
-                ? 'Admin Account'
-                : 'Resident Account',
+                ? 'Admin account'
+                : 'Resident account',
           ),
         ),
         child: AppContentCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppSectionHeader(title: 'Account Information'),
+              const AppSectionHeader(title: 'Account information'),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -103,7 +103,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   children: [
                     InfoTile(
                       icon: Icons.person_outline_rounded,
-                      label: 'Display Name',
+                      label: 'Display name',
                       value: user?.name.isNotEmpty == true ? user!.name : '—',
                     ),
                     Align(
@@ -123,7 +123,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     const SizedBox(height: 16),
                     InfoTile(
                       icon: Icons.smartphone_outlined,
-                      label: 'Phone Number',
+                      label: 'Phone number',
                       value: user?.phone ?? 'Not verified',
                     ),
                     if (user?.phone == null) ...[
@@ -156,12 +156,12 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ),
               ),
               const SizedBox(height: 26),
-              const AppSectionHeader(title: 'User Management'),
+              const AppSectionHeader(title: 'User management'),
               const SizedBox(height: 12),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.how_to_reg_outlined),
-                  title: const Text('Registration Approvals'),
+                  title: const Text('Registration approvals'),
                   subtitle: const Text(
                     'Review and approve new resident and admin accounts.',
                   ),
@@ -174,7 +174,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.manage_accounts_outlined),
-                  title: const Text('Manage Accounts'),
+                  title: const Text('Manage accounts'),
                   subtitle: const Text(
                     'View, edit, or disable resident accounts.',
                   ),
@@ -189,7 +189,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Privacy Settings'),
+                  title: const Text('Privacy settings'),
                   subtitle: const Text(
                     'Control notification previews and review account access.',
                   ),
@@ -211,15 +211,11 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ),
               ),
               const SizedBox(height: 26),
-              const AppSectionHeader(title: 'Monitoring'),
-              const SizedBox(height: 12),
-              const SimulationModeCard(),
-              const SizedBox(height: 26),
               const AppSectionHeader(title: 'Appearance'),
               const SizedBox(height: 12),
               Card(
                 child: SwitchListTile(
-                  title: const Text('Dark Mode'),
+                  title: const Text('Dark mode'),
                   subtitle: const Text('Switch between light and dark theme.'),
                   value: themeProvider.isDarkMode,
                   onChanged: (value) => themeProvider.setDarkMode(value),
@@ -227,7 +223,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
               ),
               const SizedBox(height: 26),
               CustomButton(
-                label: 'Sign Out',
+                label: 'Sign out',
                 icon: Icons.logout,
                 isOutlined: true,
                 onPressed: _handleLogout,

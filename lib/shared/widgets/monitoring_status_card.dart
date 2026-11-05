@@ -9,10 +9,12 @@ import 'dashboard_surface.dart';
 
 /// The current monitoring condition, kept separate from open incidents.
 ///
-/// Normal / Suspect / Leak Detected use green / yellow / red. Offline,
-/// stale, waiting and insufficient-data states are neutral and never shown
-/// as Normal. Without a sustained condition, an abnormal reading is shown as
-/// "checking" with its progress.
+/// Normal / Suspected Leak / Leak Detected use green / yellow / red. The
+/// advisory Hydraulic Warning and Vibration Anomaly use the warning colour
+/// without a filled background, because they never open an incident.
+/// Offline, stale, waiting and insufficient-data states are neutral and
+/// never shown as Normal. Without a sustained condition, an unusual reading
+/// is shown as "checking" with its progress.
 class MonitoringStatusCard extends StatefulWidget {
   const MonitoringStatusCard({
     super.key,
@@ -54,6 +56,16 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
         icon: Icons.error_outline_rounded,
         color: ThemeColors.getLeakDetected(context),
         background: ThemeColors.getLeakBackground(context),
+      ),
+      MonitoringDisplay.hydraulicWarning => (
+        icon: Icons.water_drop_outlined,
+        color: ThemeColors.getSuspect(context),
+        background: null,
+      ),
+      MonitoringDisplay.vibrationAnomaly => (
+        icon: Icons.graphic_eq_rounded,
+        color: ThemeColors.getSuspect(context),
+        background: null,
       ),
       MonitoringDisplay.confirming => (
         icon: Icons.hourglass_top_rounded,
@@ -111,13 +123,16 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
         return c?.headline ??
             'Not enough valid readings to classify the pipe condition.';
       case MonitoringDisplay.confirming:
-        final so = s.abnormalFor;
+        final so = s.confirmingFor;
         final progress = so == null
             ? ''
             : ' It has lasted ${so.inSeconds} s of the '
                   '${s.requiredDuration.inSeconds} s required before it is reported.';
         return '${c?.level.label ?? 'Unusual'} reading.$progress '
             '${c?.headline ?? ''}';
+      case MonitoringDisplay.hydraulicWarning:
+      case MonitoringDisplay.vibrationAnomaly:
+        return '${c?.headline ?? ''} This is advisory: no incident is opened.';
       case MonitoringDisplay.normal:
       case MonitoringDisplay.suspect:
       case MonitoringDisplay.leakDetected:
@@ -170,15 +185,7 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const DashboardEyebrow('MONITORING CONDITION'),
-                          if (s.isSimulated) const _SimulationChip(),
-                        ],
-                      ),
+                      const DashboardEyebrow('MONITORING CONDITION'),
                       const SizedBox(height: 2),
                       Text(
                         display.label,
@@ -217,7 +224,7 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
               [
                 if (s.latestSeenAt != null)
                   'Latest frame ${Helpers.formatDateTime(s.latestSeenAt!)}',
-                s.isSimulated ? 'Simulated data' : 'Live device',
+                'Live device',
                 if (c?.inactiveHours == true) 'Inactive hours',
               ].join(' · '),
               style: TextStyle(fontSize: 11, height: 1.4, color: secondary),
@@ -310,10 +317,11 @@ class _Explanation extends StatelessWidget {
         ],
         const SizedBox(height: 6),
         Text(
-          'Provisional thresholds · ${c.algorithmVersion} · ${c.configVersion}. '
+          'Provisional thresholds · ${c.algorithmVersion} · '
+          '${c.configVersion} · ${c.policyVersion}. Rule ${c.outcome.rule}. '
           'This is an application classification, not an independently '
-          'verified physical leak. Changing sensitivity changes how the app '
-          'evaluates readings, not how often the sensors sample.',
+          'verified physical leak. TDOA correlation measures waveform '
+          'similarity, not the probability of a leak.',
           style: TextStyle(fontSize: 10.5, height: 1.4, color: secondary),
         ),
       ],
@@ -334,7 +342,7 @@ class _OpenIncidentLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = ThemeColors.getStatusColor(context, incident.severity);
-    final label = incident.isLeakDetected ? 'Leak Detected' : 'Suspect';
+    final label = incident.isLeakDetected ? 'Leak Detected' : 'Suspected Leak';
     return InkWell(
       onTap: onOpen == null ? null : () => onOpen!(incident),
       borderRadius: BorderRadius.circular(10),
@@ -348,8 +356,7 @@ class _OpenIncidentLine extends StatelessWidget {
             Expanded(
               child: Text(
                 '${count == 1 ? 'An incident remains open' : '$count incidents remain open'}: '
-                '$label since ${Helpers.formatDateTime(incident.triggeredAt)}'
-                '${incident.isSimulated ? ' (simulated)' : ''}. '
+                '$label since ${Helpers.formatDateTime(incident.triggeredAt)}. '
                 'Open incidents stay open until an administrator resolves '
                 'them, even if readings return to normal or telemetry stops.',
                 style: TextStyle(
@@ -372,34 +379,8 @@ class _OpenIncidentLine extends StatelessWidget {
   }
 }
 
-class _SimulationChip extends StatelessWidget {
-  const _SimulationChip();
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ThemeColors.getSuspect(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        'SIMULATION',
-        style: TextStyle(
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
 /// Short label for a source, used in lists.
-String sourceBadge(LeakAlert alert) => switch ((alert.origin, alert.source)) {
-  (AlertOrigin.server, _) => 'Server record',
-  (AlertOrigin.device, TelemetrySource.live) => 'This device',
-  (AlertOrigin.device, TelemetrySource.simulation) => 'Simulated',
+String sourceBadge(LeakAlert alert) => switch (alert.origin) {
+  AlertOrigin.server => 'Server record',
+  AlertOrigin.device => 'This device',
 };

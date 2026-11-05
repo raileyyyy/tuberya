@@ -1,3 +1,4 @@
+import '../core/detection/vibration_policy.dart';
 import '../core/tdoa/tdoa.dart';
 
 /// Where live TDOA stands. Simulation never produces one of these: it has
@@ -34,6 +35,7 @@ class TdoaLiveState {
     this.thresholds = TdoaThresholds.provisional,
     this.problems = const [],
     this.calibrationProblems = const [],
+    this.detection = DetectionSetup.none,
     this.detail,
   });
 
@@ -52,15 +54,20 @@ class TdoaLiveState {
     required Object? recordingValue,
     required Object? calibrationValue,
   }) {
+    final detection = DetectionSetup.fromCalibrationValue(calibrationValue);
     final parse = TdoaRecordingPair.fromSnapshotValue(recordingValue);
     if (parse.isAbsent) {
-      return const TdoaLiveState._(status: TdoaLiveStatus.waitingForRecordings);
+      return TdoaLiveState._(
+        status: TdoaLiveStatus.waitingForRecordings,
+        detection: detection,
+      );
     }
     final recording = parse.recording;
     if (recording == null) {
       return TdoaLiveState._(
         status: TdoaLiveStatus.incompatibleRecording,
         problems: parse.problems,
+        detection: detection,
       );
     }
 
@@ -71,6 +78,7 @@ class TdoaLiveState {
         status: TdoaLiveStatus.calibrationRequired,
         recording: recording,
         calibrationProblems: settings.problems,
+        detection: detection,
       );
     }
 
@@ -83,6 +91,7 @@ class TdoaLiveState {
       result: result,
       calibration: calibration,
       thresholds: settings.thresholds,
+      detection: detection,
     );
   }
 
@@ -100,6 +109,11 @@ class TdoaLiveState {
 
   /// Why the calibration node cannot be used.
   final List<String> calibrationProblems;
+
+  /// Vibration-led detection policy and measured baselines from the same
+  /// calibration node. Parsed even when no location can be calculated, so
+  /// abnormal vibration can still be evaluated against a baseline.
+  final DetectionSetup detection;
 
   final String? detail;
 

@@ -33,7 +33,7 @@ So the **difference** in arrival times tells us where the leak is. We never need
 | `water_monitoring/tdoa/latest` | Where a paired recording from both sensors is expected |
 | `water_monitoring/tdoa/calibration` | Where the measured spacing, wave speed and timing correction are expected |
 | App: [tdoa_processor.dart](../lib/core/tdoa/tdoa_processor.dart) | Does the calculation |
-| App: Admin → **Analysis** → **Leak Localization** | Shows the result |
+| App: Admin → **Analysis** → **Leak localization** | Shows the result |
 
 **What TDOA does not do.** TDOA does not decide whether there is a leak. Leak detection (Normal, Suspect, Leak Detected) comes from the difference between inlet and outlet flow, backed up by pressure and vibration level ([detection_policy.md](detection_policy.md)). TDOA only answers the next question: *where along the segment* is the leak? Detection works without it.
 
@@ -150,7 +150,7 @@ The app prefers no answer over a wrong one. Every refusal comes with a reason.
 
 ## 6. What the user sees
 
-**Admin → Analysis → Leak Localization** has two modes.
+**Admin → Analysis → Leak localization** has two modes.
 
 **Live sensors** reads Firebase and shows one of these states:
 
@@ -162,15 +162,13 @@ The app prefers no answer over a wrong one. Every refusal comes with a reason.
 | Calibration required | A recording arrived, but spacing and speed have not been entered |
 | Location estimated / Rejected | A recording was processed. Live results also carry **Awaiting hardware validation** until the calibration and thresholds are marked as checked on the rig |
 
-**Simulation** generates test recordings inside the app. Every result is labelled **Simulated result** and shows the true simulated source next to the estimate. Simulated recordings are never written to Firebase or mixed with live data.
-
 **Alerts and reports** always name the monitored segment. When there is no TDOA estimate, which is every case today, they say: *"TDOA localization unavailable: no compatible paired vibration recording. The alert identifies the segment only."*
 
 ---
 
-## 7. What the simulation shows
+## 7. What the synthetic test recordings show
 
-Output of `dart run tool/tdoa_simulation.dart` (10 m spacing, 500 m/s, 1,000 samples per second, 2,048 samples, all illustrative):
+Results from the synthetic recordings in the automated tests (10 m spacing, 500 m/s, 1,000 samples per second, 2,048 samples, all illustrative):
 
 | Scenario | Simulated truth | App result |
 |---|---|---|
@@ -210,7 +208,7 @@ The firmware also has these blockers:
 - **Its 44 Hz filter cuts off most of the signal.** The simulated leak vibration spans 30–250 Hz. With the current filter setting, most of that band never reaches the ESP32.
 - **It does not record when each sensor was read.** A and B are read one after the other, and the gap is never stored.
 
-So the live panel shows **"Waiting for compatible sensor recordings"**, and every TDOA result produced so far came from the simulator.
+So the live panel shows **"Waiting for compatible sensor recordings"**, and every TDOA result produced so far came from synthetic test recordings.
 
 ### 8.2 The calibration values do not exist
 
@@ -259,7 +257,7 @@ A real pipe adds effects the simulator leaves out:
 
 ### 8.5 What has been tested and what has not
 
-| Tested (in `test/tdoa/` and the simulator) | Not tested |
+| Tested (in `test/tdoa/` with synthetic recordings) | Not tested |
 |---|---|
 | The position formula and sign convention | Any recording from the real sensors |
 | Finding the delay in simulated recordings | The wave speed of the TuBerya pipe |
@@ -267,7 +265,7 @@ A real pipe adds effects the simulator leaves out:
 | Rejecting missing, flat, corrupted, misaligned, ambiguous and impossible recordings | The sensors' noise floor on the pipe |
 | Rejecting a real firmware upload as "not a paired recording" | Accuracy against leaks or taps at known positions |
 | Rejecting the firmware's 50 Hz sampling as too slow | How often good recordings are rejected or wrong ones accepted |
-| Labels in the panel (simulated, awaiting validation, rejected) | Behaviour with pumps, valves and normal household water use |
+| Labels in the panel (awaiting validation, rejected) | Behaviour with pumps, valves and normal household water use |
 
 The left column shows the software is correct and fails safely. The right column is what would show it is **accurate**, and none of it has been measured.
 
@@ -275,7 +273,7 @@ The left column shows the software is correct and fails safely. The right column
 
 - **Leak detection does not depend on TDOA.** Normal, Suspect and Leak Detected come from flow, pressure and vibration level. Removing TDOA would not change them.
 - **Alerts identify the segment, not a point on it.** This is the honest answer until TDOA is validated.
-- **Any location number in the app is labelled.** It is either **Simulated result** or **Awaiting hardware validation**. Neither should be quoted as a measured leak position.
+- **Any location number in the app is labelled.** It carries **Awaiting hardware validation** and should not be quoted as a measured leak position.
 - **Suggested wording for reports and presentations:** *"TDOA leak localization is implemented in the application and verified against simulated recordings. It has not been run on recordings from the TuBerya sensors, and its physical accuracy has not been measured."*
 
 ### 8.7 What has to happen before TDOA can be trusted
