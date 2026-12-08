@@ -188,11 +188,11 @@ class _RegisterScreenState extends State<RegisterScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Create Account',
+                          'Create account',
                           style: Theme.of(context).textTheme.displaySmall
                               ?.copyWith(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w600,
                               ),
                         ),
                         const SizedBox(height: 6),
@@ -325,7 +325,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                         ),
                         const SizedBox(height: 28),
                         CustomButton(
-                          label: 'Create Account',
+                          label: 'Create account',
                           isLoading: _isLoading,
                           onPressed: _handleRegister,
                         ),
@@ -342,20 +342,16 @@ class _RegisterScreenState extends State<RegisterScreen>
                             ),
                             TextButton(
                               style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                minimumSize: const Size(48, 40),
                               ),
                               onPressed: () => Navigator.pushReplacementNamed(
                                 context,
                                 AppRoutes.login,
                               ),
-                              child: const Text(
-                                'Sign in',
-                                style: TextStyle(
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
+                              child: const Text('Sign in'),
                             ),
                           ],
                         ),
@@ -377,8 +373,8 @@ class _RegisterScreenState extends State<RegisterScreen>
           Text(
             'Verify Your Phone',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 6),

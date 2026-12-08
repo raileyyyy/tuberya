@@ -98,12 +98,11 @@ class DashboardPreview extends StatelessWidget {
           isAdmin: admin,
           actions: [
             DashboardThemeButton(dark: dark, onPressed: () {}),
-            if (!admin)
-              AppHeaderIconButton(
-                icon: Icons.settings_outlined,
-                tooltip: 'Settings',
-                onPressed: () {},
-              ),
+            AppHeaderIconButton(
+              icon: Icons.settings_outlined,
+              tooltip: 'Settings',
+              onPressed: () {},
+            ),
           ],
         ),
         child: AppContentCard(

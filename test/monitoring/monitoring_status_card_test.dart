@@ -191,7 +191,7 @@ void main() {
     expect(find.text('Suspected Leak'), findsOneWidget);
     expect(find.text('Inlet flow'), findsOneWidget);
     expect(find.text('Outlet flow'), findsOneWidget);
-    expect(find.text('Flow difference (in − out)'), findsOneWidget);
+    expect(find.text('Inlet − outlet'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

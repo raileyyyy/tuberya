@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/leak_alert.dart';
-import 'monitoring_status_card.dart';
 
 class AlertCard extends StatelessWidget {
   final LeakAlert alert;
@@ -13,47 +13,73 @@ class AlertCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = ThemeColors.getStatusColor(context, alert.severity);
+    final status = alert.isActive ? 'Open' : 'Resolved';
+    final statusColor = alert.isActive
+        ? color
+        : ThemeColors.getTextSecondary(context);
 
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.largeAll,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 4,
-                height: 44,
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  alert.isLeakDetected
+                      ? Icons.error_outline_rounded
+                      : Icons.warning_amber_rounded,
+                  size: 20,
+                  color: color,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(alert.segmentLabel, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 4),
                     Text(
-                      alert.explanation,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: ThemeColors.getTextSecondary(context), fontSize: 13),
+                      alert.isLeakDetected ? 'Leak Detected' : 'Suspected Leak',
+                      style: AppText.cardTitle(context),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 2),
+                    Text(alert.segmentLabel, style: AppText.secondary(context)),
+                    if (alert.explanation.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        alert.explanation,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body(context),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
                     Text(
-                      '${Helpers.getRelativeTime(alert.triggeredAt)} · ${sourceBadge(alert)}',
-                      style: TextStyle(color: ThemeColors.getTextTertiary(context), fontSize: 12),
+                      Helpers.getRelativeTime(alert.triggeredAt),
+                      style: AppText.caption(context),
                     ),
                   ],
                 ),
               ),
-              if (alert.isActive)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-                  child: Text('Active', style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: AppRadius.smallAll,
                 ),
+                child: Text(
+                  status,
+                  style: AppText.label(
+                    context,
+                    color: statusColor,
+                  ).copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
             ],
           ),
         ),

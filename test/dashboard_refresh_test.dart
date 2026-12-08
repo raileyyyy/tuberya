@@ -103,7 +103,7 @@ void main() {
           dark: dark,
         );
         expect(find.text('3 pending · 2 in progress'), findsOneWidget);
-        expect(find.text('View details →'), findsOneWidget);
+        expect(find.text('View details'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await _capture(tester, 'admin-$theme');
       },

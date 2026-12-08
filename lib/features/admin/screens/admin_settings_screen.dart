@@ -74,6 +74,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     return SizedBox.expand(
       child: AppPageLayout(
         header: AppHeaderBanner(
+          showSettings: false,
           leading: AppHeaderBackButton(
             onPressed: () => AdminShell.switchTab(context, 0),
           ),
@@ -94,7 +95,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: ThemeColors.getCardBackground(context),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: ThemeColors.getBorderColor(context),
                   ),

@@ -4,7 +4,7 @@ class AppContentCard extends StatelessWidget {
   const AppContentCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(24, 30, 24, 32),
+    this.padding = const EdgeInsets.fromLTRB(20, 24, 20, 32),
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -13,7 +13,7 @@ class AppContentCard extends StatelessWidget {
     width: double.infinity,
     decoration: BoxDecoration(
       color: Theme.of(context).scaffoldBackgroundColor,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
     ),
     child: SafeArea(
       top: false,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/detection/leak_classifier.dart';
 import '../../core/monitoring/monitoring_engine.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/leak_alert.dart';
@@ -100,47 +101,52 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
     };
   }
 
+  /// One plain sentence for residents. The classifier's technical
+  /// headline and reasons are under "Why this condition?".
   String _description(MonitoringSnapshot s) {
-    final c = s.classification;
     final seen = s.latestSeenAt;
+    final sustained = s.abnormalFor == null
+        ? ''
+        : ' This has lasted ${s.abnormalFor!.inSeconds} s.';
     switch (s.display) {
       case MonitoringDisplay.offline:
         return s.detail ??
-            'Live telemetry cannot be read, so the pipe condition is unknown.';
+            'The app cannot reach the sensors, so the pipe condition is '
+                'unknown.';
       case MonitoringDisplay.paused:
-        return 'Monitoring pauses while the app is in the background. '
-            'The app does not detect leaks while it is closed.';
+        return 'Monitoring is paused while the app is in the background. '
+            'Leaks are not detected while the app is closed.';
       case MonitoringDisplay.waiting:
         return s.detail ??
-            'No recent sensor frame has been received, so the pipe condition '
+            'No recent readings from the device yet, so the pipe condition '
                 'is unknown.';
       case MonitoringDisplay.stale:
         return seen == null
-            ? 'The latest frame is too old to classify.'
-            : 'The latest frame is from ${Helpers.getRelativeTime(seen)}. '
-                  'The pipe condition is unknown until fresh readings arrive.';
+            ? 'The latest reading is too old to use.'
+            : 'The latest reading is from ${Helpers.getRelativeTime(seen)}. '
+                  'Waiting for fresh readings.';
       case MonitoringDisplay.insufficientData:
-        return c?.headline ??
-            'Not enough valid readings to classify the pipe condition.';
+        return 'Not enough valid readings to judge the pipe condition.';
       case MonitoringDisplay.confirming:
         final so = s.confirmingFor;
-        final progress = so == null
-            ? ''
-            : ' It has lasted ${so.inSeconds} s of the '
-                  '${s.requiredDuration.inSeconds} s required before it is reported.';
-        return '${c?.level.label ?? 'Unusual'} reading.$progress '
-            '${c?.headline ?? ''}';
+        return so == null
+            ? 'An unusual reading is being checked before it is reported.'
+            : 'An unusual reading is being checked: ${so.inSeconds} of '
+                  '${s.requiredDuration.inSeconds} s before it is reported.';
       case MonitoringDisplay.hydraulicWarning:
+        return 'Flow or pressure is unusual, but vibration does not confirm '
+            'a leak. Advisory only: no incident is opened.';
       case MonitoringDisplay.vibrationAnomaly:
-        return '${c?.headline ?? ''} This is advisory: no incident is opened.';
+        return 'Vibration is above normal, but its source could not be '
+            'located. Advisory only: no incident is opened.';
       case MonitoringDisplay.normal:
+        return 'Readings are within normal limits.';
       case MonitoringDisplay.suspect:
+        return 'Readings point to a possible leak between Sensor A and '
+            'Sensor B. Check the pipe for dripping or damp spots.$sustained';
       case MonitoringDisplay.leakDetected:
-        final sustained =
-            s.display == MonitoringDisplay.normal || s.abnormalFor == null
-            ? ''
-            : ' Sustained for ${s.abnormalFor!.inSeconds} s.';
-        return '${c?.headline ?? ''}$sustained';
+        return 'A leak is likely between Sensor A and Sensor B. Inspect the '
+            'pipe and close the valve if water is escaping.$sustained';
     }
   }
 
@@ -163,8 +169,6 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
             ? severity
             : b.triggeredAt.compareTo(a.triggeredAt);
       });
-    final secondary = ThemeColors.getTextSecondary(context);
-
     return DashboardSurface(
       color: style.background,
       borderColor: style.background == null
@@ -179,14 +183,16 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(style.icon, color: style.color, size: 26),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(style.icon, color: style.color, size: 24),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DashboardEyebrow('MONITORING CONDITION'),
-                      const SizedBox(height: 2),
+                      const DashboardEyebrow('Pipe condition'),
                       Text(
                         display.label,
                         style: TextStyle(
@@ -202,32 +208,25 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              _description(s).trim(),
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.5,
-                color: ThemeColors.getTextPrimary(context),
-              ),
-            ),
+            const SizedBox(height: 10),
+            Text(_description(s).trim(), style: AppText.body(context)),
             if (s.settling) ...[
               const SizedBox(height: 6),
               Text(
                 'Settling after a restart or configuration change: readings '
                 'are shown but not yet counted toward a sustained condition.',
-                style: TextStyle(fontSize: 11.5, height: 1.4, color: secondary),
+                style: AppText.caption(context),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               [
                 if (s.latestSeenAt != null)
-                  'Latest frame ${Helpers.formatDateTime(s.latestSeenAt!)}',
+                  'Updated ${Helpers.formatDateTime(s.latestSeenAt!)}',
                 'Live device',
                 if (c?.inactiveHours == true) 'Inactive hours',
               ].join(' · '),
-              style: TextStyle(fontSize: 11, height: 1.4, color: secondary),
+              style: AppText.caption(context),
             ),
             if (hasEvidence) ...[
               Align(
@@ -246,7 +245,7 @@ class _MonitoringStatusCardState extends State<MonitoringStatusCard> {
                   ),
                   label: Text(
                     _expanded ? 'Hide explanation' : 'Why this condition?',
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ),
               ),
@@ -283,15 +282,16 @@ class _Explanation extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('•  ', style: TextStyle(fontSize: 12, color: color ?? primary)),
+          Text(
+            '•  ',
+            style: AppText.secondary(context).copyWith(color: color ?? primary),
+          ),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.45,
-                color: color ?? primary,
-              ),
+              style: AppText.secondary(
+                context,
+              ).copyWith(color: color ?? primary),
             ),
           ),
         ],
@@ -300,18 +300,22 @@ class _Explanation extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (c.headline.isNotEmpty) ...[
+          Text(c.headline, style: AppText.secondary(context)),
+          const SizedBox(height: 8),
+        ],
         for (final reason in c.reasons) line(reason),
         if (c.missingEvidence.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          const DashboardEyebrow('NOT EVALUATED'),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          const DashboardEyebrow('Not evaluated'),
+          const SizedBox(height: 2),
           for (final missing in c.missingEvidence)
             line(missing, color: secondary),
         ],
         if (c.diagnostics.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          const DashboardEyebrow('CHECK'),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          const DashboardEyebrow('Check'),
+          const SizedBox(height: 2),
           for (final note in c.diagnostics)
             line(note, color: ThemeColors.getSuspect(context)),
         ],
@@ -322,7 +326,7 @@ class _Explanation extends StatelessWidget {
           'This is an application classification, not an independently '
           'verified physical leak. TDOA correlation measures waveform '
           'similarity, not the probability of a leak.',
-          style: TextStyle(fontSize: 10.5, height: 1.4, color: secondary),
+          style: AppText.caption(context, color: secondary),
         ),
       ],
     );
@@ -345,7 +349,7 @@ class _OpenIncidentLine extends StatelessWidget {
     final label = incident.isLeakDetected ? 'Leak Detected' : 'Suspected Leak';
     return InkWell(
       onTap: onOpen == null ? null : () => onOpen!(incident),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -357,13 +361,10 @@ class _OpenIncidentLine extends StatelessWidget {
               child: Text(
                 '${count == 1 ? 'An incident remains open' : '$count incidents remain open'}: '
                 '$label since ${Helpers.formatDateTime(incident.triggeredAt)}. '
-                'Open incidents stay open until an administrator resolves '
-                'them, even if readings return to normal or telemetry stops.',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  color: ThemeColors.getTextPrimary(context),
-                ),
+                'Only an administrator can close it.',
+                style: AppText.secondary(
+                  context,
+                ).copyWith(color: ThemeColors.getTextPrimary(context)),
               ),
             ),
             if (onOpen != null)
@@ -378,9 +379,3 @@ class _OpenIncidentLine extends StatelessWidget {
     );
   }
 }
-
-/// Short label for a source, used in lists.
-String sourceBadge(LeakAlert alert) => switch (alert.origin) {
-  AlertOrigin.server => 'Server record',
-  AlertOrigin.device => 'This device',
-};

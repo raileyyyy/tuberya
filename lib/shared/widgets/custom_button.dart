@@ -51,7 +51,7 @@ class CustomButton extends StatelessWidget {
             side: BorderSide(color: ThemeColors.getBorderColor(context)),
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
           child: child,

@@ -157,8 +157,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           Text(
             'Sign in with Phone',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 6),
@@ -190,7 +190,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           ),
           const SizedBox(height: 12),
           CustomButton(
-            label: 'Send Code',
+            label: 'Send code',
             isLoading: _isLoading,
             onPressed: _isLoading ? null : _sendCode,
           ),
@@ -208,8 +208,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           Text(
             'Enter Code',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 6),

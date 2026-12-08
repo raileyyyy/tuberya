@@ -17,7 +17,7 @@ class InfoTile extends StatelessWidget {
         Container(
           width: 36,
           height: 36,
-          decoration: BoxDecoration(color: primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
           child: Icon(icon, color: primary, size: 18),
         ),
         const SizedBox(width: 12),

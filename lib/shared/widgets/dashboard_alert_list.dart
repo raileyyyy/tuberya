@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/leak_alert.dart';
 import 'dashboard_surface.dart';
-import 'monitoring_status_card.dart';
 
 class DashboardAlertList extends StatefulWidget {
   const DashboardAlertList({
@@ -47,10 +47,7 @@ class _DashboardAlertListState extends State<DashboardAlertList> {
               ? null
               : TextButton(
                   onPressed: widget.onViewAll,
-                  child: const Text(
-                    'All alerts',
-                    style: TextStyle(fontSize: 12),
-                  ),
+                  child: const Text('All alerts'),
                 ),
         ),
         const SizedBox(height: 10),
@@ -64,29 +61,27 @@ class _DashboardAlertListState extends State<DashboardAlertList> {
           const DashboardMessage(
             icon: Icons.hourglass_empty_rounded,
             title: 'Loading alerts',
-            message: 'Checking the latest reported incidents.',
+            message: 'Checking for open incidents.',
           )
         else if (alerts.isEmpty)
           DashboardMessage(
             icon: Icons.notifications_none_rounded,
             title: 'No open incidents recorded',
             message: widget.serverUnavailable
-                ? 'Server alerts could not be loaded, so only incidents from '
-                      'this device are checked. The monitoring condition above '
-                      'shows what current readings say.'
-                : 'This does not by itself mean the pipe is normal. The '
-                      'monitoring condition above shows what current readings say.',
+                ? 'Shared alerts could not be loaded, so only incidents from '
+                      'this phone are shown. See the pipe condition above for '
+                      'current readings.'
+                : 'This does not by itself mean the pipe is normal. See the '
+                      'pipe condition above for current readings.',
           )
         else ...[
           if (widget.serverUnavailable)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'Server alerts could not be loaded; showing incidents from this device.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: ThemeColors.getTextSecondary(context),
-                ),
+                'Shared alerts could not be loaded; showing incidents from '
+                'this phone.',
+                style: AppText.caption(context),
               ),
             ),
           for (final alert in alerts.take(_expanded ? alerts.length : 2))
@@ -128,7 +123,7 @@ class _AlertTile extends StatelessWidget {
           ? ThemeColors.getStatusBackground(context, alert.severity)
           : ThemeColors.getCardBackground(context),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: prominent
               ? color.withValues(alpha: 0.3)
@@ -155,57 +150,37 @@ class _AlertTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          alert.isLeakDetected
-                              ? 'Leak detected'
-                              : 'Unusual activity',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: ThemeColors.getTextPrimary(context),
-                          ),
-                        ),
-                        Text(
-                          '${Helpers.formatTime(alert.triggeredAt)} · ${sourceBadge(alert)}',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: ThemeColors.getTextSecondary(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
                     Text(
-                      alert.segmentLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: ThemeColors.getTextSecondary(context),
-                      ),
+                      alert.isLeakDetected ? 'Leak Detected' : 'Suspected Leak',
+                      style: AppText.cardTitle(context),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(alert.segmentLabel, style: AppText.secondary(context)),
+                    Text(
+                      Helpers.formatDateTime(alert.triggeredAt),
+                      style: AppText.caption(context),
                     ),
                     if (prominent) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        alert.suggestedAction,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: ThemeColors.getTextPrimary(context),
-                        ),
-                      ),
                       const SizedBox(height: 10),
-                      Text(
-                        'View details →',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: color,
-                        ),
+                      Text(alert.suggestedAction, style: AppText.body(context)),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'View details',
+                            style: AppText.label(context, color: color)
+                                .copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: color,
+                          ),
+                        ],
                       ),
                     ],
                   ],

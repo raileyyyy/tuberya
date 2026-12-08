@@ -248,12 +248,11 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
       child: Text(
-        text.toUpperCase(),
+        text,
         style: TextStyle(
           color: ThemeColors.getTextSecondary(context),
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -322,7 +321,7 @@ class _IncidentPickerDialogState extends State<_IncidentPickerDialog> {
                               context,
                               key: _alertKey(alert),
                               title:
-                                  '${alert.isLeakDetected ? 'Leak detected' : 'Suspect condition'}'
+                                  '${alert.isLeakDetected ? 'Leak Detected' : 'Suspected Leak'}'
                                   ' · ${Helpers.formatDateTime(alert.triggeredAt)}',
                               subtitle:
                                   '${alert.segmentLabel} · '
@@ -433,7 +432,7 @@ class _IncidentReportCard extends StatelessWidget {
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               icon: isExporting
@@ -524,7 +523,7 @@ class _AdminReportCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
                       _statusLabel(report.status),
@@ -603,7 +602,7 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -699,7 +698,7 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
                           color: pillColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
@@ -758,7 +757,7 @@ class _ReportDetailsDialogState extends State<_ReportDetailsDialog> {
                           minimumSize: const Size(0, 38),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         icon: const Icon(Icons.check_circle_outline, size: 16),

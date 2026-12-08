@@ -160,7 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.all(24),
               child: CustomButton(
-                label: isLastPage ? 'Get Started' : 'Next',
+                label: isLastPage ? 'Get started' : 'Next',
                 onPressed: () {
                   if (isLastPage) {
                     _finishOnboarding();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/monitoring/monitoring_engine.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../models/leak_alert.dart';
 import '../../models/sensor_node.dart';
@@ -77,7 +78,7 @@ class MonitoringDashboard extends StatelessWidget {
             'Sensor readings',
             action: TextButton(
               onPressed: onManageSensors,
-              child: const Text('Manage', style: TextStyle(fontSize: 12)),
+              child: const Text('Manage'),
             ),
           ),
           const SizedBox(height: 10),
@@ -114,7 +115,7 @@ class AdminReportsQueue extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: ThemeColors.getCardBackground(context),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppRadius.largeAll,
       side: BorderSide(color: ThemeColors.getBorderColor(context)),
     ),
     clipBehavior: Clip.antiAlias,
@@ -123,56 +124,34 @@ class AdminReportsQueue extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: ThemeColors.getPrimary(context).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.assignment_outlined,
-                size: 20,
-                color: ThemeColors.getPrimary(context),
-              ),
+            Icon(
+              Icons.assignment_outlined,
+              size: 22,
+              color: ThemeColors.getPrimary(context),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const DashboardEyebrow('REPORTS QUEUE'),
-                  const SizedBox(height: 4),
+                  Text('Resident reports', style: AppText.cardTitle(context)),
+                  const SizedBox(height: 2),
                   Text(
                     error
                         ? 'Reports unavailable'
                         : loading
                         ? 'Loading reports…'
                         : '$pending pending · $inProgress in progress',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.5,
-                      fontWeight: FontWeight.w600,
-                      color: ThemeColors.getTextPrimary(context),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Review resident reports',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: ThemeColors.getTextSecondary(context),
-                    ),
+                    style: AppText.secondary(context),
                   ),
                 ],
               ),
             ),
             Icon(
-              Icons.arrow_outward_rounded,
-              size: 18,
-              color: ThemeColors.getPrimary(context),
+              Icons.chevron_right_rounded,
+              size: 22,
+              color: ThemeColors.getTextTertiary(context),
             ),
           ],
         ),

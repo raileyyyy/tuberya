@@ -12,6 +12,9 @@ class AdminShell extends StatefulWidget {
 
   const AdminShell({super.key, this.initialIndex = 0});
 
+  /// Index of the Settings tab in the bottom navigation.
+  static const settingsTab = 4;
+
   @override
   State<AdminShell> createState() => AdminShellState();
 

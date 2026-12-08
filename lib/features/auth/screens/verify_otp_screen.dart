@@ -146,8 +146,8 @@ class _VerifyOTPScreenState extends State<VerifyOTPScreen> {
                         'Enter the Code',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
                             ),
                       ),
                       const SizedBox(height: 10),
@@ -210,7 +210,7 @@ class _VerifyOTPScreenState extends State<VerifyOTPScreen> {
                       ),
                       const SizedBox(height: 28),
                       CustomButton(
-                        label: 'Reset Password',
+                        label: 'Reset password',
                         isLoading: _isResetting,
                         onPressed: _isResetting ? null : _handleReset,
                       ),

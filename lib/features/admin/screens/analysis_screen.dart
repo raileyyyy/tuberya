@@ -213,7 +213,7 @@ class _AnalyticsBody extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: ThemeColors.getCardBackground(context),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: ThemeColors.getBorderColor(context)),
           ),
           child: summary.isEmpty
@@ -307,14 +307,14 @@ class _PeriodChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: selected
               ? ThemeColors.getPrimary(context)
               : ThemeColors.getCardBackground(context),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected
                 ? Colors.transparent
@@ -359,7 +359,7 @@ class _AnalysisStatCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: ThemeColors.getCardBackground(context),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: ThemeColors.getBorderColor(context)),
       ),
       child: Column(

@@ -106,10 +106,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Welcome Back',
+                    'Welcome back',
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -161,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 28),
                   CustomButton(
-                    label: 'Sign In',
+                    label: 'Sign in',
                     isLoading: _isLoading,
                     onPressed: _busy ? null : _handleLogin,
                   ),
@@ -176,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(
-                          'or continue with',
+                          'or',
                           style: TextStyle(
                             fontSize: 12,
                             color: ThemeColors.getTextTertiary(context),
@@ -193,15 +193,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                   CustomButton(
                     label: 'Continue with Google',
-                    icon: Icons.g_mobiledata,
                     isOutlined: true,
                     isLoading: _isGoogleLoading,
                     onPressed: _busy ? null : _handleGoogleSignIn,
                   ),
                   const SizedBox(height: 12),
                   CustomButton(
-                    label: 'Continue with Phone',
-                    icon: Icons.smartphone_outlined,
+                    label: 'Continue with phone',
                     isOutlined: true,
                     onPressed: _busy
                         ? null
@@ -216,12 +214,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       TextButton(
                         style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          minimumSize: const Size(48, 40),
                         ),
                         onPressed: () => Navigator.pushNamed(context, AppRoutes.forgotPassword),
-                        child: const Text('Forgot Password?', style: TextStyle(decoration: TextDecoration.underline)),
+                        child: const Text('Forgot password?'),
                       ),
                     ],
                   ),
@@ -238,18 +235,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       TextButton(
                         style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          minimumSize: const Size(48, 40),
                         ),
                         onPressed: () =>
                             Navigator.pushNamed(context, AppRoutes.register),
-                        child: const Text(
-                          'Sign up',
-                          style: TextStyle(
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
+                        child: const Text('Sign up'),
                       ),
                     ],
                   ),

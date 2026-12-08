@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/sensor_node.dart';
@@ -50,6 +51,8 @@ class GroupedSensorReadings extends StatelessWidget {
               );
         return Column(
           children: [
+            _DeviceStatusLine(sensors: sensors),
+            const SizedBox(height: 12),
             pair(
               _ReadingTile(
                 sensor: inlet,
@@ -81,33 +84,17 @@ class GroupedSensorReadings extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.graphic_eq_rounded,
-                        size: 18,
-                        color: ThemeColors.getPrimary(context),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Vibration pair (windowed RMS)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: ThemeColors.getTextPrimary(context),
-                          ),
-                        ),
-                      ),
-                    ],
+                  _TileLabel(
+                    icon: Icons.graphic_eq_rounded,
+                    label: 'Vibration',
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   if (stacked) ...[
-                    _VibrationReading(sensor: a, label: 'SENSOR A'),
+                    _VibrationReading(sensor: a, label: 'Sensor A'),
                     const SizedBox(height: 16),
                     Divider(color: ThemeColors.getBorderColor(context)),
                     const SizedBox(height: 16),
-                    _VibrationReading(sensor: b, label: 'SENSOR B'),
+                    _VibrationReading(sensor: b, label: 'Sensor B'),
                   ] else
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,14 +102,14 @@ class GroupedSensorReadings extends StatelessWidget {
                         Expanded(
                           child: _VibrationReading(
                             sensor: a,
-                            label: 'SENSOR A',
+                            label: 'Sensor A',
                           ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
                           child: _VibrationReading(
                             sensor: b,
-                            label: 'SENSOR B',
+                            label: 'Sensor B',
                           ),
                         ),
                       ],
@@ -167,22 +154,12 @@ class _ReadingTile extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 22, color: ThemeColors.getPrimary(context)),
-        const SizedBox(height: 14),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.5,
-            color: ThemeColors.getTextSecondary(context),
-          ),
-        ),
-        const SizedBox(height: 5),
+        _TileLabel(icon: icon, label: label),
+        const SizedBox(height: 8),
         ReadingValue(
           value: _reading(sensor, precision: precision),
           unit: sensor?.unit ?? fallbackUnit,
         ),
-        const SizedBox(height: 10),
         _ReadingSource(sensor: sensor),
       ],
     ),
@@ -207,32 +184,24 @@ class _DifferenceTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.compare_arrows_rounded,
-            size: 22,
-            color: ThemeColors.getPrimary(context),
+          const _TileLabel(
+            icon: Icons.compare_arrows_rounded,
+            label: 'Inlet − outlet',
           ),
-          const SizedBox(height: 14),
-          Text(
-            'Flow difference (in − out)',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: ThemeColors.getTextSecondary(context),
-            ),
-          ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 8),
           ReadingValue(
             value: difference == null
                 ? '—'
                 : '${difference >= 0 ? '+' : '−'}${difference.abs().toStringAsFixed(2)}',
             unit: 'L/min',
           ),
-          const SizedBox(height: 10),
-          Text(
-            difference == null ? 'Unavailable' : 'Derived · same interval',
-            style: TextStyle(fontSize: 10, height: 1.4, color: tertiary),
-          ),
+          if (difference == null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Unavailable',
+              style: AppText.caption(context, color: tertiary),
+            ),
+          ],
         ],
       ),
     );
@@ -248,49 +217,101 @@ class _VibrationReading extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       DashboardEyebrow(label),
-      const SizedBox(height: 5),
+      const SizedBox(height: 4),
       ReadingValue(
         value: _reading(sensor, precision: 2),
         unit: sensor?.unit ?? 'm/s²',
-        size: 25,
+        size: 22,
       ),
-      const SizedBox(height: 8),
       _ReadingSource(sensor: sensor),
     ],
   );
 }
 
+/// Shown under a reading only when that sensor is not reporting. A working
+/// sensor needs no badge: the device line above the cards covers it.
 class _ReadingSource extends StatelessWidget {
   const _ReadingSource({required this.sensor});
   final SensorNode? sensor;
   @override
   Widget build(BuildContext context) {
-    final source = _source(sensor);
-    final available = sensor?.isOnline ?? false;
-    final color = available
-        ? ThemeColors.getPrimary(context)
-        : ThemeColors.getTextTertiary(context);
-    return Wrap(
-      spacing: 4,
-      runSpacing: 3,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Icon(
-          available ? Icons.sensors_rounded : Icons.sensors_off_rounded,
-          size: 11,
-          color: color,
-        ),
-        Text(source, style: TextStyle(fontSize: 10, height: 1.4, color: color)),
-        if (available)
-          Text(
-            '· ${Helpers.formatTime(sensor!.lastUpdated)}',
-            style: TextStyle(
-              fontSize: 10,
-              height: 1.4,
-              color: ThemeColors.getTextTertiary(context),
+    if (sensor?.isOnline ?? false) return const SizedBox.shrink();
+    final color = ThemeColors.getTextTertiary(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(Icons.sensors_off_rounded, size: 14, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              _source(sensor),
+              style: AppText.caption(context, color: color),
             ),
           ),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TileLabel extends StatelessWidget {
+  const _TileLabel({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 18, color: ThemeColors.getPrimary(context)),
+      const SizedBox(width: 6),
+      Expanded(child: Text(label, style: AppText.label(context))),
+    ],
+  );
+}
+
+/// One line for the whole device: whether readings are coming in and when
+/// the newest one arrived.
+class _DeviceStatusLine extends StatelessWidget {
+  const _DeviceStatusLine({required this.sensors});
+  final List<SensorNode> sensors;
+  @override
+  Widget build(BuildContext context) {
+    final online = sensors.where((s) => s.isOnline).toList();
+    final offline = sensors.length - online.length;
+    DateTime? latest;
+    for (final s in online) {
+      final t = s.lastUpdated;
+      if (latest == null || t.isAfter(latest)) latest = t;
+    }
+    final up = online.isNotEmpty;
+    final color = up
+        ? (offline == 0
+              ? ThemeColors.getNormal(context)
+              : ThemeColors.getSuspect(context))
+        : ThemeColors.getTextTertiary(context);
+    final text = sensors.isEmpty
+        ? 'No sensor readings yet'
+        : !up
+        ? 'Device offline'
+        : [
+            offline == 0
+                ? 'Device online'
+                : '$offline of ${sensors.length} sensors not reporting',
+            if (latest != null) 'updated ${Helpers.formatTime(latest)}',
+          ].join(' · ');
+    return Semantics(
+      container: true,
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: AppText.secondary(context))),
+        ],
+      ),
     );
   }
 }

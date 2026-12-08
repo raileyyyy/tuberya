@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/dialog_helper.dart';
 import '../../../core/utils/helpers.dart';
@@ -158,7 +159,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                             child: Text(
                               alert.isLeakDetected
                                   ? 'Leak Detected'
-                                  : 'Suspect',
+                                  : 'Suspected Leak',
                               style: TextStyle(
                                 fontFamily: 'Poppins',
                                 color: color,
@@ -173,46 +174,27 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                       const SizedBox(height: 8),
                       Text(
                         alert.segmentLabel,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.45,
-                          fontWeight: FontWeight.w600,
-                          color: ThemeColors.getTextPrimary(context),
-                        ),
+                        style: AppText.cardTitle(context),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${alert.originLabel} · '
-                        '${alert.isActive ? 'Active' : 'Resolved'}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: ThemeColors.getTextSecondary(context),
-                        ),
+                        [
+                          alert.isActive ? 'Open' : 'Resolved',
+                          if (isAdmin) alert.originLabel,
+                        ].join(' · '),
+                        style: AppText.caption(context),
                       ),
                       const SizedBox(height: 14),
                       Divider(height: 1, color: color.withValues(alpha: 0.25)),
                       const SizedBox(height: 14),
-                      Text(
-                        'What to do',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          fontWeight: FontWeight.w600,
-                          color: ThemeColors.getTextSecondary(context),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      Text('What to do', style: AppText.label(context)),
+                      const SizedBox(height: 4),
                       Text(
                         alert.suggestedAction.isEmpty
                             ? 'No action was recorded. Inspect the pipe '
                                   'segment named above.'
                             : alert.suggestedAction,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.5,
-                          color: ThemeColors.getTextPrimary(context),
-                        ),
+                        style: AppText.body(context),
                       ),
                     ],
                   ),
@@ -228,16 +210,12 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                 else if (!isAdmin && alert.isActive)
                   Text(
                     alert.isDeviceIncident
-                        ? 'An administrator resolves incidents. This incident '
-                              'was recorded on this device and is not shared '
-                              'with other devices.'
-                        : 'An administrator resolves alerts once the pipe '
+                        ? 'An administrator closes this incident after the '
+                              'pipe is checked. It was recorded on this phone '
+                              'only.'
+                        : 'An administrator closes this alert after the pipe '
                               'is checked.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: ThemeColors.getTextSecondary(context),
-                    ),
+                    style: AppText.secondary(context),
                   ),
                 const SizedBox(height: 24),
                 const AppSectionHeader(title: 'When and where'),
@@ -387,22 +365,9 @@ class _DetailRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: ThemeColors.getTextTertiary(context),
-                    fontSize: 12,
-                  ),
-                ),
+                Text(label, style: AppText.label(context)),
                 const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    height: 1.5,
-                    color: ThemeColors.getTextPrimary(context),
-                  ),
-                ),
+                Text(value, style: AppText.body(context)),
               ],
             ),
           ),

@@ -98,13 +98,13 @@ void main() {
       Widget screen(LeakAlert alert) =>
           MaterialApp(home: AlertDetailScreen(alert: alert));
       await tester.pumpWidget(screen(suspect));
-      expect(find.text('Suspect'), findsOneWidget);
+      expect(find.text('Suspected Leak'), findsOneWidget);
       await tester.pumpWidget(
         screen(suspect.copyWith(severity: 'leak_detected')),
       );
       await tester.pump();
       expect(find.text('Leak Detected'), findsOneWidget);
-      expect(find.text('Suspect'), findsNothing);
+      expect(find.text('Suspected Leak'), findsNothing);
     });
 
     testWidgets('the detail view separates segment identity from TDOA', (

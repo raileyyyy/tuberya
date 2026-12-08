@@ -82,6 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: SizedBox.expand(
         child: AppPageLayout(
           header: AppHeaderBanner(
+            showSettings: false,
             leading: AppHeaderBackButton(
               onPressed: () => Navigator.pop(context),
             ),
@@ -110,7 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: ThemeColors.getCardBackground(context),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: ThemeColors.getBorderColor(context),
                         ),

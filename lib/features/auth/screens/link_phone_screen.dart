@@ -175,7 +175,7 @@ class _LinkPhoneScreenState extends State<LinkPhoneScreen>
           ),
           const SizedBox(height: 12),
           CustomButton(
-            label: 'Send Code',
+            label: 'Send code',
             isLoading: _isLoading,
             onPressed: _isLoading ? null : _sendCode,
           ),

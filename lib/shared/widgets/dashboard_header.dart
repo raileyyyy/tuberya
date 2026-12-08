@@ -1,19 +1,30 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_styles.dart';
 import 'app_header_banner.dart';
 
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
     super.key,
     this.isAdmin = false,
+    this.name,
     required this.actions,
   });
   final bool isAdmin;
+
+  /// Signed-in user's display name; the first word is used in the greeting.
+  final String? name;
   final List<Widget> actions;
+
+  String get _greeting {
+    final first = name?.trim().split(RegExp(r'\s+')).first ?? '';
+    return first.isEmpty ? 'Dashboard' : 'Hi, $first';
+  }
+
   @override
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -24,10 +35,10 @@ class DashboardHeader extends StatelessWidget {
                   children: [
                     Image.asset(
                       'assets/branding/tuberya-mark.png',
-                      width: 34,
-                      height: 34,
+                      width: 28,
+                      height: 28,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'TuBerya',
@@ -35,8 +46,7 @@ class DashboardHeader extends StatelessWidget {
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
-                          fontSize: 18,
-                          letterSpacing: -0.5,
+                          fontSize: 16,
                         ),
                       ),
                     ),
@@ -44,30 +54,21 @@ class DashboardHeader extends StatelessWidget {
                 ),
               ),
               for (final action in actions)
-                Padding(padding: const EdgeInsets.only(left: 8), child: action),
+                Padding(padding: const EdgeInsets.only(left: 4), child: action),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           Text(
-            isAdmin ? 'System overview.' : 'Your pipeline.',
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontWeight: FontWeight.w600,
-              fontSize: 28,
-              height: 1.2,
-              letterSpacing: -0.8,
-              color: Colors.white,
-            ),
+            _greeting,
+            style: AppText.pageTitle.copyWith(color: Colors.white),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           Text(
-            isAdmin
-                ? 'Monitor conditions. Prioritize action.'
-                : 'Live readings from the sensors on your pipe.',
+            isAdmin ? 'Administrator' : 'Resident',
             style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: 14,
+              height: 1.45,
+              color: Colors.white.withValues(alpha: 0.75),
             ),
           ),
         ],

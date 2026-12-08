@@ -28,10 +28,10 @@ void main() {
       home: AlertDetailScreen(alert: alert),
     );
     await tester.pumpWidget(screen(suspect));
-    expect(find.text('Suspect Condition'), findsOneWidget);
+    expect(find.text('Suspected Leak'), findsOneWidget);
     await tester.pumpWidget(screen(suspect.copyWith(severity: 'leak_detected')));
     await tester.pump();
     expect(find.text('Leak Detected'), findsOneWidget);
-    expect(find.text('Suspect Condition'), findsNothing);
+    expect(find.text('Suspected Leak'), findsNothing);
   });
 }

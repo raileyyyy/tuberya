@@ -196,7 +196,7 @@ class _ApplicantCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(16),
                     color: ThemeColors.getSuspectBackground(context),
                   ),
                   child: Text(

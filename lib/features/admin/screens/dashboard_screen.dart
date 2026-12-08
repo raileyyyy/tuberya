@@ -8,6 +8,7 @@ import '../../../routes/app_routes.dart';
 import '../../../services/alert_repository.dart';
 import '../../../services/monitoring_service.dart';
 import '../../../services/report_service.dart';
+import '../../auth/auth_service.dart';
 import '../../../shared/layouts/admin_shell.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
@@ -33,6 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final theme = context.watch<ThemeProvider>();
     return AppPageLayout(
       header: DashboardHeader(
+        name: AuthService.instance.currentUser?.name,
         isAdmin: true,
         actions: [
           AppHeaderIconButton(
@@ -44,6 +46,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           DashboardThemeButton(
             dark: theme.isDarkMode,
             onPressed: theme.toggleTheme,
+          ),
+          AppHeaderIconButton(
+            icon: Icons.settings_outlined,
+            tooltip: 'Settings',
+            onPressed: () =>
+                AdminShell.switchTab(context, AdminShell.settingsTab),
           ),
         ],
       ),

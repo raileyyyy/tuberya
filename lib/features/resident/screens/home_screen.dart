@@ -36,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = context.watch<ThemeProvider>();
     return AppPageLayout(
       header: DashboardHeader(
+        name: AuthService.instance.currentUser?.name,
         actions: [
           AppHeaderIconButton(
             icon: Icons.notifications_outlined,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_header_banner.dart';
 
 class AuthHeaderBanner extends StatelessWidget {
   const AuthHeaderBanner({super.key, this.leading});
@@ -7,7 +8,7 @@ class AuthHeaderBanner extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -16,8 +17,8 @@ class AuthHeaderBanner extends StatelessWidget {
             children: [
               Image.asset(
                 'assets/branding/tuberya-mark.png',
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
               ),
               const SizedBox(width: 16),
               const Expanded(
@@ -28,15 +29,15 @@ class AuthHeaderBanner extends StatelessWidget {
                       'TuBerya',
                       style: TextStyle(
                         fontFamily: 'Poppins',
-                        fontSize: 24,
-                        height: 1.33,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 22,
+                        height: 1.3,
+                        fontWeight: FontWeight.w600,
                         color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Monitor your water system',
+                      'Water leak monitoring',
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.5,
@@ -46,6 +47,7 @@ class AuthHeaderBanner extends StatelessWidget {
                   ],
                 ),
               ),
+              const HeaderThemeButton(),
             ],
           ),
         ],

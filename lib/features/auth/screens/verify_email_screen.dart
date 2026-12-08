@@ -135,8 +135,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   'Verify Your Email',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 10),

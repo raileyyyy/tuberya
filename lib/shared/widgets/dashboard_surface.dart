@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
 
 class DashboardSurface extends StatelessWidget {
   const DashboardSurface({
     super.key,
     required this.child,
-    this.padding = 18,
+    this.padding = 16,
     this.color,
     this.borderColor,
   });
@@ -18,7 +19,7 @@ class DashboardSurface extends StatelessWidget {
     padding: EdgeInsets.all(padding),
     decoration: BoxDecoration(
       color: color ?? ThemeColors.getCardBackground(context),
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: borderColor ?? ThemeColors.getBorderColor(context),
       ),
@@ -35,11 +36,10 @@ class DashboardEyebrow extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: TextStyle(
-      fontSize: 10,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 1.5,
-      height: 1.5,
-      color: color ?? ThemeColors.getTextTertiary(context),
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      height: 1.4,
+      color: color ?? ThemeColors.getTextSecondary(context),
     ),
   );
 }
@@ -49,7 +49,7 @@ class ReadingValue extends StatelessWidget {
     super.key,
     required this.value,
     required this.unit,
-    this.size = 30,
+    this.size = 26,
   });
   final String value, unit;
   final double size;
@@ -142,23 +142,9 @@ class DashboardMessage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: ThemeColors.getTextPrimary(context),
-                ),
-              ),
+              Text(title, style: AppText.cardTitle(context)),
               const SizedBox(height: 4),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.5,
-                  color: ThemeColors.getTextSecondary(context),
-                ),
-              ),
+              Text(message, style: AppText.secondary(context)),
             ],
           ),
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
+import 'app_styles.dart';
 
 class AppTheme {
   AppTheme._();
@@ -44,10 +45,10 @@ class AppTheme {
       letterSpacing: -0.4,
     );
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.large),
     );
     final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
       borderSide: BorderSide(color: border),
     );
     return ThemeData(
@@ -124,7 +125,7 @@ class AppTheme {
           foregroundColor: Colors.white,
           disabledBackgroundColor: border,
           disabledForegroundColor: muted,
-          minimumSize: const Size(48, 54),
+          minimumSize: const Size(48, 52),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           textStyle: const TextStyle(
@@ -133,7 +134,7 @@ class AppTheme {
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
         ),
       ),
@@ -143,7 +144,7 @@ class AppTheme {
           side: BorderSide(color: border),
           minimumSize: const Size(48, 48),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.medium),
           ),
         ),
       ),

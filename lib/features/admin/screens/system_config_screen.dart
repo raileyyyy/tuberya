@@ -488,7 +488,7 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: ThemeColors.getCardBackground(context),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: ThemeColors.getBorderColor(context),
                   ),
@@ -555,7 +555,7 @@ class _SystemConfigScreenState extends State<SystemConfigScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: ThemeColors.getCardBackground(context),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: ThemeColors.getBorderColor(context),
                   ),

@@ -176,7 +176,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       icon: _isSubmitting
@@ -253,14 +253,14 @@ class _TypeSelector extends StatelessWidget {
             ),
             child: InkWell(
               onTap: () => onChanged(type),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? ThemeColors.getPrimary(context).withValues(alpha: 0.1)
                       : ThemeColors.getCardBackground(context),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
                         ? ThemeColors.getPrimary(context)
@@ -379,7 +379,7 @@ class _ReportCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   _statusLabel(report.status),

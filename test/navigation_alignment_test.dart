@@ -224,7 +224,7 @@ void main() {
     },
   );
 
-  for (final label in ['Sign up', 'Continue with Phone']) {
+  for (final label in ['Sign up', 'Continue with phone']) {
     testWidgets('login $label opens its named route and returns', (
       tester,
     ) async {

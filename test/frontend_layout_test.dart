@@ -90,7 +90,7 @@ void main() {
       tester,
     ) async {
       await _mount(tester, const LoginScreen(), dark: dark);
-      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, 'login-$theme');
     });
@@ -162,7 +162,7 @@ void main() {
       );
       final text = tester.widget<Text>(find.text('Parameter Configuration'));
       final context = tester.element(find.text('Parameter Configuration'));
-      expect(MediaQuery.textScalerOf(context).scale(text.style!.fontSize!), 48);
+      expect(MediaQuery.textScalerOf(context).scale(text.style!.fontSize!), 44);
       expect(tester.takeException(), isNull);
     });
   }

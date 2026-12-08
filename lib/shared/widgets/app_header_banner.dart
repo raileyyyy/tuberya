@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../core/theme/app_styles.dart';
 import '../../core/theme/theme_colors.dart';
+import '../../core/theme/theme_provider.dart';
+import '../../features/auth/auth_service.dart';
+import '../../routes/app_routes.dart';
+import '../layouts/admin_shell.dart';
 
 /// The header and rounded sheet share one scroll surface, so large text
 /// grows naturally rather than being clipped by a fixed header height.
@@ -57,25 +63,39 @@ class AppHeaderBanner extends StatelessWidget {
     this.title,
     this.subtitle,
     this.titleContent,
+    this.showThemeToggle = true,
+    this.showSettings = true,
   }) : assert(titleContent != null || title != null);
   final Widget? leading;
   final List<Widget> actions;
   final String? title;
   final String? subtitle;
   final Widget? titleContent;
+
+  /// Every page header carries the theme toggle and a settings shortcut so
+  /// both are one tap away wherever the user is.
+  final bool showThemeToggle;
+
+  /// Turned off on the settings screens themselves.
+  final bool showSettings;
   @override
   Widget build(BuildContext context) {
-    final hasToolbar = leading != null || actions.isNotEmpty;
+    final toolbarActions = [
+      ...actions,
+      if (showThemeToggle) const HeaderThemeButton(),
+      if (showSettings) const HeaderSettingsButton(),
+    ];
+    final hasToolbar = leading != null || toolbarActions.isNotEmpty;
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(24, hasToolbar ? 8 : 28, 24, 30),
+        padding: EdgeInsets.fromLTRB(20, hasToolbar ? 4 : 24, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (hasToolbar) ...[
-              Row(children: [?leading, const Spacer(), ...actions]),
-              const SizedBox(height: 16),
+              Row(children: [?leading, const Spacer(), ...toolbarActions]),
+              const SizedBox(height: 12),
             ],
             titleContent ??
                 Column(
@@ -83,21 +103,14 @@ class AppHeaderBanner extends StatelessWidget {
                   children: [
                     Text(
                       title!,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        color: Colors.white,
-                        fontSize: 24,
-                        height: 1.33,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                      ),
+                      style: AppText.pageTitle.copyWith(color: Colors.white),
                     ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 4),
                       Text(
                         subtitle!,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: Colors.white.withValues(alpha: 0.75),
                           fontSize: 14,
                           height: 1.45,
                         ),
@@ -140,11 +153,69 @@ class AppHeaderIconButton extends StatelessWidget {
     icon: Icon(icon, color: Colors.white, size: 22),
     style: IconButton.styleFrom(
       minimumSize: const Size(48, 48),
-      backgroundColor: Colors.white.withValues(alpha: 0.09),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.mediumAll),
     ),
   );
+}
+
+/// Light/dark toggle backed by [ThemeProvider]. Widget tests often mount a
+/// screen without the provider, so a missing provider falls back to the
+/// current brightness instead of throwing.
+class HeaderThemeButton extends StatelessWidget {
+  const HeaderThemeButton({super.key});
+  @override
+  Widget build(BuildContext context) {
+    ThemeProvider? provider;
+    try {
+      provider = Provider.of<ThemeProvider>(context);
+    } on ProviderNotFoundException {
+      provider = null;
+    }
+    final dark =
+        provider?.isDarkMode ?? Theme.of(context).brightness == Brightness.dark;
+    return AppHeaderIconButton(
+      icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+      tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      onPressed: () => provider?.toggleTheme(),
+    );
+  }
+}
+
+/// Opens the signed-in user's settings: the Settings tab for administrators
+/// and the settings page for residents. Hidden while nobody is signed in.
+class HeaderSettingsButton extends StatelessWidget {
+  const HeaderSettingsButton({super.key});
+
+  static void open(BuildContext context) {
+    final user = AuthService.instance.currentUser;
+    if (user == null) return;
+    if (!user.isAdmin) {
+      Navigator.pushNamed(context, AppRoutes.settings);
+      return;
+    }
+    final shell = context.findAncestorStateOfType<AdminShellState>();
+    if (shell != null) {
+      shell.switchTab(AdminShell.settingsTab);
+    } else {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.adminSettings,
+        (_) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (AuthService.instance.currentUser == null) {
+      return const SizedBox.shrink();
+    }
+    return AppHeaderIconButton(
+      icon: Icons.settings_outlined,
+      tooltip: 'Settings',
+      onPressed: () => open(context),
+    );
+  }
 }
 
 class AppHeaderAvatarTitle extends StatelessWidget {
@@ -159,12 +230,11 @@ class AppHeaderAvatarTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Container(
-        width: 56,
-        height: 56,
+        width: 52,
+        height: 52,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          color: Colors.white.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
         ),
         child: const Icon(
           Icons.person_outline_rounded,
@@ -177,16 +247,7 @@ class AppHeaderAvatarTitle extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              name,
-              style: const TextStyle(
-                fontFamily: 'Poppins',
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
+            Text(name, style: AppText.pageTitle.copyWith(color: Colors.white)),
             const SizedBox(height: 4),
             Text(
               subtitle,

@@ -121,11 +121,11 @@ class _ResetScreenState extends State<ResetScreen> {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        'Forgot Password',
+                        'Forgot password',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
                             ),
                       ),
                       const SizedBox(height: 10),
@@ -166,7 +166,7 @@ class _ResetScreenState extends State<ResetScreen> {
                       const SizedBox(height: 16),
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('Back to Sign In'),
+                        child: const Text('Back to sign in'),
                       ),
                     ],
                   ),

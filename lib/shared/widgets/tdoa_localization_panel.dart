@@ -228,7 +228,7 @@ class _SensorAvailability extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DashboardEyebrow('SENSOR AVAILABILITY'),
+        const DashboardEyebrow('Sensor availability'),
         const SizedBox(height: 8),
         _AvailabilityLine(
           label: 'Sensor A',
@@ -444,7 +444,7 @@ class _MetricGrid extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: ThemeColors.getCardBackgroundAlt(context),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: ThemeColors.getBorderColor(context)),
         ),
         child: Column(
@@ -627,7 +627,7 @@ class _RecordingDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DashboardEyebrow('RECORDING'),
+        const DashboardEyebrow('Recording'),
         const SizedBox(height: 8),
         _DetailLine(
           label: 'Measured',
@@ -853,7 +853,7 @@ class _Tag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

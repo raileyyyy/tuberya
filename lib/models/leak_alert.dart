@@ -224,8 +224,8 @@ class LeakAlert {
       '$segmentDescription $localizationDescription';
 
   String get originLabel => switch (origin) {
-    AlertOrigin.server => 'Server alert record',
-    AlertOrigin.device => 'Classified on this device (live telemetry)',
+    AlertOrigin.server => 'Shared alert',
+    AlertOrigin.device => 'Detected on this phone',
   };
 
   static DateTime? _asDateTime(Object? value) {
