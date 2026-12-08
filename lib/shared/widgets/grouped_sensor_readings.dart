@@ -4,6 +4,7 @@ import '../../core/theme/theme_colors.dart';
 import '../../core/utils/helpers.dart';
 import '../../models/sensor_node.dart';
 import 'dashboard_surface.dart';
+import 'device_wifi_card.dart';
 
 /// Inlet and outlet flow, their signed difference, pressure and the
 /// vibration pair. Missing or invalid readings show "—", never zero.
@@ -310,6 +311,11 @@ class _DeviceStatusLine extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: AppText.secondary(context))),
+          if (sensors.isNotEmpty && !up)
+            TextButton(
+              onPressed: () => showDeviceWifiGuide(context),
+              child: const Text('Wi-Fi help'),
+            ),
         ],
       ),
     );

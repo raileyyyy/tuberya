@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/monitoring/monitoring_engine.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../models/sensor_node.dart';
@@ -7,6 +8,7 @@ import '../../../services/monitoring_service.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
+import '../../../shared/widgets/device_wifi_card.dart';
 
 class SensorConnectionsScreen extends StatelessWidget {
   const SensorConnectionsScreen({super.key});
@@ -33,6 +35,16 @@ class SensorConnectionsScreen extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    StreamBuilder<MonitoringSnapshot>(
+                      stream: MonitoringService.instance.watch(),
+                      initialData: MonitoringService.instance.current,
+                      builder: (context, monitoring) => DeviceWifiCard(
+                        snapshot:
+                            monitoring.data ??
+                            MonitoringService.instance.current,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     const AppSectionHeader(
                       title: 'Your sensors',
                       subtitle:

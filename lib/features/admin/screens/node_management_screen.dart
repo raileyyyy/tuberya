@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../../core/monitoring/monitoring_engine.dart';
 import '../../../core/theme/theme_colors.dart';
+import '../../auth/auth_service.dart';
 import '../../../models/pipe_segment.dart';
 import '../../../models/sensor_node.dart';
 import '../../../services/monitoring_service.dart';
 import '../../../shared/widgets/app_content_card.dart';
 import '../../../shared/widgets/app_header_banner.dart';
 import '../../../shared/widgets/app_section_header.dart';
+import '../../../shared/widgets/device_wifi_card.dart';
 import '../../../shared/widgets/sensor_reading_card.dart';
 
 /// Reached via the "Manage" button on the admin dashboard's Live Sensor
@@ -39,6 +42,16 @@ class NodeManagementScreen extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    StreamBuilder<MonitoringSnapshot>(
+                      stream: data.watch(),
+                      initialData: data.current,
+                      builder: (context, monitoring) => DeviceWifiCard(
+                        snapshot: monitoring.data ?? data.current,
+                        canRequestSetup:
+                            AuthService.instance.currentUser?.isAdmin == true,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     _SegmentTopologyCard(segment: segment, sensors: sensors),
                     const SizedBox(height: 20),
                     const AppSectionHeader(title: 'All sensors'),

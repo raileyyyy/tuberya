@@ -171,6 +171,26 @@ class PipeTelemetry {
   /// The payload as received.
   final Map<String, Object?> raw;
 
+  /// The board's `device/device_id`, e.g. `tuberya-esp32-0a1b2c3d4e5f`.
+  String? get deviceId => _deviceText('device_id');
+
+  /// The Wi-Fi network the board was on when it sent this frame.
+  String? get wifiSsid => _deviceText('wifi_ssid');
+
+  /// Wi-Fi signal strength in dBm, when reported.
+  int? get wifiRssi {
+    final device = raw['device'];
+    final value = device is Map ? device['wifi_rssi'] : null;
+    // 0 means the board was not connected when it read the signal.
+    return value is num && value.isFinite && value < 0 ? value.round() : null;
+  }
+
+  String? _deviceText(String key) {
+    final device = raw['device'];
+    final value = device is Map ? device[key] : null;
+    return value is String && value.trim().isNotEmpty ? value.trim() : null;
+  }
+
   /// The best available observation time.
   DateTime? get recordedAt => serverTimestamp ?? receivedAt;
 

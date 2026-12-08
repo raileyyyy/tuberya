@@ -4,6 +4,7 @@ Status (2 Nov 2026):
 
 - `tuberya-final-wavecap-1` is flashed on the board. It was run with `tool/rig/` on the leak pipe at V2 on 1 Nov 2026 (see [Measured on the rig](#measured-on-the-rig-1-nov-2026)).
 - `tuberya-final-wavecap-2` (automatic capture and direct upload) is in the repository and compiles. It has **not been flashed or run on the board**.
+- `tuberya_with_dynamic_wifi.ino` (`tuberya-final-wifisetup-1`, 9 Dec 2026) is `wavecap-2` plus a Wi-Fi setup hotspot ([device_wifi_setup.md](device_wifi_setup.md)). It has not been compiled or flashed.
 - No non-leak waveform baseline has been recorded, and TDOA has never produced a usable location on this rig.
 
 Unless a number is listed under the measured results, it is a configured setting or a formula.

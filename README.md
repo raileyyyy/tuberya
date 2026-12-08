@@ -84,6 +84,8 @@ For a new Firebase project, enable email and password sign-in and apply the proj
 
 For live readings, set the Wi-Fi credentials and the same Realtime Database URL in the ESP32 sketch before flashing it. Use an isolated test database for the rig because the firmware writes without authentication. [ESP32 sketch](tuberya_final.ino) · [Waveform capture guide](docs/waveform_capture.md)
 
+To join Wi-Fi from a phone instead of typing credentials into the sketch, flash [tuberya_with_dynamic_wifi.ino](tuberya_with_dynamic_wifi.ino). It is the same firmware plus a Wi-Fi setup hotspot and needs the WiFiManager library. It has not been tested on the board yet. [Device Wi-Fi setup](docs/device_wifi_setup.md)
+
 ### Install Dependencies
 
 ```bash
