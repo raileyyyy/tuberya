@@ -216,7 +216,7 @@ Incidents and inbox entries created by the classifier are stored on the device (
 Consequences:
 
 - Each signed-in device keeps its own incidents. A resident's device incidents can only be resolved by an administrator signed in on that device.
-- Monitoring runs only while the app is open and visible. It pauses in the background, and nothing detects leaks while the app is closed. Local incident notices are in-app snack bars and inbox entries, not FCM pushes.
+- The app monitors while it is open and visible. On Android, with **Leak alerts on this phone** switched on, a foreground service takes over while the app is hidden or closed, including after a reboot, and posts a phone notification for each incident event ([background_alerts.md](background_alerts.md)). Only one of the two monitors is active at a time, so an incident is announced once. Elsewhere, and with the switch off, nothing detects leaks while the app is closed. In the app, notices are snack bars and inbox entries. None of these are FCM pushes.
 - Previews follow the "Show details in push previews" privacy setting: with it off, notices say only that a condition needs attention.
 
 ## Configuration storage and compatibility

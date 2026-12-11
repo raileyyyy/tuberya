@@ -104,7 +104,7 @@ For Android, connect a device or start an emulator, then run `flutter run`. For 
 
 - Testing is limited to a single pipe segment on a controlled rig. Detection thresholds are provisional, and physical detection accuracy remains unvalidated.
 - TDOA requires compatible paired waveforms and calibration. The documented rig trials have yet to produce a usable location estimate.
-- Automatic leak detection runs while the app is open and visible. The incidents it generates stay on the device, and background push alerts are outside the current deployment.
+- Automatic leak detection runs while the app is open. On Android it can also run in the background and post phone notifications ([background alerts](docs/background_alerts.md)); this stops if the app is force-stopped. Incidents stay on the device that detected them, and server push alerts to other phones are outside the current deployment.
 - Live monitoring uses sensor readings. Synthetic recordings are used in automated tests.
 
 ## Technical Documentation

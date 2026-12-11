@@ -298,6 +298,10 @@ class MonitoringEngine {
   VibrationLeakPolicy get policy => _vibration.policy;
   bool get armed => _tracker.armed;
 
+  /// Adopts the rearm state saved by another monitor on this phone (the
+  /// background monitor writes it while the app is hidden).
+  set armed(bool value) => _tracker.armed = value;
+
   /// Applies a new live TDOA state: a new paired recording, or a change of
   /// baselines, policy or calibration. A repeated recording changes
   /// nothing. A changed setup or a declared change of operating condition

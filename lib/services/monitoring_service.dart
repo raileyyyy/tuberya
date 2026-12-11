@@ -50,8 +50,13 @@ class LocalNotice {
 ///
 /// It follows the signed-in account. Signing out or switching accounts
 /// cancels every subscription and clears in-memory readings, so one
-/// account's data never appears under another. Monitoring runs only while
-/// the app runs; nothing here detects leaks while the app is closed.
+/// account's data never appears under another.
+///
+/// The app and the background monitor (background_monitor.dart) each run an
+/// instance in their own isolate. Only one is active at a time: the app's
+/// while it is on screen, the background monitor's while it is hidden or
+/// closed. Both keep device records in the same local store, so the one
+/// taking over calls [reloadFromStore] first.
 class MonitoringService {
   MonitoringService({
     required Stream<PipeTelemetry?> Function() liveFrames,
@@ -152,9 +157,11 @@ class MonitoringService {
   };
 
   /// Starts following the signed-in account. Safe to call more than once.
-  Future<void> start() async {
+  /// With [paused], nothing is read until [resume].
+  Future<void> start({bool paused = false}) async {
     if (_started) return;
     _started = true;
+    _paused = paused;
     final store = _store ??= LocalMonitoringStore(await _preferences());
     await store.purgeRetiredSimulationData();
     _auth = _authChanges().listen((user) => _enqueue(() => _adopt(user)));
@@ -193,6 +200,19 @@ class MonitoringService {
       _startSources(scope);
     });
   }
+
+  /// Picks up incidents, inbox entries and rearm state the other monitor on
+  /// this phone saved while this one was paused.
+  Future<void> reloadFromStore() => _enqueue(() async {
+    final store = _store;
+    if (store == null) return;
+    await store.reload();
+    final scope = _scope;
+    final engine = _engine;
+    if (scope != null && engine != null) {
+      engine.armed = store.armed(scope, MonitoringDefaults.segmentId);
+    }
+  });
 
   /// Device incidents for the signed-in account and household.
   Stream<List<LeakAlert>> watchDeviceIncidents() =>
@@ -760,7 +780,7 @@ class MonitoringService {
     if (!_snapshots.isClosed) _snapshots.add(snapshot);
   }
 
-  @visibleForTesting
+  /// Completes once queued work (such as a [pause] and its saving) is done.
   Future<void> get idle => _queue;
 
   Future<void> dispose() async {

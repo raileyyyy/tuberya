@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/config/env.dart';
+import 'core/config/firebase_emulators.dart';
 import 'core/constants/app_constants.dart';
 import 'core/screens/splash_screen.dart';
 import 'core/theme/app_theme.dart';
@@ -29,6 +30,8 @@ import 'features/resident/screens/sensor_connections_screen.dart';
 import 'features/resident/screens/settings_screen.dart';
 import 'models/leak_alert.dart';
 import 'routes/app_routes.dart';
+import 'services/background_monitor.dart';
+import 'services/leak_alert_notifications.dart';
 import 'services/monitoring_service.dart';
 import 'services/onboarding_service.dart';
 import 'services/settings_service.dart';
@@ -47,6 +50,7 @@ Future<void> main() async {
   await Env.load();
 
   await Firebase.initializeApp(options: Env.firebaseOptions);
+  await FirebaseEmulators.connect();
   await SettingsService.instance.init();
   await ThemeProvider().init();
   final linkedAlert = Uri.base.queryParameters['alert'];
@@ -67,15 +71,38 @@ Future<void> main() async {
       navigator.pushNamed(AppRoutes.notifications);
     }
   };
+  await LeakAlertNotifications.instance.init(handleTaps: true);
+  LeakAlertNotifications.instance.onOpen = () {
+    final user = AuthService.instance.currentUser;
+    final navigator = appNavigatorKey.currentState;
+    if (user?.isApproved == true &&
+        !AuthService.instance.needsEmailVerification &&
+        navigator != null) {
+      navigator.pushNamed(AppRoutes.notifications);
+    }
+  };
+  // Takes monitoring back from the background monitor if it is running,
+  // before this isolate starts its own.
+  await BackgroundMonitor.instance.init();
   await MonitoringService.instance.start();
-  // Monitoring runs only while the app is visible; nothing detects leaks
-  // while it is in the background or closed.
+  // The app monitors while it is on screen. While it is hidden or closed,
+  // the background monitor does (when leak alerts are on), so the two hand
+  // over on each change.
   _lifecycle = AppLifecycleListener(
-    onHide: MonitoringService.instance.pause,
-    onShow: MonitoringService.instance.resume,
+    onHide: () async {
+      MonitoringService.instance.pause();
+      await MonitoringService.instance.idle;
+      await BackgroundMonitor.instance.appHidden();
+    },
+    onShow: () async {
+      await BackgroundMonitor.instance.appShown();
+      await MonitoringService.instance.reloadFromStore();
+      MonitoringService.instance.resume();
+    },
   );
-  // Incidents classified on this device. These are in-app notices, not FCM
-  // pushes; previews follow the notification-details privacy setting.
+  // Incidents classified on this device while the app is on screen. While
+  // it is hidden, the background monitor shows them as phone notifications.
+  // Previews follow the notification-details privacy setting.
   MonitoringService.instance.notices.listen((notice) {
     if (AuthService.instance.currentUser?.isApproved != true) return;
     final details = SettingsService.instance.settings.notificationDetails;
@@ -290,7 +317,9 @@ class _StartupScreenState extends State<StartupScreen> {
     final landing = AuthService.instance.landingRouteFor(user);
     if (user.isApproved &&
         !AuthService.instance.needsEmailVerification &&
-        PushNotificationService.instance.pendingAlertId != null) {
+        (PushNotificationService.instance.pendingAlertId != null ||
+            LeakAlertNotifications.instance.launchedFromAlert)) {
+      LeakAlertNotifications.instance.launchedFromAlert = false;
       return AppRoutes.notifications;
     }
     return landing;

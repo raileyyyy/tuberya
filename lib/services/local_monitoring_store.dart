@@ -330,6 +330,16 @@ class LocalMonitoringStore {
     return parts.length >= 5 && parts[3] == 'simulation';
   }
 
+  /// Re-reads records written by the other monitor on this phone (the app
+  /// and the background monitor run in separate isolates, each with its own
+  /// preferences cache) and refreshes every open watcher.
+  Future<void> reload() async {
+    await _prefs.reload();
+    for (final controller in _changes.values) {
+      if (!controller.isClosed) controller.add(null);
+    }
+  }
+
   StreamController<void> _controller(StorageScope scope, String kind) =>
       _changes.putIfAbsent(
         '${scope.prefix}/$kind',

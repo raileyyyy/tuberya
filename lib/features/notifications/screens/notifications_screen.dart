@@ -6,6 +6,7 @@ import '../../../models/app_notification.dart';
 import '../../../models/user_settings.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/alert_repository.dart';
+import '../../../services/background_monitor.dart';
 import '../../../services/push_notification_service.dart';
 import '../../../services/settings_service.dart';
 import '../../../shared/widgets/app_content_card.dart';
@@ -38,17 +39,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _togglePush(bool value) async {
     setState(() => _saving = true);
     try {
-      if (value) {
+      final background = BackgroundMonitor.instance;
+      if (value && background.supported) {
+        await background.enable();
+        // Server push is optional: its backend is not deployed, so a failed
+        // registration must not block the alerts this phone raises itself.
+        try {
+          await PushNotificationService.instance.enable();
+        } catch (error) {
+          debugPrint('Server push registration skipped: $error');
+        }
+      } else if (value) {
         await PushNotificationService.instance.enable();
       } else {
+        if (background.supported) await background.disable();
         await PushNotificationService.instance.disable();
       }
       if (mounted) {
         DialogHelper.showSnackbarSuccess(
           context,
           value
-              ? 'Push notifications enabled on this device.'
-              : 'Push notifications disabled.',
+              ? 'Leak alerts are on for this phone.'
+              : 'Leak alerts are off for this phone.',
         );
       }
     } catch (error) {
@@ -146,18 +158,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   final enabled = (snapshot.data ?? UserSettings.defaults)
                       .pushNotifications;
                   final supported = PushNotificationService.instance.supported;
+                  final onPhone = BackgroundMonitor.instance.supported;
                   return Card(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SwitchListTile(
-                          title: const Text('Push notifications'),
+                          title: Text(
+                            onPhone
+                                ? 'Leak alerts on this phone'
+                                : 'Push notifications',
+                          ),
                           subtitle: Text(
-                            supported
+                            onPhone
+                                ? 'Get a notification when this phone detects '
+                                      'a suspected or confirmed leak, even with '
+                                      'TuBerya in the background or swiped '
+                                      'away. A "TuBerya is monitoring" '
+                                      'notification stays while it watches.'
+                                : supported
                                 ? 'Get server alerts outside the app. Incidents '
-                                      'detected on this device are listed below; '
-                                      'they are not pushed and are not detected '
-                                      'while the app is closed.'
+                                      'detected on this device are listed below.'
                                 : 'Push is unavailable on this platform. Your '
                                       'inbox below still works.',
                           ),
@@ -172,6 +193,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   ? null
                                   : () => _togglePush(true),
                               child: const Text('Also enable on this device'),
+                            ),
+                          ),
+                        if (enabled && onPhone)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Text(
+                              "If alerts stop arriving, set TuBerya's battery "
+                              'use to Unrestricted in your phone settings. '
+                              'Alerts stop if the app is force-stopped.',
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
                       ],
