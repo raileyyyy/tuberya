@@ -6,6 +6,8 @@ Abbreviations: **FS** functional suitability, **SEC** security, **USE** usabilit
 
 ## Traceability
 
+This table records the October milestone. Use the [current detection policy](detection_policy.md), [waveform status](waveform_capture.md) and [developer guide](developer_guide.md) for changes made since then and for checks available in this checkout.
+
 | ID | Objective or finding | Category | Existed before | Added in this milestone | Evidence | Remaining limitation | Deferred physical / infrastructure |
 |---|---|---|---|---|---|---|---|
 | M1 | Two G1 flow sensors before and after the segment | ARCH, FS | Firmware uploads `flow_in` and `flow_out`; parser read both rates; dashboard mapped one flow sensor | Inlet/outlet identity in `PipeSegment`, `SensorNode` and dashboard; inlet, outlet and signed difference shown | `test/pipe_telemetry_test.dart`, `test/dashboard_refresh_test.dart`, `test/monitoring/monitoring_status_card_test.dart` | Firmware sends no device or household ID; one segment only | Install-orientation check of both sensors |
@@ -41,7 +43,7 @@ Abbreviations: **FS** functional suitability, **SEC** security, **USE** usabilit
 | Earlier review checks | `flutter test --no-pub tool/alert_review_test.dart` |
 | Formatting of files changed here | `dart format --output=none --set-exit-if-changed <files>` |
 | Firestore rules (emulator only) | `firebase emulators:exec --only firestore --project demo-tuberya "node tool/firestore_rules_check.mjs"` |
-| ML workflow | `python -m unittest test_workflow` from `ml/` with `ml/requirements.txt` installed |
+| ML workflow (historical) | `python -m unittest test_workflow` from `ml/` with `ml/requirements.txt` installed. The `ml/` directory is absent from this checkout. |
 
 Backend tests were not run: no files under `functions/` changed.
 

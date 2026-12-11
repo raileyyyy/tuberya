@@ -1,10 +1,8 @@
 # How TDOA leak localization works in TuBerya
 
-**Date:** 29 October 2026
-**Status:** Implemented in the app and tested on simulated recordings only. It has never run on data from the TuBerya sensors, and its accuracy on a real pipe is unknown. Section 8 explains why it cannot be relied on yet.
-**Technical reference:** [tdoa_data_contract.md](tdoa_data_contract.md) has the full data format, firmware changes and validation plan. This document explains the idea and the current limits in plain language.
+The app implements TDOA and has automated tests with synthetic recordings. The rig captured real paired waveforms on 1 November 2026. They failed the timing checks, and the project has yet to measure localization accuracy. [Rig findings](waveform_capture.md#measured-on-the-rig-1-nov-2026)
 
-> **In short.** A leak makes the pipe vibrate. The vibration travels along the pipe and reaches the nearer sensor first. TDOA (Time Difference of Arrival) measures how much later it reaches the other sensor, and turns that delay into a distance. The app can do this calculation, but the ESP32 does not yet send the kind of recording it needs, the pipe has not been calibrated, and the settings were tuned on simulated data. Until that changes, TDOA results must not be treated as real leak locations.
+The [TDOA data contract](tdoa_data_contract.md) defines the file format, firmware integration and validation plan.
 
 ---
 
@@ -35,7 +33,7 @@ So the **difference** in arrival times tells us where the leak is. We never need
 | App: [tdoa_processor.dart](../lib/core/tdoa/tdoa_processor.dart) | Does the calculation |
 | App: Admin → **Analysis** → **Leak localization** | Shows the result |
 
-**What TDOA does not do.** TDOA does not decide whether there is a leak. Leak detection (Normal, Suspect, Leak Detected) comes from the difference between inlet and outlet flow, backed up by pressure and vibration level ([detection_policy.md](detection_policy.md)). TDOA only answers the next question: *where along the segment* is the leak? Detection works without it.
+The TDOA processor estimates a position along the segment. The leak classifier can open a **Suspected Leak** from sustained flow loss. It needs consistent TDOA estimates, abnormal waveform vibration and sustained flow loss for **Leak Detected**. [Detection policy](detection_policy.md)
 
 ---
 
@@ -150,19 +148,17 @@ The app prefers no answer over a wrong one. Every refusal comes with a reason.
 
 ## 6. What the user sees
 
-**Admin → Analysis → Leak localization** has two modes.
-
-**Live sensors** reads Firebase and shows one of these states:
+**Admin → Analysis → Leak localization** reads live recordings from Firebase. The panel shows these states.
 
 | State | When |
 |---|---|
 | Checking for sensor recordings… | Waiting for the first response from the database |
 | Live measurements unavailable | The database cannot be reached |
-| Waiting for compatible sensor recordings | Nothing usable at `tdoa/latest`. **This is what it shows today**, because the firmware does not send paired recordings |
+| Waiting for compatible sensor recordings | No paired recording is available at `tdoa/latest` |
 | Calibration required | A recording arrived, but spacing and speed have not been entered |
 | Location estimated / Rejected | A recording was processed. Live results also carry **Awaiting hardware validation** until the calibration and thresholds are marked as checked on the rig |
 
-**Alerts and reports** always name the monitored segment. When there is no TDOA estimate, which is every case today, they say: *"TDOA localization unavailable: no compatible paired vibration recording. The alert identifies the segment only."*
+Alerts identify the monitored segment. Alert details can also show localization information when available.
 
 ---
 
@@ -189,11 +185,9 @@ Every scenario behaves as designed. This shows the code follows the method corre
 
 ## 8. Why we can't rely on TDOA yet
 
-The TDOA software is complete and tested, but it has only ever been tested against data the project generated itself. No recording from the real sensors has passed through it, no part of the real pipe has been measured, and every setting is a placeholder. The reasons are below.
+### 8.1 The rig recordings failed timing checks
 
-### 8.1 There is no real data to run it on
-
-TDOA needs two **waveforms**: thousands of signed vibration samples per sensor, taken at the same time, with timestamps. The current firmware sends something else. Every 5 seconds it uploads, for each sensor:
+TDOA needs two synchronized, timestamped waveforms of signed vibration samples. Both sketches have a separate waveform capture path. Routine telemetry still uploads these summary fields about every five seconds.
 
 | What the firmware sends | Why TDOA cannot use it |
 |---|---|
@@ -201,22 +195,15 @@ TDOA needs two **waveforms**: thousands of signed vibration samples per sensor, 
 | The single most recent sample | One point every 5 s is not a waveform |
 | Firebase upload time | Shared by both sensors. It says when the data was uploaded, not when the vibration arrived at A or B |
 
-The firmware also has these blockers:
+The routine monitoring loop samples at about 50 Hz and its magnitude summary drops the sign. The waveform capture mode instead buffers a signed axis at about 1 kHz. In the documented rig run, the two accelerometers' clocks drifted apart during the capture and the mounts were 0.32 m apart, below the spacing required by the current acceptance rule for that setup. [Paired waveform capture and rig results](waveform_capture.md)
 
-- **It samples at 50 Hz** (one sample every 20 ms). In the simulated geometry, the whole possible delay range (±20 ms) fits inside a **single sample**, so the app could only say "at A", "middle" or "at B". The app rejects this case, and a test checks that it does.
-- **It discards the direction of motion.** It uploads `|magnitude − g|`, an unsigned value. Cross-correlation needs signed values along one axis.
-- **Its 44 Hz filter cuts off most of the signal.** The simulated leak vibration spans 30–250 Hz. With the current filter setting, most of that band never reaches the ESP32.
-- **It does not record when each sensor was read.** A and B are read one after the other, and the gap is never stored.
-
-So the live panel shows **"Waiting for compatible sensor recordings"**, and every TDOA result produced so far came from synthetic test recordings.
-
-### 8.2 The calibration values do not exist
+### 8.2 The rig still needs localization calibration
 
 The formula needs three numbers that can only come from measurements on the installed pipe:
 
 | Value | Why it matters | Status |
 |---|---|---|
-| Sensor spacing `L` | Sets the scale of every answer | Not measured |
+| Sensor spacing `L` | Sets the scale of every answer | 0.32 m in the November trial. Measure again if the mounts move |
 | Wave speed `v` | Depends on pipe material, diameter, wall thickness and the water. The app has no default on purpose | Not measured |
 | Timing bias | A constant delay the timestamps do not capture (for example, one sensor's reading path being slower) | Not measured |
 
@@ -224,7 +211,7 @@ Errors in these values move the answer directly:
 
 - **Timing.** Each millisecond of timing error moves the estimate by `v × 0.001 / 2`. At 500 m/s that is **0.25 m per millisecond**. An unmeasured 2 ms bias would shift every result by 0.5 m.
 - **Wave speed.** In the simulated setup, if the real speed were 450 m/s but the app assumed 500 m/s, a leak at 2.70 m from A would be reported at about **2.44 m**. Closer to a sensor, the same mistake makes the app reject the recording as "physically impossible" (the last simulation scenario shows this).
-- **Sampling rate.** One sample of delay error equals `v / (2 × sampling rate)` metres. At 1,000 samples per second and 500 m/s that is 0.25 m. At the firmware's current 50 samples per second it is **5 m**, half of the simulated segment. The MPU6050 cannot output more than 1,000 samples per second, so this limit cannot be pushed much further with the current sensors.
+- **Sampling rate.** One sample of delay error equals `v / (2 × sampling rate)` metres. At 1,000 samples per second and 500 m/s that is 0.25 m. At the routine telemetry loop's 50 samples per second it is 5 m, half of the simulated segment.
 
 Until spacing and speed are entered, the live panel shows **"Calibration required"** and calculates nothing.
 
@@ -253,34 +240,31 @@ A real pipe adds effects the simulator leaves out:
 - **Household and pump noise** reaching both sensors. Only one steady 100 Hz hum is simulated.
 - **Each MPU6050 running on its own internal clock.** Reading them from the ESP32 adds timing uncertainty of up to one internal sample period per sensor, and that error can drift during a capture. A constant offset can be calibrated out. Jitter and drift cannot.
 - **How each sensor is mounted.** Loose or uneven mounting changes what each sensor picks up.
-- **What a real leak in this pipe sounds like.** No one has recorded one yet.
+- **What a real leak in this pipe sounds like.** The November waveform run covered one condition on the leak pipe. Matched leak and non-leak recordings that pass timing checks are still needed.
 
 ### 8.5 What has been tested and what has not
 
 | Tested (in `test/tdoa/` with synthetic recordings) | Not tested |
 |---|---|
-| The position formula and sign convention | Any recording from the real sensors |
+| The position formula and sign convention | Localization using a rig recording that passes the timing checks |
 | Finding the delay in simulated recordings | The wave speed of the TuBerya pipe |
 | Correcting a known start gap and a known timing bias | The timing bias and jitter of the two MPU6050s |
 | Rejecting missing, flat, corrupted, misaligned, ambiguous and impossible recordings | The sensors' noise floor on the pipe |
 | Rejecting a real firmware upload as "not a paired recording" | Accuracy against leaks or taps at known positions |
-| Rejecting the firmware's 50 Hz sampling as too slow | How often good recordings are rejected or wrong ones accepted |
+| Rejecting a 50 Hz waveform as too slow | How often good recordings are rejected or wrong ones accepted |
 | Labels in the panel (awaiting validation, rejected) | Behaviour with pumps, valves and normal household water use |
-
-The left column shows the software is correct and fails safely. The right column is what would show it is **accurate**, and none of it has been measured.
 
 ### 8.6 What this means for the project now
 
-- **Leak detection does not depend on TDOA.** Normal, Suspect and Leak Detected come from flow, pressure and vibration level. Removing TDOA would not change them.
-- **Alerts identify the segment, not a point on it.** This is the honest answer until TDOA is validated.
-- **Any location number in the app is labelled.** It carries **Awaiting hardware validation** and should not be quoted as a measured leak position.
-- **Suggested wording for reports and presentations:** *"TDOA leak localization is implemented in the application and verified against simulated recordings. It has not been run on recordings from the TuBerya sensors, and its physical accuracy has not been measured."*
+- The classifier can report **Suspected Leak** when only sustained flow loss is available.
+- Use the monitored segment as the alert location when the evidence lacks a position estimate. App estimates carry **Awaiting hardware validation** until both validation flags are set.
+- For reports, describe the synthetic test results and the November timing failures. The project has yet to measure physical localization accuracy.
 
 ### 8.7 What has to happen before TDOA can be trusted
 
 In order, each step depending on the one before:
 
-1. **Change the firmware** to capture paired, signed, single-axis waveforms at a fixed fast rate, with a wider filter and a timestamp for each sensor, and upload them to `water_monitoring/tdoa/latest`. Keep the existing 5 s uploads as they are. ([Contract §6](tdoa_data_contract.md#6-required-firmware-changes))
+1. **Collect compatible paired waveforms.** Use the capture path with sensor timing and spacing that pass the rig checks. For a live app test, publish the recording to `water_monitoring/tdoa/latest`. [Capture workflow](waveform_capture.md)
 2. **Measure the spacing** `L` along the pipe between the two sensor mounts.
 3. **Measure the timing bias** by tapping exactly at the midpoint many times. The average delay is the bias, and the spread shows the timing jitter.
 4. **Measure the wave speed** by tapping just outside the segment, beyond A and then beyond B, where the true delay is exactly `±L/v`.

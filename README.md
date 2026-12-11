@@ -6,6 +6,8 @@ A multi-sensor IoT system for water pipe leak detection and experimental localiz
 
 **TuBerya** is a proof-of-concept academic project for monitoring a water pipe segment. An ESP32 collects inlet and outlet flow, water pressure, and vibration from two points along the pipe. A Flutter application displays the readings and evaluates them for signs of a leak. When paired vibration recordings pass timing and quality checks, the application can estimate where the signal originated between the two sensors using TDOA.
 
+Start with the [developer guide](docs/developer_guide.md) for setup, the code map and test commands. If you use an AI coding tool, open the repository root and point it to [AGENTS.md](AGENTS.md).
+
 ## Project Objectives
 
 - Build an ESP32-based device that collects flow, pressure, and vibration readings from a pipe test rig.
@@ -24,7 +26,7 @@ A multi-sensor IoT system for water pipe leak detection and experimental localiz
    - Firebase Authentication handles sign-in. Cloud Firestore stores account profiles, settings, and resident reports.
 3. **Flutter Monitoring Application**
    - Resident and administrator dashboards display live readings and monitoring status.
-   - The app evaluates sensor data while it is visible and stores the incidents it generates locally for the signed-in account.
+   - The app evaluates sensor data while visible. With phone alerts enabled, Android can continue monitoring in the background. The incidents it generates are stored locally.
    - Administrators can review incidents and open **Analysis → Leak localization** to view TDOA results when compatible recordings and calibration are available.
 
 ## Technologies Used
@@ -71,14 +73,7 @@ cd tuberya
 
 ### Configure Firebase
 
-Create a `.env` file at the repository root and fill in the values from your Firebase app configuration and Google OAuth client. The file is ignored by Git.
-
-| Applies to | Required keys |
-| --- | --- |
-| All targets | `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_DATABASE_URL`, `GOOGLE_SERVER_CLIENT_ID` |
-| Android | `FIREBASE_ANDROID_API_KEY`, `FIREBASE_ANDROID_APP_ID` |
-| Web | `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_AUTH_DOMAIN` |
-| Windows | `FIREBASE_WINDOWS_API_KEY`, `FIREBASE_WINDOWS_APP_ID`, `FIREBASE_AUTH_DOMAIN` |
+Copy [.env.example](.env.example) to `.env` at the repository root and fill in the shared keys and the keys for your target. Use the client values from your Firebase app configuration and Google OAuth client. Git ignores `.env`, and Flutter bundles it as an asset, so keep private credentials out of it. [Local setup](docs/developer_guide.md#local-setup)
 
 For a new Firebase project, enable email and password sign-in and apply the project's Cloud Firestore rules. For Android, replace `android/app/google-services.json` with the file for your project's `com.tuberya.app` registration. [Cloud Firestore rules](firestore.rules)
 
@@ -109,12 +104,7 @@ For Android, connect a device or start an emulator, then run `flutter run`. For 
 
 ## Technical Documentation
 
-- [Leak detection rules and incident handling](docs/detection_policy.md)
-- [How TDOA works](docs/tdoa_explanation.md) and [waveform data contract and calibration](docs/tdoa_data_contract.md)
-- [Physical test plan](docs/physical_test_plan.md) and [project milestone checklist](docs/milestone_checklist.md)
-- [Cloud alert function](docs/alert_function.md) and [shared alert design](docs/shared_alert_design.md)
-
-Run the TDOA tests with `flutter test test/tdoa`.
+Use the [documentation index](docs/README.md) to find the guide for detection, TDOA, firmware, alerts or rig testing.
 
 ## Contributors
 

@@ -242,4 +242,4 @@ The backend was not rewritten in this milestone.
 
 ## Offline ML evaluation
 
-`ml/` evaluates, offline, whether models trained on independently labelled trials improve on the static threshold baseline. The live app uses only the rule-based policy above; no trained model is used in the app. `ml/train_leak_model.py` includes a fixed threshold baseline mirroring this policy, evaluated on the same held-out trials as the candidate models. Simulated data is labelled and never reported as hardware performance.
+The live app uses the rule-based policy above. The [October milestone checklist](milestone_checklist.md) records an offline ML evaluation separately. Its `ml/` scripts and data are absent from this checkout.

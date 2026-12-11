@@ -1,6 +1,6 @@
 # Leak alerts on the phone (Android)
 
-TuBerya can alert a resident's Android phone when the app is not on screen. This includes when the app has been swiped away and after the phone restarts. There is no server involved: the phone itself watches the sensors and posts the notification.
+TuBerya's Android background service watches sensor readings and posts notifications on the phone. The service is designed to continue after the app is swiped away and to restart when the phone reboots. On-device verification is pending.
 
 ## How it works
 
@@ -8,7 +8,7 @@ TuBerya can alert a resident's Android phone when the app is not on screen. This
 - **Foreground service.** While leak alerts are on, an Android foreground service runs with a quiet, ongoing "TuBerya is monitoring" notification. Android requires this notification for an app that keeps working in the background. The service uses the `specialUse` type, because `dataSync` services are limited to six hours a day on Android 15 and later.
 - **Two monitors, one active.** The app monitors while it is on screen, as before. When it leaves the screen, it pauses, saves its records and hands over to the service. When it returns, the service pauses and hands back. Both use the same detection code and the same local incident store, so an incident is recorded and announced once. If the app is killed while on screen, the service takes over after 60 seconds without the app's heartbeat.
 - **Notifications.** Each new incident event (Suspected Leak, Leak Detected, escalation, recurrence) posts a high-priority notification on the **Leak alerts** channel. Notifications for the same incident replace each other instead of stacking. With **Show details** off, the notification is titled "TuBerya" and says only that a monitoring condition needs attention. Tapping it opens Notifications. While the app is on screen, the same events appear as snack bars, as before.
-- **Restarts.** The service starts again after a reboot and after an app update, and monitors at once.
+- **Restarts.** The service is configured to start again after a reboot or app update.
 
 Code: `lib/services/background_monitor.dart` (service, handover), `lib/services/leak_alert_notifications.dart` (notifications), `lib/main.dart` (lifecycle). Tests: `test/background_alerts_test.dart`.
 
@@ -22,21 +22,21 @@ Code: `lib/services/background_monitor.dart` (service, handover), `lib/services/
 
 ## Testing locally with a disposable database
 
-Debug builds can talk to the Firebase emulators instead of the real project, so a test never touches real accounts or readings.
+Use the local Firebase emulators for this walkthrough. Start with the [Android developer setup](developer_guide.md#local-setup) and use the same development project in `.env`, `google-services.json` and the CLI command.
 
-1. Start the Auth, Firestore and Realtime Database emulators:
+1. Replace `YOUR_TEST_PROJECT_ID` with your development project ID and start the three emulators.
    ```
-   firebase emulators:start --only auth,firestore,database --project tuberya-b698f
+   firebase emulators:start --only auth,firestore,database --project YOUR_TEST_PROJECT_ID
    ```
-   Their data is discarded when they stop. If a port is taken (Steam uses 8080 on some computers), change it in a copy of `firebase.json` and pass the matching `--dart-define` below.
-2. Seed an approved, email-verified test resident (Auth emulator REST API, `profiles/{uid}` and `user_settings/{uid}` in Firestore) and write `/water_monitoring/current` frames in the firmware's shape (see `firmwareFrame` in `test/support/frames.dart`). Use `?ns=tuberya-b698f-default-rtdb` and the header `Authorization: Bearer owner` for emulator writes.
-3. Build and install a debug APK that uses the emulators (10.0.2.2 is the computer, as seen from the Android emulator):
+   Their data is discarded when they stop. If a port is in use, change it in a copy of `firebase.json`, pass that file to the Firebase CLI with `--config` and use the matching `--dart-define` below.
+2. Seed an email-verified user in the Auth emulator. In the Firestore emulator, use the same UID for `profiles/{uid}` with `role: user` and `status: approved`, and for any test preferences at `user_settings/{uid}`. Send firmware-shaped frames to the local Realtime Database emulator at `/water_monitoring/current` using the emulator-only header `Authorization: Bearer owner`. The namespace in the REST query `?ns=...` must match the database name in `.env` (for example, `YOUR_TEST_PROJECT_ID-default-rtdb`). See the [test frame builder](../test/support/frames.dart).
+3. Build and install a debug APK that uses the emulators. Android emulators reach the computer at `10.0.2.2`.
    ```
    flutter build apk --debug --no-pub --dart-define=USE_FIREBASE_EMULATORS=true
    ```
    Optional: `--dart-define=FIREBASE_EMULATOR_HOST=<ip>` for a phone on the same Wi-Fi, and `AUTH_EMULATOR_PORT`, `FIRESTORE_EMULATOR_PORT`, `DATABASE_EMULATOR_PORT` for other ports. Only debug builds allow the unencrypted connection to the emulators (`android/app/src/debug/AndroidManifest.xml`).
 4. Sign in as the test resident, switch on **Leak alerts on this phone**, then press Home.
-5. Feed matched inlet and outlet flow, then a flow loss (for example inlet 6, outlet 4 L/min) for at least 40 seconds. A **Suspected Leak** notification appears.
+5. Feed frames about every five seconds with a current Unix timestamp in milliseconds, increasing `device.uptime_ms` and cumulative inlet and outlet `total_liters`. Start with matched flow, then simulate flow loss for at least 40 seconds. For 6 L/min in and 4 L/min out, increase the totals by about 0.500 L and 0.333 L respectively per five-second frame. Check for a **Suspected Leak** notification.
 6. Swipe TuBerya away from Recents and repeat with a new condition: the service keeps running and alerts again. Check with `adb shell dumpsys activity services com.tuberya.app` and `adb shell dumpsys notification --noredact`.
 
-Release builds ignore `USE_FIREBASE_EMULATORS` unless it is passed, and never allow unencrypted traffic.
+Emulator routing is off by default. Use a debug build for the emulators' HTTP connections.

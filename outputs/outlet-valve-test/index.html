@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outlet-valve leak test</title>
+<meta name="claude:search" content="An interactive 3D model of a water-pipe leak test rig with two flow sensors, two vibration sensors, a pressure tee and a leak opening. Open and close the source and outlet valves to see water flow, leak spray, pressure and vibration change. Explains how to test a leak while no water is being used: close a valve at the outlet and keep the supply on. Also called a dead-end hold or pressure hold test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f1,#0f1315);--ink:light-dark(#111619,#e8ecee);--mut:light-dark(#56616a,#9aa6ad);--panel:light-dark(#fff,#171e22);--line:light-dark(#d3d9dc,#2a343a);--stage:light-dark(#e2e6e8,#0b0f11);--floor:light-dark(#cfd5d8,#1a2226);--red:#d7261e;--water:#1f78d1;--flow:light-dark(#8a959c,#5f6b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-stretch:112%;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 14px;font-stretch:112%;font-weight:800}
+h3{font-size:15px;margin:18px 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;max-width:72ch}
+.top{padding-bottom:20px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#stage{position:relative;height:min(68vh,640px);min-height:380px;background:var(--stage);overflow:hidden;touch-action:none}
+#stage canvas{display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:13px;line-height:1.2;padding:3px 8px;border-radius:999px;background:var(--panel);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+.lbl.new{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.lbl.leak{border-color:var(--red);color:var(--red);font-weight:700}
+#cap{position:absolute;left:12px;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;max-width:620px}
+#cap b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+#hint{position:absolute;top:10px;left:12px;font-size:13px;color:var(--mut)}
+aside{padding:16px 18px 20px;border-left:1px solid var(--line)}
+aside h3:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.v{flex:1 1 100%;display:flex;justify-content:space-between;gap:8px;align-items:center}
+button.v span{font-weight:700}
+button.v.shut span{color:var(--red)}
+button.v.shut[aria-pressed=true] span{color:#ff8a80}
+.steps{display:grid;gap:6px}
+.steps button{text-align:left;font-size:14px;min-height:40px;padding:6px 12px}
+.meter{margin:8px 0 0}
+.meter .t{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.meter .t i{font-style:normal;color:var(--mut);text-align:right}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex;margin-top:3px}
+.bar span{display:block;height:100%}
+.verdict{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:14px;border:1px solid var(--line)}
+.verdict b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--water)}
+.small{font-size:13px;color:var(--mut)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:16px 0 22px}
+.chain span{padding:7px 12px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.chain span.k{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.chain span.l{border-color:var(--red);color:var(--red);font-weight:700}
+.chain em{color:var(--mut);font-style:normal}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.tl{display:flex;height:64px;border-radius:8px;overflow:hidden;margin:10px 0 6px}
+.tl div{display:flex;align-items:flex-end;padding:6px;font-size:13px;line-height:1.15;color:#fff;border-right:2px solid var(--bg)}
+.tl .o{background:#6c7880}.tl .f{background:var(--water)}.tl .h{background:var(--red)}.tl .s{background:#9c2a23}
+.tlk{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}
+.tlk b{font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.c{font-weight:700}
+tr.ev td{background:light-dark(#fdf0ef,#2a1513)}
+ul.w{padding-left:20px;margin:0}
+ul.w li{margin-bottom:10px;max-width:72ch}
+ul.w b{font-weight:700}
+.dark{background:var(--ink);color:var(--bg)}
+.dark .small{color:inherit;opacity:.75}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}#stage{height:56vh}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}.tl div{font-size:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Outlet-valve leak test</h1>
+<p class="lead">Yes: add a ball valve after the outlet flow sensor. Close it and leave the supply on, and your sensor section becomes a dead end. Nothing is being used, but the leak between MPU6050 A and B keeps drawing water from the supply. The pressure tee sits between the two valves, so it sees all of this.</p>
+</div></header>
+
+<section class="main">
+<div id="stage"><div id="labels"></div><div id="hint">Drag to orbit · scroll or pinch to zoom · tap a red lever to turn it</div><div id="cap"><b id="capT">Loading the model…</b><span id="capX"></span></div></div>
+<aside>
+<h3>Valves</h3>
+<div class="row">
+<button class="v" id="bSrc">Source valve <span id="sSrc">Open</span></button>
+<button class="v" id="bOut">Outlet valve (new) <span id="sOut">Closed</span></button>
+</div>
+<h3>Pipe installed</h3>
+<div class="row"><button id="bL" aria-pressed="true">Leak pipe</button><button id="bN" aria-pressed="false">Non-leak pipe</button></div>
+<label class="small" for="leakK" style="display:block;margin-top:10px">Leak opening size</label>
+<input type="range" id="leakK" min="0.1" max="0.7" step="0.01" value="0.25">
+<h3>Test run, step by step</h3>
+<div class="steps" id="steps"></div>
+<div class="row" style="margin-top:8px"><button id="bPlay">Play the run</button><button id="bPause">Pause motion</button></div>
+<h3>What the sensors see</h3>
+<div id="meters"></div>
+<div class="verdict"><b>What the app would show</b><span id="verdict"></span></div>
+<p class="small" style="margin-top:10px">Illustrative model. Flows are scaled to the weak supply of the 1 November runs (about 2.5 L/min); pressure is a share of static supply pressure. Not rig data.</p>
+</aside>
+</section>
+
+<section class="band"><div class="wrap">
+<h2>Where the new valve goes</h2>
+<div class="chain"><span>Supply</span><em>→</em><span>Source valve</span><em>→</em><span>Inlet flow</span><em>→</em><span>MPU6050 A</span><em>→</em><span class="l">Leak opening</span><em>→</em><span>Pressure tee</span><em>→</em><span>MPU6050 B</span><em>→</em><span>Outlet flow</span><em>→</em><span class="k">New outlet ball valve</span><em>→</em><span>Drain</span></div>
+<div class="cols">
+<div>
+<p><b>After the outlet flow sensor, not before it.</b> Both flow sensors, both MPU6050s and the pressure tee then sit inside the sealed section. With the outlet closed, the inlet sensor measures only what the leak takes, and the outlet sensor reads a true zero.</p>
+<p><b>Keep the source valve where it is.</b> It now has two jobs: it supplies the outlet-closed hold, and closing it too gives a sealed pressure-hold test.</p>
+</div>
+<div>
+<p><b>Put the leak off-centre between A and B,</b> for example between MPU A and the tee. A leak at the exact midpoint gives zero delay, which is also what noise reaching both sensors at once gives. The tee takes the midpoint anyway.</p>
+<p><b>Use a quarter-turn ball valve and close it slowly.</b> A fast closure on a full-flowing line causes water hammer, and the pressure spike shows up on both MPU6050s.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+<h2>Run it as one longer run</h2>
+<p>Keep the shape of your current matrix runs, and add the outlet-closed hold after the steady flow. One run then records the leak while flowing, while nothing is used, and while sealed.</p>
+<div class="tl" id="tl"></div>
+<div class="tlk" id="tlk"></div>
+<p class="small" style="margin-top:10px">Red segments are new. The sealed hold is optional. Run the non-leak pipe through the same steps as the control.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>What each condition should show</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Condition</th><th>Pipe</th><th>Inlet flow</th><th>Outlet flow</th><th>Pressure at tee</th><th>Vibration A / B</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="small" style="margin-top:10px">Expected directions, not measured results. The highlighted rows are the evaluators' condition.</p>
+</div></section>
+
+<section class="band dark"><div class="wrap">
+<h2>Before you run it</h2>
+<ul class="w" id="warn"></ul>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- static content ---------- */
+const TL=[['o',60,'Baseline before','Source closed, outlet open'],['o',10,'Open source + settle',''],['f',90,'Steady flow','Both open'],['h',10,'Close outlet + settle','New'],['h',90,'Outlet-closed hold','Source open, outlet closed'],['s',90,'Sealed hold','Optional: both closed'],['o',10,'Release',''],['o',60,'Baseline after','Source closed, outlet open']];
+const tot=TL.reduce((a,t)=>a+t[1],0);
+$('tl').innerHTML=TL.map(t=>`<div class="${t[0]}" style="width:${t[1]/tot*100}%" title="${t[2]}">${t[1]>=60?t[2]:''}</div>`).join('');
+$('tlk').innerHTML=TL.map(t=>`<span><b>${t[1]} s</b> ${t[2]}${t[3]?' · '+t[3]:''}</span>`).join('');
+
+const ROWS=[
+['Both open','Leak','Flowing','Lower than inlet (about 15–24 % less on 1 Nov)','Running pressure, slightly lower','Flow noise plus leak noise',0],
+['Both open','Non-leak','Flowing','About equal (3.5–6.3 % loss on 1 Nov)','Running pressure','Flow noise only',0],
+['Outlet closed, supply on','Leak','Leak flow only, if above the sensor\'s starting flow','Zero','Near static supply, a little below the non-leak hold','Leak noise only, louder at A',1],
+['Outlet closed, supply on','Non-leak','Zero','Zero','Full static supply','Quiet: the baseline for this condition',1],
+['Both closed (sealed)','Leak','Zero','Zero','Falls over time','Fading leak noise',0],
+['Both closed (sealed)','Non-leak','Zero','Zero','Holds','Quiet',0],
+['Source closed, outlet open','Leak','Zero','Zero after draining','Zero','Quiet: the leak is dry',0]];
+$('tb').innerHTML=ROWS.map(r=>`<tr class="${r[6]?'ev':''}"><td class="c">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('');
+
+const WARN=[
+['The inlet sensor may not see the leak on its own.','Turbine sensors of this kind (450 pulses/L) are usually rated from about 1 L/min, and your 1 November leak losses were 0.37–0.55 L/min. If the inlet reads zero during the hold, that is the sensor\'s floor, not proof of no leak. Pressure and vibration carry this test; try the leak-size slider to see when the rotor turns.'],
+['The app treats an outlet at zero as ambiguous.','When the inlet flows and the outlet reads zero, the policy gives a Hydraulic Warning only, because a disconnected outlet sensor looks the same. A Suspected Leak in this condition needs V + T from paired waveforms.'],
+['Record the vibration baseline for this condition first.','V compares against the non-leak pipe\'s P99 for the same operating condition. "Outlet closed" is a new condition, so record non-leak waveforms with the outlet closed before scoring the leak pipe. Upside: with no through-flow, the leak is the only source, which is the cleanest case for TDOA.'],
+['Mark the outlet valve in events.csv.','The firmware cannot see valves, and event_marker.ps1 only has keys for the source valve. Until outlet keys are added, mark each outlet movement with the note key (n), and expect analyze_run.py not to split those segments by itself.'],
+['Read the pressure slope, not its end value.','A sealed hold that ends at 0 PSI is ambiguous, because 0 is the transmitter\'s clamp floor. Purge air during the steady flow first: trapped air slows the decay and damps vibration.'],
+['Check the non-leak pipe for weeps.','With the outlet closed, full supply pressure sits on every union and on the flow sensor seals. A weeping union on the non-leak pipe will look like a leak.'],
+['Aim the leak opening away from the enclosure.','With the outlet closed the jet runs at full static pressure, stronger than during flow. In your layout the enclosure sits right under the pipe.'],
+['Keep leakage_flag as it is, and score the hold as its own condition.','It still records the installed pipe. Unlike the closed-source rows, the outlet-closed rows on the leak pipe are a leak that is really running. Adding a valve changes the plumbing, so start a new plan revision rather than mixing these runs into the 1 November matrix.']];
+$('warn').innerHTML=WARN.map(w=>`<li><b>${w[0]}</b> ${w[1]}</li>`).join('');
+
+const STEPS=[
+{k:'base',src:0,out:1,t:'Baseline: source closed, outlet open',x:'The pipe drains. Nothing flows and the leak is dry, which is why your closed-valve rows show nothing.'},
+{k:'flow',src:1,out:1,t:'Steady flow: both valves open',x:'Water passes both flow sensors. The leak takes a share, so the outlet reads less than the inlet.'},
+{k:'hold',src:1,out:0,t:'Outlet closed, supply on: the evaluators\' case',x:'No water is used, yet the leak keeps drawing from the supply. It is the only way out of the section.'},
+{k:'trap',src:0,out:0,t:'Sealed: both valves closed',x:'Water is trapped between the valves. With a leak, pressure at the tee falls; without one, it holds.'},
+{k:'after',src:0,out:1,t:'Release: outlet open, source closed',x:'The section drains and the after-baseline is recorded.'}];
+$('steps').innerHTML=STEPS.map((s,i)=>`<button id="st${i}" aria-pressed="false">${s.t}</button>`).join('');
+
+/* ---------- simulation state ---------- */
+const S={src:1,out:0,leak:true,k:.25,srcA:1,outA:0,P:.9,fill:1,qin:.2,qout:0,ql:.2,vol:.25,paused:reduce,play:-1,pt:0};
+const STALL=.4; // turbine starting flow, relative to 2.5 L/min ≈ 1 L/min
+
+function setValve(w,v){S[w]=v;sync()}
+function sync(){
+  $('sSrc').textContent=S.src?'Open':'Closed';$('bSrc').classList.toggle('shut',!S.src);
+  $('sOut').textContent=S.out?'Open':'Closed';$('bOut').classList.toggle('shut',!S.out);
+  $('bL').setAttribute('aria-pressed',S.leak);$('bN').setAttribute('aria-pressed',!S.leak);
+  const cur=STEPS.findIndex(s=>s.src===S.src&&s.out===S.out&&(s.k!=='after'||S.play===4));
+  STEPS.forEach((s,i)=>$('st'+i).setAttribute('aria-pressed',i===(S.play>=0?S.play:cur)));
+  const st=STEPS[S.play>=0?S.play:cur];
+  $('capT').textContent=st?st.t:'';$('capX').textContent=st?st.x:'';
+  $('bPause').textContent=S.paused?'Play motion':'Pause motion';
+  $('bPlay').textContent=S.play>=0?'Stop the run':'Play the run';
+}
+$('bSrc').onclick=()=>{S.play=-1;setValve('src',S.src?0:1)};
+$('bOut').onclick=()=>{S.play=-1;setValve('out',S.out?0:1)};
+$('bL').onclick=()=>{S.leak=true;S.vol=0;sync()};
+$('bN').onclick=()=>{S.leak=false;S.vol=0;sync()};
+$('leakK').oninput=e=>{S.k=+e.target.value};
+STEPS.forEach((s,i)=>$('st'+i).onclick=()=>{S.play=-1;S.src=s.src;S.out=s.out;sync()});
+$('bPlay').onclick=()=>{if(S.play>=0){S.play=-1}else{S.play=0;S.pt=0;S.src=0;S.out=1;S.paused=false}sync()};
+$('bPause').onclick=()=>{S.paused=!S.paused;sync()};
+
+function step(dt){
+  if(S.play>=0){S.pt+=dt;if(S.pt>9){S.pt=0;S.play++;if(S.play>=STEPS.length)S.play=-1;else{S.src=STEPS[S.play].src;S.out=STEPS[S.play].out}sync()}}
+  const mv=(a,b)=>a+Math.max(-dt*1.4,Math.min(dt*1.4,b-a));
+  S.srcA=mv(S.srcA,S.src);S.outA=mv(S.outA,S.out);
+  const so=S.srcA>.5,oo=S.outA>.5;
+  const ql=S.leak?S.k*Math.sqrt(Math.max(S.P,0))*Math.min(1,S.fill*1.6):0;
+  if(so){const Pt=oo?.55-ql*.25:1-ql*.45;S.P+=(Pt-S.P)*Math.min(1,dt*2.5);S.fill=Math.min(1,S.fill+dt*.8)}
+  else if(oo){S.P+=-S.P*Math.min(1,dt*3);S.fill=Math.max(.12,S.fill-dt*.35)}
+  else if(S.leak){S.P=Math.max(0,S.P-dt*(.16*Math.sqrt(Math.max(S.P,0))+.003))}
+  const qinT=so?(oo?1:ql):0;
+  const qoutT=oo?(so?1-ql:Math.max(0,.3*(S.fill-.12))):0;
+  S.qin+=(qinT-S.qin)*Math.min(1,dt*3);S.qout+=(qoutT-S.qout)*Math.min(1,dt*3);
+  S.ql=ql;S.vol=Math.min(1.6,S.vol+ql*dt*.02);
+}
+
+/* ---------- readouts ---------- */
+const MET=[['in','Inlet flow'],['out','Outlet flow'],['p','Pressure at tee'],['a','Vibration at MPU A'],['b','Vibration at MPU B']];
+$('meters').innerHTML=MET.map(m=>`<div class="meter"><div class="t"><span>${m[1]}</span><i id="m${m[0]}t"></i></div><div class="bar" id="m${m[0]}"><span></span><span></span></div></div>`).join('');
+const LX=-1.7,AX=-3.3,BX=3.3;
+function vib(x){const flow=.55*Math.max(S.qin,S.qout)**2,leak=S.ql/.25*.7/(1+.12*Math.abs(x-LX));return[flow,leak]}
+function setBar(id,a,b,ca,cb){const s=$('m'+id).children;s[0].style.width=Math.min(100,a*100)+'%';s[0].style.background=ca;s[1].style.width=Math.min(100,b*100)+'%';s[1].style.background=cb||ca}
+function readouts(){
+  const lpm=q=>q<.004?'0 L/min':'≈'+(q*2.5).toFixed(q*2.5<1?2:1)+' L/min';
+  const counts=S.qin>=STALL||S.qin<.004;
+  setBar('in',S.qin,0,'var(--water)');$('mint').textContent=lpm(S.qin)+(S.qin>.004&&S.qin<STALL?' · sensor stalled':'');
+  setBar('out',S.qout,0,'var(--water)');$('moutt').textContent=lpm(S.qout);
+  setBar('p',S.P,0,'var(--ink)');$('mpt').textContent=Math.round(S.P*100)+'% of static';
+  for(const [id,x] of [['a',AX],['b',BX]]){const [f,l]=vib(x);setBar(id,f,l,'var(--flow)','var(--red)');$('m'+id+'t').textContent=f+l<.03?'quiet':(l>f?'mostly leak':'mostly flow')}
+  const so=S.src,oo=S.out;let v;
+  if(so&&oo)v=S.leak?'Suspected Leak from flow loss F, after 30 s sustained. Leak Detected also needs V + T.':'Normal: the inlet–outlet gap stays under the 10 % rule.';
+  else if(so&&!oo)v=!S.leak?'Normal: no flow, full pressure. Record this as the outlet-closed baseline.':(counts?'Hydraulic Warning: inlet flows while the outlet reads zero, which the policy treats as ambiguous. Suspected Leak here needs V + T.':'F is absent: the leak flow is below the inlet sensor\'s starting flow. Only V + T, and P against an outlet-closed baseline, can see this leak.');
+  else if(!so&&!oo)v=S.leak?'Pressure is falling at the tee. P counts only against a measured baseline for this condition; on its own it is a Hydraulic Warning.':'Normal: pressure holds.';
+  else v=S.leak?'Nothing to see: no flow and no pressure, so the leak is dry. This is your current closed-valve case.':'Normal: empty and still.';
+  $('verdict').textContent=v;
+}
+
+/* ---------- 3D scene ---------- */
+const stage=$('stage');
+if(!window.THREE){$('capT').textContent='The 3D library did not load.';$('capX').textContent='The rest of the page still works.';readouts();}
+else{
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(R.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(36,1,.1,200);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+ctl.target.set(.3,1.25,0);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.49;ctl.minDistance=6;ctl.maxDistance=40;
+let moved=false;ctl.addEventListener('start',()=>moved=true);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a9399,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-8,14,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:12,bottom:-12,near:1,far:50});scene.add(sun);
+
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:0},o||{}));
+const pvc=M(0xd9dde0,{transparent:true,opacity:.42,roughness:.3,depthWrite:false});
+const grey=M(0xb9bfc3),dark=M(0x1d2124),blue=M(0x2453c9,{roughness:.4}),brass=M(0xc9a043,{metalness:.7,roughness:.35}),steel=M(0xb8bcc0,{metalness:.8,roughness:.3}),red=M(0xd7261e,{roughness:.4}),white=M(0xf3f4f5);
+const add=(g,m,x,y,z,parent)=>{const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=o.receiveShadow=true;(parent||scene).add(o);return o};
+const Y=2.2,X0=-11,X1=9.6;
+const cylX=(r,l,s)=>{const g=new THREE.CylinderGeometry(r,r,l,s||32);g.rotateZ(Math.PI/2);return g};
+
+const floor=add(new THREE.PlaneGeometry(80,80),M(0xcfd5d8,{roughness:.95}),0,0,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+const wall=add(new THREE.BoxGeometry(.3,6,8),M(0xc4cace,{roughness:.9}),X0-.15,3,0);
+
+// pipe + water core
+const pipe=add(cylX(.28,X1-X0),pvc,(X0+X1)/2,Y,0);pipe.castShadow=false;
+const waterMat=new THREE.MeshStandardMaterial({color:0x1f78d1,transparent:true,opacity:.7,roughness:.2});
+const core=add(cylX(.2,X1-X0-.1),waterMat,(X0+X1)/2,Y,0);core.castShadow=false;
+const drop=add(new THREE.CylinderGeometry(.28,.28,1.2,32),pvc,X1,Y-.6,0);drop.castShadow=false;
+add(new THREE.SphereGeometry(.3,24,16),grey,X1,Y,0);
+[-9.9,-4.8,1.6,4.7,7.2].forEach(x=>add(cylX(.36,.32),grey,x,Y,0));
+[-9.6,7.15].forEach(x=>{add(new THREE.BoxGeometry(.6,Y-.25,.7),grey,x,(Y-.25)/2,0);add(new THREE.BoxGeometry(1.1,.12,1),grey,x,.06,0)});
+
+// bucket
+const bucket=add(new THREE.CylinderGeometry(.75,.62,1,32,1,true),M(0x3b4d5c,{side:THREE.DoubleSide}),X1,.5,0);
+const bucketW=add(new THREE.CircleGeometry(.68,32),waterMat,X1,.55,0);bucketW.rotation.x=-Math.PI/2;
+
+// valves
+function valve(x,isNew){
+  const g=new THREE.Group();g.position.set(x,Y,0);scene.add(g);
+  add(new THREE.SphereGeometry(.42,24,16),brass,0,0,0,g);
+  [-.5,.5].forEach(d=>add(cylX(.34,.28,6),brass,d,0,0,g));
+  add(new THREE.CylinderGeometry(.07,.07,.4,12),steel,0,.5,0,g);
+  const lever=new THREE.Group();lever.position.y=.68;g.add(lever);
+  const h=add(new THREE.BoxGeometry(1.3,.1,.22),red,.5,0,0,lever);
+  add(new THREE.BoxGeometry(.24,.12,.24),red,0,0,0,lever);
+  if(isNew){const ring=add(new THREE.TorusGeometry(.62,.035,8,48),red,0,0,0,g);ring.rotation.y=Math.PI/2}
+  g.traverse(o=>{if(o.isMesh)o.userData.valve=isNew?'out':'src'});
+  return lever;
+}
+const levSrc=valve(-8.3,false),levOut=valve(8.4,true);
+
+// flow sensors
+function flowSensor(x){
+  const g=new THREE.Group();g.position.set(x,Y,0);scene.add(g);
+  add(new THREE.BoxGeometry(1.1,.72,.72),dark,0,0,0,g);
+  [-.7,.7].forEach(d=>add(cylX(.4,.34),blue,d,0,0,g));
+  add(new THREE.CylinderGeometry(.3,.3,.06,32),white,0,.39,0,g);
+  const rot=new THREE.Group();rot.position.y=.45;g.add(rot);
+  for(let i=0;i<4;i++){const b=add(new THREE.BoxGeometry(.48,.05,.08),red,0,0,0,rot);b.rotation.y=i*Math.PI/4}
+  return rot;
+}
+const rotIn=flowSensor(-6.2),rotOut=flowSensor(5.9);
+
+// MPU6050 clamps
+function mpu(x){
+  const g=new THREE.Group();g.position.set(x,Y,0);scene.add(g);
+  add(new THREE.BoxGeometry(1,.9,.9),grey,0,.05,0,g);
+  [-.56,.56].forEach(d=>add(cylX(.33,.12),dark,d,0,0,g));
+  const led=add(new THREE.SphereGeometry(.07,12,8),new THREE.MeshStandardMaterial({color:0x330000,emissive:0xd7261e,emissiveIntensity:0}),0,.25,.46,g);
+  const halo=add(new THREE.TorusGeometry(.6,.03,8,48),new THREE.MeshBasicMaterial({color:0xd7261e,transparent:true,opacity:0}),0,0,0,g);halo.rotation.y=Math.PI/2;
+  return{led,halo};
+}
+const mA=mpu(AX),mB=mpu(BX);
+
+// pressure tee + transmitter
+add(new THREE.BoxGeometry(.7,.62,.62),steel,0,Y,0);
+add(new THREE.CylinderGeometry(.2,.2,.9,24),steel,0,Y+.75,0);
+add(new THREE.CylinderGeometry(.16,.16,.35,24),dark,0,Y+1.35,0);
+
+// leak opening (back-bottom of pipe, aimed away from the enclosure)
+const hole=add(new THREE.CylinderGeometry(.07,.07,.06,16),M(0x111111),LX,Y-.16,-.22);hole.rotation.x=Math.PI/2+.6;
+const leakRing=add(new THREE.TorusGeometry(.12,.025,8,24),red,LX,Y-.16,-.23);leakRing.rotation.x=.6;
+
+// enclosure + cables
+add(new THREE.BoxGeometry(2.6,.8,1.8),M(0xc9ced1),0,.4,2.4);
+add(new THREE.BoxGeometry(2.3,.05,1.5),M(0x2a4f8a),0,.82,2.4);
+[[-6.2,-.9],[AX,-.5],[0,0],[BX,.5],[5.9,.9]].forEach(([x,ex])=>{
+  const c=new THREE.CatmullRomCurve3([new THREE.Vector3(x,Y-.4,.2),new THREE.Vector3(x,.9,.9),new THREE.Vector3((x+ex)/2,.25,1.6),new THREE.Vector3(ex,.3,1.48)]);
+  add(new THREE.TubeGeometry(c,24,.035,6),dark);
+});
+
+// puddle
+const puddle=add(new THREE.CircleGeometry(1,40),new THREE.MeshStandardMaterial({color:0x1f78d1,transparent:true,opacity:.45,roughness:.1}),LX,.012,-1.25);
+puddle.rotation.x=-Math.PI/2;puddle.castShadow=false;
+
+// water particles in pipe
+const NP=80,pg=new THREE.SphereGeometry(.06,8,6),pm=new THREE.MeshBasicMaterial({color:0xbfe2ff,transparent:true,opacity:.9});
+const inst=new THREE.InstancedMesh(pg,pm,NP);scene.add(inst);
+const P=[...Array(NP)].map(()=>({x:X0+Math.random()*(X1-X0),y:(Math.random()-.5)*.24,z:(Math.random()-.5)*.24}));
+const dm=new THREE.Object3D();
+
+// spray particles
+const NS=700,sp=new Float32Array(NS*3),sv=new Float32Array(NS*3),alive=new Uint8Array(NS);
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const spray=new THREE.Points(sg,new THREE.PointsMaterial({color:0x3a8fe0,size:.07,transparent:true,opacity:.85}));scene.add(spray);
+for(let i=0;i<NS;i++)sp[i*3+1]=-10;
+let si=0,accL=0,accO=0;
+function emit(x,y,z,vx,vy,vz){const i=si;si=(si+1)%NS;alive[i]=1;sp.set([x,y,z],i*3);sv.set([vx,vy,vz],i*3)}
+
+// pressure ripples (leak noise travelling to A and B)
+const RP=[...Array(20)].map(()=>{const m=add(new THREE.TorusGeometry(.34,.025,6,40),new THREE.MeshBasicMaterial({color:0xd7261e,transparent:true,opacity:0}),0,Y,0);m.rotation.y=Math.PI/2;m.castShadow=false;return{m,x:0,d:0,on:false}});
+let ri=0,rt=0;
+
+// labels
+const LB=[['Source valve',-8.3,3.35,''],['Inlet flow',-6.2,3.9,''],['MPU6050 A',AX,3.35,''],['Leak',LX,1.15,'leak',-.9],['Pressure',0,4.05,''],['MPU6050 B',BX,3.35,''],['Outlet flow',5.9,3.9,''],['New outlet valve',8.4,3.35,'new']].map(l=>{
+  const e=document.createElement('div');e.className='lbl '+l[3];e.textContent=l[0];$('labels').append(e);return{e,v:new THREE.Vector3(l[1],l[2],l[4]||0)}});
+
+// colours from theme
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+function theme(){R.setClearColor(new THREE.Color(css('--stage')));floor.material.color.set(new THREE.Color(css('--floor')))}
+theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+// size
+const dir=new THREE.Vector3(.1,.55,1).normalize();
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+  if(!moved){const d=Math.max(14,11.2/(Math.tan(cam.fov*Math.PI/360)*cam.aspect));cam.position.copy(ctl.target).addScaledVector(dir,d)}}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+
+// click a lever
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  const r=R.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  const h=ray.intersectObjects(scene.children,true).find(i=>i.object.userData.valve);if(h){S.play=-1;const w=h.object.userData.valve;setValve(w,S[w]?0:1)}});
+
+const tmp=new THREE.Vector3();let last=performance.now(),t=0,ui=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!S.paused){step(dt);t+=dt;animate(dt)}
+  ctl.update();R.render(scene,cam);
+  for(const l of LB){tmp.copy(l.v).project(cam);const vis=tmp.z<1&&(l.e.classList.contains('leak')?S.leak:true);l.e.style.display=vis?'':'none';
+    l.e.style.left=(tmp.x+1)/2*stage.clientWidth+'px';l.e.style.top=(1-tmp.y)/2*stage.clientHeight+'px'}
+  if((ui+=dt)>.15||S.paused){ui=0;readouts()}
+  requestAnimationFrame(frame);
+}
+function animate(dt){
+  levSrc.rotation.y=-(1-S.srcA)*Math.PI/2;levOut.rotation.y=-(1-S.outA)*Math.PI/2;
+  rotIn.rotation.y+=(S.qin>=STALL?S.qin:0)*dt*16;rotOut.rotation.y+=(S.qout>=STALL*.6?S.qout:0)*dt*16;
+  core.material.opacity=.15+.6*S.fill;core.material.color.setHSL(.58,.75,.62-.22*S.P);
+  hole.visible=leakRing.visible=S.leak;
+  // pipe particles
+  const sp2=2.6;
+  P.forEach((p,i)=>{
+    const before=p.x<LX,v=(before?S.qin:S.qout)*sp2;const nx=p.x+v*dt;
+    if(before&&nx>=LX){if(S.leak&&Math.random()>(S.qin>0?S.qout/Math.max(S.qin,1e-3):1))p.x=X0+.1;else p.x=nx}else p.x=nx;
+    if(p.x>X1-.1)p.x=X0+.1;
+    dm.position.set(p.x,Y+p.y,p.z);dm.scale.setScalar(S.fill>.3?1:.001);dm.updateMatrix();inst.setMatrixAt(i,dm.matrix)});
+  inst.instanceMatrix.needsUpdate=true;
+  // emit spray + outlet stream
+  accL+=S.ql*700*dt;const sPow=.6+1.8*Math.sqrt(Math.max(S.P,0));
+  while(accL>1){accL--;emit(LX+(Math.random()-.5)*.05,Y-.2,-.26,(Math.random()-.5)*.35,(-.6-Math.random()*.5)*sPow,-(1.1+Math.random()*.5)*sPow)}
+  accO+=S.qout*160*dt;
+  while(accO>1){accO--;emit(X1+(Math.random()-.5)*.25,Y-1.25,(Math.random()-.5)*.25,0,-1-Math.random(),0)}
+  for(let i=0;i<NS;i++){if(!alive[i])continue;const j=i*3;sv[j+1]-=9*dt;sp[j]+=sv[j]*dt;sp[j+1]+=sv[j+1]*dt;sp[j+2]+=sv[j+2]*dt;
+    if(sp[j+1]<.02||(Math.abs(sp[j]-X1)<.7&&Math.abs(sp[j+2])<.7&&sp[j+1]<.55)){alive[i]=0;sp[j+1]=-10}}
+  sg.attributes.position.needsUpdate=true;
+  const pr=Math.sqrt(S.vol);puddle.scale.set(pr*1.3+.001,pr+.001,1);puddle.visible=S.vol>.002;
+  // ripples
+  rt+=dt;if(!reduce&&S.ql>.02&&rt>.28){rt=0;for(const s of[-1,1]){const r=RP[ri];ri=(ri+1)%RP.length;Object.assign(r,{x:LX,d:s,on:true})}}
+  RP.forEach(r=>{if(!r.on){r.m.material.opacity=0;return}r.x+=r.d*5*dt;const dist=Math.abs(r.x-LX);r.m.position.x=r.x;
+    r.m.material.opacity=Math.max(0,Math.min(1,S.ql/.25))*.75*(1-dist/7);if(dist>7)r.on=false});
+  for(const [m,x] of [[mA,AX],[mB,BX]]){const [f,l]=vib(x),v=Math.min(1,f+l);m.led.material.emissiveIntensity=v*1.6;
+    m.halo.material.opacity=Math.min(.8,l*.9);m.halo.scale.setScalar(1+.08*Math.sin(t*28)*l)}
+}
+sync();readouts();requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
