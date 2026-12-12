@@ -39,9 +39,19 @@ KNOWN = re.compile(
     r"^(Firebase (current|history)Upload OK|Firebase not ready.*|"
     r"Firebase initialized|Wi-Fi connected, IP: .*|Starting Wi-Fi.*|"
     r"ESP32 Smart Water Monitoring System|Firmware: .*|Initializing sensors.*|"
-    r"MPU6050 [AB] ready|WARNING.*|Flow interrupts.*|Initialization complete|)$")
+    r"MPU6050 [AB] ready|WARNING.*|Flow interrupts.*|Initialization complete|"
+    # tuberya-final-wifisetup-2: Wi-Fi setup hotspot and device id
+    r"Device: .*|Wi-Fi setup: .*|Firebase (noAuthTask|wifiCommandRead|wifiCommandClear) OK|)$")
+# Automatic TDOA capture lines (wavecap-2 / wifisetup-2). They do not touch the
+# telemetry frames, so they are counted and reported, never integrity failures.
+CAPTURE_LINE = re.compile(
+    r"^(Waveform capture.*|Firebase tdoaUpload .*|@TW1 .*|"
+    r"Firebase wifiCommand(Read|Clear) failed.*)$")
+CAPTURE_PROBLEM = re.compile(r"failed|too large|not uploaded|ERR ")
 PULSES_PER_LITER = 450.0  # nominal firmware constant, not calibrated
-EXPECTED_FIRMWARE = "tuberya-final-flowsync-1"
+# Builds whose telemetry frames this analysis accepts. A run must come from
+# exactly one of them (no firmware change mid-run).
+EXPECTED_FIRMWARE = ("tuberya-final-flowsync-1", "tuberya-final-wifisetup-2")
 # Recording-check targets chosen for this bench setup. They are not validated
 # system requirements; missing one is reported, not treated as a failure.
 TARGET_ARRIVAL_SPREAD_S = 1.0
@@ -188,12 +198,17 @@ def main():
 
     # --- serial ----------------------------------------------------------
     frames, anomalies, multi = [], [], 0
+    capture_lines, capture_problems = 0, []
     for raw in (run / "serial_lines.log").read_text("utf-8").splitlines():
         pc, _, text = raw.partition(" | ")
         multi += text.count("t=") > 1
         m = FRAME.match(text)
         if m:
             frames.append((true(parse_pc(pc)), int(m[1]), int(m[2]), int(m[4])))
+        elif CAPTURE_LINE.match(text):
+            capture_lines += 1
+            if CAPTURE_PROBLEM.search(text):
+                capture_problems.append(raw)
         elif not KNOWN.match(text):
             anomalies.append(raw)
     ups = [f[1] for f in frames]
@@ -239,7 +254,8 @@ def main():
         say(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}")
 
     check("frame lines parsed", bool(frames), f"{len(frames)} frame lines")
-    check("expected firmware", fw_ids == [EXPECTED_FIRMWARE], ", ".join(fw_ids))
+    check("expected firmware", len(fw_ids) == 1 and fw_ids[0] in EXPECTED_FIRMWARE,
+          ", ".join(fw_ids))
     check("no reboot during capture", not reboot, "uptime never decreased" if not reboot else "uptime decreased")
     check("no repeated fragments", multi == 0 and len(ups) == len(set(ups)),
           f"{multi} lines with more than one 't=', {len(ups) - len(set(ups))} repeated uptimes")
@@ -251,6 +267,11 @@ def main():
     for raw in anomalies[:10]:
         say(f"    unexpected: {raw[:160]}")
     integrity = all(checks)
+    if capture_lines:
+        say(f"automatic TDOA capture lines (reported, not pass/fail): {capture_lines}, "
+            f"{len(capture_problems)} reporting a problem")
+        for raw in capture_problems[:10]:
+            say(f"    capture: {raw[:160]}")
 
     say("")
     say("== observed timing (reported, not pass/fail) ==")
