@@ -28,7 +28,7 @@
 
 // Sent as device/firmware_id so uploaded frames show which build made them.
 // Change it whenever this file changes before flashing.
-constexpr const char *FIRMWARE_ID = "tuberya-final-wifisetup-1";
+constexpr const char *FIRMWARE_ID = "tuberya-final-wifisetup-2";
 
 constexpr float INLET_PULSES_PER_LITER  = 450.0f;
 constexpr float OUTLET_PULSES_PER_LITER = 450.0f;
@@ -193,7 +193,16 @@ constexpr uint32_t CAPTURE_PENDING_TIMEOUT_MS = 12000;
 // Automatic captures, uploaded by the board itself to
 // water_monitoring/tdoa/latest (no laptop needed). 0 disables them; the
 // serial "@CAP" path for tool/rig/waveform_capture.py keeps working.
-constexpr uint32_t AUTO_CAPTURE_INTERVAL_MS = 15000;
+// 4000 gives one recording per 5 s telemetry cycle: a request is always
+// waiting when the window between uploads opens (1.0 s after an upload, and
+// the ~2.13 s capture must end 0.3 s before the next), so every window is
+// used and no cycle gets two.
+constexpr uint32_t AUTO_CAPTURE_INTERVAL_MS = 4000;
+
+// Automatic captures pause while the laptop tool is talking to the board
+// over serial (@CAP, @PING or @RESEND within this long), so its requests are
+// never answered "busy". They resume by themselves afterwards.
+constexpr uint32_t AUTO_PAUSE_AFTER_SERIAL_MS = 30000;
 
 // Operating condition declared on automatic captures. The board cannot see
 // the valve, so this is a declaration made before flashing: change it when
@@ -291,6 +300,7 @@ bool ntpStarted = false;
 // Automatic capture state and the buffers its upload is built in.
 bool captureAuto = false;
 uint32_t lastAutoCaptureMs = 0;
+uint32_t lastSerialCommandMs = 0;
 uint32_t fitIndex[CAPTURE_SAMPLES];
 uint8_t sampleBytes[2 * CAPTURE_SAMPLES];
 char recordingJson[14000];
@@ -1440,6 +1450,10 @@ void uploadAutoRecording() {
 // and NTP time are available. serviceCapture() runs it between uploads.
 void scheduleAutoCapture() {
   if (AUTO_CAPTURE_INTERVAL_MS == 0 || captureState != CAPTURE_IDLE) return;
+  if (lastSerialCommandMs != 0 &&
+      millis() - lastSerialCommandMs < AUTO_PAUSE_AFTER_SERIAL_MS) {
+    return;  // the laptop tool is capturing
+  }
   if (!mpuAAvailable || !mpuBAvailable || !firebaseReady()) return;
   if (wallClockMs() < 0) return;
   const uint32_t now = millis();
@@ -1506,6 +1520,12 @@ bool validCondition(const char *text) {
 // Commands (one per line): "@CAP <condition>" requests a capture,
 // "@RESEND <seq>" resends the last one, "@PING" reports status.
 void handleSerialCommand(char *command) {
+  lastSerialCommandMs = millis();
+  // An automatic capture that is only waiting for its window gives way to
+  // the laptop's request; one that is running cannot be interrupted.
+  if (captureState == CAPTURE_PENDING && captureAuto) {
+    captureState = CAPTURE_IDLE;
+  }
   if (strncmp(command, "@CAP ", 5) == 0) {
     const char *condition = command + 5;
     if (captureState != CAPTURE_IDLE) {
@@ -1601,6 +1621,9 @@ void setup() {
   initializeCapture();
   Serial.printf("Device: %s\n", deviceId);
 
+  // Start the Wi-Fi driver first: WiFiManager reads the saved network from
+  // it, and before it starts that check can report no saved network.
+  WiFi.mode(WIFI_STA);
   configureWiFiSetup();
   if (hasSavedWiFi()) {
     beginSavedWiFi();
