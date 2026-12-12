@@ -4,7 +4,7 @@ Status (2 Nov 2026):
 
 - `tuberya-final-wavecap-1` is flashed on the board. It was run with `tool/rig/` on the leak pipe at V2 on 1 Nov 2026 (see [Measured on the rig](#measured-on-the-rig-1-nov-2026)).
 - `tuberya-final-wavecap-2` (automatic capture and direct upload) is in the repository and compiles. It has **not been flashed or run on the board**.
-- `tuberya_with_dynamic_wifi.ino` (`tuberya-final-wifisetup-1`, 9 Dec 2026) is `wavecap-2` plus a Wi-Fi setup hotspot ([device_wifi_setup.md](device_wifi_setup.md)). It has not been compiled or flashed.
+- `tuberya_with_dynamic_wifi.ino` (`tuberya-final-wifisetup-2`, 12 Dec 2026) is `wavecap-2` plus a Wi-Fi setup hotspot ([device_wifi_setup.md](device_wifi_setup.md)), with automatic capture every 5 s instead of 15 s ([5 s capture](#5-s-capture-tuberya-final-wifisetup-2)). It has not been compiled or flashed.
 - No non-leak waveform baseline has been recorded, and TDOA has never produced a usable location on this rig.
 
 Unless a number is listed under the measured results, it is a configured setting or a formula.
@@ -85,6 +85,16 @@ From `wavecap-2` the board also captures by itself every 15 s (`AUTO_CAPTURE_INT
 - Channel `a` is firmware MPU A, matching the default in `sensor_positions.json`.
 - At one recording every 15 s, the app's 10 s limits are not met: consecutive recordings are never consecutive enough to confirm TDOA (which this rig cannot support anyway), and each recording is too old for vibration evidence for about a third of every cycle. They serve as live data for the admin. The Suspected Leak alert comes from flow and does not depend on them.
 - The serial `@CAP` path and `waveform_capture.py` still work.
+
+### 5 s capture (`tuberya-final-wifisetup-2`)
+
+`tuberya_with_dynamic_wifi.ino` sets `AUTO_CAPTURE_INTERVAL_MS` to 4000, so one recording is captured in every 5 s telemetry cycle (adviser's request, 12 Dec 2026). `tuberya_final.ino` keeps 15 s.
+
+- **Why 4000, not 5000.** A capture may start only 1.0 s after an upload and must end 0.3 s before the next, and it lasts about 2.13 s. Requesting every 4 s means a request is always waiting when that window opens, so every window is used and no cycle gets two.
+- **Laptop captures.** Any serial command (`@CAP`, `@PING`, `@RESEND`) pauses automatic captures for 30 s (`AUTO_PAUSE_AFTER_SERIAL_MS`), and an automatic capture still waiting for its window gives way to `@CAP`. `waveform_capture.py` therefore works without reflashing; automatic uploads resume 30 s after it stops. Use the laptop tool for TDOA trials: only its `.capture.json` keeps each sensor's own fitted rate, which drift correction needs.
+- **Expected cadence.** A new `tdoa/latest` recording about every 5 s, which meets the app's 10 s limits while every capture succeeds. One missed capture still breaks TDOA confirmation, and every recording is still flagged for clock drift.
+- **Data volume.** Each upload is about 14 KB, so about 240 MB a day is written, and about the same is downloaded by each app that stays open.
+- **Not yet compiled or run on the board.**
 
 Compile check: 1,106,306 bytes of flash (84 %), 107,300 bytes of RAM (32 %), no warnings from the sketch. **Not yet run on the board.**
 
@@ -234,7 +244,7 @@ Session `2026-11-01_16-18-26_waveforms_V2` (leak pipe, V2, `wavecap-1`, laptop t
 | Missed samples, I2C errors | 0 |
 | Cadence | One recording every 5.9 s on average (largest 8.6 s), within the app's 10 s limits |
 
-`wavecap-2` captures every 15 s instead, which is over both 10 s limits (`waveform_max_interval_s`, `waveform_max_age_s`). See [Automatic upload](#automatic-upload-without-the-laptop-tuberya-final-wavecap-2).
+`wavecap-2` captures every 15 s instead, which is over both 10 s limits (`waveform_max_interval_s`, `waveform_max_age_s`). `wifisetup-2` captures every 5 s. See [Automatic upload](#automatic-upload-without-the-laptop-tuberya-final-wavecap-2).
 
 ## Physical timing-validation procedure
 

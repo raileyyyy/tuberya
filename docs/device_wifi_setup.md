@@ -1,6 +1,6 @@
 # Device Wi-Fi setup
 
-Status (9 Dec 2026): [`tuberya_with_dynamic_wifi.ino`](../tuberya_with_dynamic_wifi.ino) (`tuberya-final-wifisetup-1`) is in the repository. It has **not been compiled, flashed or run on the board**. It is `tuberya_final.ino` plus the Wi-Fi setup below; `tuberya_final.ino` still uses the Wi-Fi credentials typed into the sketch.
+Status (12 Dec 2026): [`tuberya_with_dynamic_wifi.ino`](../tuberya_with_dynamic_wifi.ino) (`tuberya-final-wifisetup-2`; `wifisetup-1` was 9 Dec) is in the repository. `wifisetup-2` captures a TDOA recording every 5 s ([waveform_capture.md](waveform_capture.md#5-s-capture-tuberya-final-wifisetup-2)) and starts the Wi-Fi driver before checking for a saved network, so a saved network is found at power-up. It has **not been compiled, flashed or run on the board**. It is `tuberya_final.ino` plus the Wi-Fi setup below; `tuberya_final.ino` still uses the Wi-Fi credentials typed into the sketch.
 
 With this sketch, the ESP32 joins Wi-Fi without re-flashing and without opening the enclosure. When it cannot reach a saved network, it opens its own setup hotspot. A phone joins the hotspot and chooses the network on a setup page. The sketch uses [WiFiManager](https://github.com/tzapu/WiFiManager) for the hotspot and the page.
 
