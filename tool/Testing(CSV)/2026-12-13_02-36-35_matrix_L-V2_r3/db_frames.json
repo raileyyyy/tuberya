@@ -1,0 +1,4348 @@
+{
+ "-P8fXjaKEl9T4jebm2bV": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 871085,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.017,
+   "pressure_kpa": 1.66,
+   "pressure_psi": 0.241
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100599701,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.649,
+   "ay_m_s2": -0.111,
+   "az_m_s2": 8.893,
+   "peak_m_s2": 0.625,
+   "rms_m_s2": 0.556,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.017,
+   "ay_m_s2": -0.101,
+   "az_m_s2": 8.72,
+   "peak_m_s2": 0.635,
+   "rms_m_s2": 0.578,
+   "sample_count": 249
+  }
+ },
+ "-P8fXkmOkGfuaoPGUcB7": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 876085,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.056,
+   "pressure_kpa": 5.56,
+   "pressure_psi": 0.806
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100604569,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.624,
+   "ay_m_s2": -0.136,
+   "az_m_s2": 8.856,
+   "peak_m_s2": 0.625,
+   "rms_m_s2": 0.558,
+   "sample_count": 136
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.99,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.714,
+   "peak_m_s2": 0.622,
+   "rms_m_s2": 0.576,
+   "sample_count": 136
+  }
+ },
+ "-P8fXm-fdFjd0MkRvV4G": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 881085,
+   "wifi_connected": true,
+   "wifi_rssi": -51,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.023,
+   "pressure_kpa": 2.26,
+   "pressure_psi": 0.328
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100609579,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.601,
+   "ay_m_s2": -0.138,
+   "az_m_s2": 8.881,
+   "peak_m_s2": 0.614,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.965,
+   "ay_m_s2": -0.11,
+   "az_m_s2": 8.728,
+   "peak_m_s2": 0.628,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fXnE-ZQ-lXxi5VhY6": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 886085,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.014,
+   "pressure_kpa": 1.42,
+   "pressure_psi": 0.206
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100614592,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.656,
+   "ay_m_s2": -0.145,
+   "az_m_s2": 8.868,
+   "peak_m_s2": 0.62,
+   "rms_m_s2": 0.556,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.023,
+   "ay_m_s2": -0.105,
+   "az_m_s2": 8.765,
+   "peak_m_s2": 0.662,
+   "rms_m_s2": 0.576,
+   "sample_count": 249
+  }
+ },
+ "-P8fXoRugSs65YYIJcgo": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 891085,
+   "wifi_connected": true,
+   "wifi_rssi": -51,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.013,
+   "pressure_kpa": 1.3,
+   "pressure_psi": 0.189
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100619578,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.622,
+   "ay_m_s2": -0.107,
+   "az_m_s2": 8.894,
+   "peak_m_s2": 0.697,
+   "rms_m_s2": 0.555,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.951,
+   "ay_m_s2": -0.086,
+   "az_m_s2": 8.723,
+   "peak_m_s2": 0.675,
+   "rms_m_s2": 0.573,
+   "sample_count": 140
+  }
+ },
+ "-P8fXpfDKfltmCbIxtVd": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 896085,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 2.02,
+   "pressure_psi": 0.293
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100624590,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.636,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.856,
+   "peak_m_s2": 0.611,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.0,
+   "ay_m_s2": -0.116,
+   "az_m_s2": 8.752,
+   "peak_m_s2": 0.653,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fXqtD-peOBCPIwFQt": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 901085,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.01,
+   "pressure_kpa": 1.0,
+   "pressure_psi": 0.145
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100629582,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.632,
+   "ay_m_s2": -0.127,
+   "az_m_s2": 8.824,
+   "peak_m_s2": 0.61,
+   "rms_m_s2": 0.551,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.001,
+   "ay_m_s2": -0.105,
+   "az_m_s2": 8.771,
+   "peak_m_s2": 0.633,
+   "rms_m_s2": 0.575,
+   "sample_count": 249
+  }
+ },
+ "-P8fXs5yitetTKMl5DOr": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 906085,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.024,
+   "pressure_kpa": 2.38,
+   "pressure_psi": 0.345
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100634558,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.644,
+   "ay_m_s2": -0.098,
+   "az_m_s2": 8.878,
+   "peak_m_s2": 0.617,
+   "rms_m_s2": 0.556,
+   "sample_count": 141
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.969,
+   "ay_m_s2": -0.072,
+   "az_m_s2": 8.691,
+   "peak_m_s2": 0.624,
+   "rms_m_s2": 0.574,
+   "sample_count": 141
+  }
+ },
+ "-P8fXtKCJTH8knVzpgkJ": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 911085,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.019,
+   "pressure_kpa": 1.9,
+   "pressure_psi": 0.276
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100639565,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.642,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.885,
+   "peak_m_s2": 0.617,
+   "rms_m_s2": 0.552,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.963,
+   "ay_m_s2": -0.084,
+   "az_m_s2": 8.723,
+   "peak_m_s2": 0.637,
+   "rms_m_s2": 0.577,
+   "sample_count": 249
+  }
+ },
+ "-P8fXuYWKDDc7vZuCRiC": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 916085,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.013,
+   "pressure_kpa": 1.3,
+   "pressure_psi": 0.189
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100644577,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.638,
+   "ay_m_s2": -0.11,
+   "az_m_s2": 8.843,
+   "peak_m_s2": 0.613,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.994,
+   "ay_m_s2": -0.087,
+   "az_m_s2": 8.696,
+   "peak_m_s2": 0.624,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fXvm1yNW2uQSW1kTK": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 921086,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.027,
+   "pressure_kpa": 2.74,
+   "pressure_psi": 0.397
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100649602,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.647,
+   "ay_m_s2": -0.119,
+   "az_m_s2": 8.884,
+   "peak_m_s2": 0.601,
+   "rms_m_s2": 0.552,
+   "sample_count": 141
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.977,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.723,
+   "peak_m_s2": 0.624,
+   "rms_m_s2": 0.575,
+   "sample_count": 141
+  }
+ },
+ "-P8fXwzbGn41ElJ2AwjY": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 926086,
+   "wifi_connected": true,
+   "wifi_rssi": -60,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.023,
+   "pressure_kpa": 2.32,
+   "pressure_psi": 0.336
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100654567,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.652,
+   "ay_m_s2": -0.136,
+   "az_m_s2": 8.917,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.994,
+   "ay_m_s2": -0.077,
+   "az_m_s2": 8.746,
+   "peak_m_s2": 0.636,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fXyLNtkot1kOhA2fv": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 931086,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.014,
+   "pressure_kpa": 1.42,
+   "pressure_psi": 0.206
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100660120,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.63,
+   "ay_m_s2": -0.101,
+   "az_m_s2": 8.837,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.986,
+   "ay_m_s2": -0.107,
+   "az_m_s2": 8.723,
+   "peak_m_s2": 0.642,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fXzQohBnaawUErUgl": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 936086,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 7084,
+   "total_liters": 15.742
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 5591,
+   "total_liters": 12.424
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.021,
+   "pressure_kpa": 2.08,
+   "pressure_psi": 0.302
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100664564,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.617,
+   "ay_m_s2": -0.124,
+   "az_m_s2": 8.93,
+   "peak_m_s2": 0.606,
+   "rms_m_s2": 0.557,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.001,
+   "ay_m_s2": -0.104,
+   "az_m_s2": 8.795,
+   "peak_m_s2": 0.625,
+   "rms_m_s2": 0.577,
+   "sample_count": 140
+  }
+ },
+ "-P8fY-f54bOZffTbcbVx": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 941086,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7124,
+   "total_liters": 15.831
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 5609,
+   "total_liters": 12.464
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.047,
+   "pressure_kpa": 4.72,
+   "pressure_psi": 0.685
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100669638,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.715,
+   "ay_m_s2": -0.189,
+   "az_m_s2": 8.821,
+   "peak_m_s2": 0.671,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.087,
+   "ay_m_s2": -0.098,
+   "az_m_s2": 8.776,
+   "peak_m_s2": 0.702,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fY0uEv1D7hJ6FBy4b": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 946086,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7422,
+   "total_liters": 16.493
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 5851,
+   "total_liters": 13.002
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.055,
+   "pressure_kpa": 5.5,
+   "pressure_psi": 0.798
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100674703,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.597,
+   "ay_m_s2": -0.105,
+   "az_m_s2": 8.897,
+   "peak_m_s2": 0.713,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.053,
+   "ay_m_s2": -0.132,
+   "az_m_s2": 8.746,
+   "peak_m_s2": 0.913,
+   "rms_m_s2": 0.582,
+   "sample_count": 250
+  }
+ },
+ "-P8fY25D5INRHXZ3wQLO": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 951086,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7734,
+   "total_liters": 17.187
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 6089,
+   "total_liters": 13.531
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.051,
+   "pressure_kpa": 5.08,
+   "pressure_psi": 0.737
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100679567,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.691,
+   "ay_m_s2": -0.15,
+   "az_m_s2": 8.85,
+   "peak_m_s2": 0.619,
+   "rms_m_s2": 0.552,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.007,
+   "ay_m_s2": -0.092,
+   "az_m_s2": 8.74,
+   "peak_m_s2": 0.704,
+   "rms_m_s2": 0.576,
+   "sample_count": 140
+  }
+ },
+ "-P8fY3J4x6ogEJ3qNys6": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 956086,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8026,
+   "total_liters": 17.836
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 6314,
+   "total_liters": 14.031
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.033,
+   "pressure_kpa": 3.34,
+   "pressure_psi": 0.484
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100684549,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.605,
+   "ay_m_s2": -0.139,
+   "az_m_s2": 8.877,
+   "peak_m_s2": 0.628,
+   "rms_m_s2": 0.555,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.942,
+   "ay_m_s2": -0.073,
+   "az_m_s2": 8.78,
+   "peak_m_s2": 0.673,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fY4YlFw6YEJVa69bA": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 961086,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8314,
+   "total_liters": 18.476
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 6535,
+   "total_liters": 14.522
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.041,
+   "pressure_kpa": 4.12,
+   "pressure_psi": 0.598
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100689649,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.637,
+   "ay_m_s2": -0.074,
+   "az_m_s2": 8.83,
+   "peak_m_s2": 0.656,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.936,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.717,
+   "peak_m_s2": 0.707,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fY5ktTiUX_lI0QmDa": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 966086,
+   "wifi_connected": true,
+   "wifi_rssi": -60,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8610,
+   "total_liters": 19.133
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 6763,
+   "total_liters": 15.029
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.053,
+   "pressure_kpa": 5.26,
+   "pressure_psi": 0.763
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100694585,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.673,
+   "ay_m_s2": -0.108,
+   "az_m_s2": 8.86,
+   "peak_m_s2": 0.617,
+   "rms_m_s2": 0.554,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.065,
+   "ay_m_s2": -0.108,
+   "az_m_s2": 8.695,
+   "peak_m_s2": 0.675,
+   "rms_m_s2": 0.578,
+   "sample_count": 140
+  }
+ },
+ "-P8fY6zEgbP1gnS1x43g": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 971086,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8928,
+   "total_liters": 19.84
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7007,
+   "total_liters": 15.571
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.051,
+   "pressure_kpa": 5.08,
+   "pressure_psi": 0.737
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100699599,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.643,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.873,
+   "peak_m_s2": 0.626,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.114,
+   "ay_m_s2": -0.085,
+   "az_m_s2": 8.723,
+   "peak_m_s2": 0.67,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fY8Bf0_g6dJ3ofVVf": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 976086,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 9246,
+   "total_liters": 20.547
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7252,
+   "total_liters": 16.116
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.048,
+   "pressure_kpa": 4.84,
+   "pressure_psi": 0.702
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100704556,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.641,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.92,
+   "peak_m_s2": 0.639,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.042,
+   "ay_m_s2": -0.115,
+   "az_m_s2": 8.747,
+   "peak_m_s2": 0.699,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fY9QFv7fsBh11jNDK": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 981086,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 13.333,
+   "pulse_count": 9562,
+   "total_liters": 21.249
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7494,
+   "total_liters": 16.653
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.055,
+   "pressure_kpa": 5.5,
+   "pressure_psi": 0.798
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100709584,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.666,
+   "ay_m_s2": -0.159,
+   "az_m_s2": 8.912,
+   "peak_m_s2": 0.606,
+   "rms_m_s2": 0.551,
+   "sample_count": 139
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.892,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.763,
+   "peak_m_s2": 0.714,
+   "rms_m_s2": 0.581,
+   "sample_count": 139
+  }
+ },
+ "-P8fYAf2SS9-M_3LD1uU": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 986086,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 9877,
+   "total_liters": 21.949
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7736,
+   "total_liters": 17.191
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.046,
+   "pressure_kpa": 4.6,
+   "pressure_psi": 0.667
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100714691,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.649,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.868,
+   "peak_m_s2": 0.628,
+   "rms_m_s2": 0.555,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.98,
+   "ay_m_s2": -0.084,
+   "az_m_s2": 8.768,
+   "peak_m_s2": 0.715,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fYBsQ5EQb7Gj30dJN": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 991086,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 10195,
+   "total_liters": 22.656
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 7981,
+   "total_liters": 17.736
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.049,
+   "pressure_kpa": 4.9,
+   "pressure_psi": 0.711
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100719644,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.701,
+   "ay_m_s2": -0.147,
+   "az_m_s2": 8.884,
+   "peak_m_s2": 0.617,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.03,
+   "ay_m_s2": -0.145,
+   "az_m_s2": 8.748,
+   "peak_m_s2": 0.717,
+   "rms_m_s2": 0.579,
+   "sample_count": 250
+  }
+ },
+ "-P8fYD4HA1mryPpIRaZw": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 996086,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 13.333,
+   "pulse_count": 10513,
+   "total_liters": 23.362
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8225,
+   "total_liters": 18.278
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.05,
+   "pressure_kpa": 4.96,
+   "pressure_psi": 0.719
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100724562,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.689,
+   "ay_m_s2": -0.097,
+   "az_m_s2": 8.914,
+   "peak_m_s2": 0.636,
+   "rms_m_s2": 0.554,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.02,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.715,
+   "peak_m_s2": 0.653,
+   "rms_m_s2": 0.578,
+   "sample_count": 140
+  }
+ },
+ "-P8fYEIbMxNbX8LX4JiJ": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1001086,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 10831,
+   "total_liters": 24.069
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8470,
+   "total_liters": 18.822
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.05,
+   "pressure_kpa": 4.96,
+   "pressure_psi": 0.719
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100729575,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.592,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.866,
+   "peak_m_s2": 0.616,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.06,
+   "ay_m_s2": -0.104,
+   "az_m_s2": 8.686,
+   "peak_m_s2": 0.726,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYFWdZ3lZbTplhrDJ": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1006086,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 13.333,
+   "pulse_count": 11150,
+   "total_liters": 24.778
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8714,
+   "total_liters": 19.364
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.05,
+   "pressure_kpa": 5.02,
+   "pressure_psi": 0.728
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100734570,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.629,
+   "ay_m_s2": -0.139,
+   "az_m_s2": 8.896,
+   "peak_m_s2": 0.624,
+   "rms_m_s2": 0.558,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.97,
+   "ay_m_s2": -0.133,
+   "az_m_s2": 8.68,
+   "peak_m_s2": 0.729,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYGlglfzs8Oddmr4X": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1011086,
+   "wifi_connected": true,
+   "wifi_rssi": -60,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 11466,
+   "total_liters": 25.48
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 8957,
+   "total_liters": 19.904
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.048,
+   "pressure_kpa": 4.84,
+   "pressure_psi": 0.702
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100739692,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.602,
+   "ay_m_s2": -0.119,
+   "az_m_s2": 8.859,
+   "peak_m_s2": 0.616,
+   "rms_m_s2": 0.553,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.987,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.727,
+   "peak_m_s2": 0.689,
+   "rms_m_s2": 0.577,
+   "sample_count": 140
+  }
+ },
+ "-P8fYHxnVvJwpBySE9jg": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1016086,
+   "wifi_connected": true,
+   "wifi_rssi": -51,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 11784,
+   "total_liters": 26.187
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 9201,
+   "total_liters": 20.447
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.053,
+   "pressure_kpa": 5.26,
+   "pressure_psi": 0.763
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100744563,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.546,
+   "ay_m_s2": -0.151,
+   "az_m_s2": 8.884,
+   "peak_m_s2": 0.624,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.014,
+   "ay_m_s2": -0.059,
+   "az_m_s2": 8.666,
+   "peak_m_s2": 0.684,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYJB1fV4jmwRqUQ0r": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1021086,
+   "wifi_connected": true,
+   "wifi_rssi": -66,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 12104,
+   "total_liters": 26.898
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 9447,
+   "total_liters": 20.993
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.05,
+   "pressure_kpa": 4.96,
+   "pressure_psi": 0.719
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100749570,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.613,
+   "ay_m_s2": -0.068,
+   "az_m_s2": 8.884,
+   "peak_m_s2": 0.623,
+   "rms_m_s2": 0.552,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.006,
+   "ay_m_s2": -0.08,
+   "az_m_s2": 8.746,
+   "peak_m_s2": 0.678,
+   "rms_m_s2": 0.581,
+   "sample_count": 249
+  }
+ },
+ "-P8fYKP1d1SbCNWunVqe": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1026086,
+   "wifi_connected": true,
+   "wifi_rssi": -60,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 12424,
+   "total_liters": 27.609
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 9693,
+   "total_liters": 21.54
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.05,
+   "pressure_kpa": 5.02,
+   "pressure_psi": 0.728
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100754562,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.709,
+   "ay_m_s2": -0.099,
+   "az_m_s2": 8.881,
+   "peak_m_s2": 0.631,
+   "rms_m_s2": 0.552,
+   "sample_count": 141
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.093,
+   "ay_m_s2": -0.107,
+   "az_m_s2": 8.754,
+   "peak_m_s2": 0.71,
+   "rms_m_s2": 0.576,
+   "sample_count": 141
+  }
+ },
+ "-P8fYLdTtr_6vhQmIhPU": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1031086,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 12741,
+   "total_liters": 28.313
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 9938,
+   "total_liters": 22.084
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.048,
+   "pressure_kpa": 4.84,
+   "pressure_psi": 0.702
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100759646,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.594,
+   "ay_m_s2": -0.175,
+   "az_m_s2": 8.873,
+   "peak_m_s2": 0.641,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.957,
+   "ay_m_s2": -0.144,
+   "az_m_s2": 8.79,
+   "peak_m_s2": 0.762,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fYMq9po5kzO0QqXO7": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1036086,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 13059,
+   "total_liters": 29.02
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 10182,
+   "total_liters": 22.627
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.048,
+   "pressure_kpa": 4.84,
+   "pressure_psi": 0.702
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100764554,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.648,
+   "ay_m_s2": -0.138,
+   "az_m_s2": 8.865,
+   "peak_m_s2": 0.657,
+   "rms_m_s2": 0.553,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.014,
+   "ay_m_s2": -0.105,
+   "az_m_s2": 8.764,
+   "peak_m_s2": 0.683,
+   "rms_m_s2": 0.578,
+   "sample_count": 249
+  }
+ },
+ "-P8fYO5BoaxJEIbJxj5O": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1041086,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 13376,
+   "total_liters": 29.724
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 10426,
+   "total_liters": 23.169
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.095,
+   "pressure_kpa": 9.46,
+   "pressure_psi": 1.372
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100769676,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.545,
+   "ay_m_s2": -0.103,
+   "az_m_s2": 8.882,
+   "peak_m_s2": 0.629,
+   "rms_m_s2": 0.552,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.923,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.751,
+   "peak_m_s2": 0.685,
+   "rms_m_s2": 0.575,
+   "sample_count": 140
+  }
+ },
+ "-P8fYPI2-AkbFUuCZqRF": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1046086,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 13.333,
+   "pulse_count": 13692,
+   "total_liters": 30.427
+  },
+  "flow_out": {
+   "flow_rate_lpm": 6.667,
+   "pulse_count": 10669,
+   "total_liters": 23.709
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.045,
+   "pressure_kpa": 4.54,
+   "pressure_psi": 0.658
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100774595,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.543,
+   "ay_m_s2": -0.031,
+   "az_m_s2": 8.796,
+   "peak_m_s2": 0.65,
+   "rms_m_s2": 0.555,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.88,
+   "ay_m_s2": -0.057,
+   "az_m_s2": 8.751,
+   "peak_m_s2": 0.707,
+   "rms_m_s2": 0.579,
+   "sample_count": 250
+  }
+ },
+ "-P8fYQViA_ufk2iTO2dd": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1051086,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13905,
+   "total_liters": 30.9
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.015,
+   "pressure_kpa": 1.54,
+   "pressure_psi": 0.223
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100779567,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.642,
+   "ay_m_s2": -0.128,
+   "az_m_s2": 8.881,
+   "peak_m_s2": 0.639,
+   "rms_m_s2": 0.551,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.968,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.732,
+   "peak_m_s2": 0.723,
+   "rms_m_s2": 0.574,
+   "sample_count": 250
+  }
+ },
+ "-P8fYRio1M-aKK_ZOIGt": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1056086,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13905,
+   "total_liters": 30.9
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.011,
+   "pressure_kpa": 1.12,
+   "pressure_psi": 0.162
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100784564,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.653,
+   "ay_m_s2": -0.139,
+   "az_m_s2": 8.894,
+   "peak_m_s2": 0.62,
+   "rms_m_s2": 0.554,
+   "sample_count": 139
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.999,
+   "ay_m_s2": -0.081,
+   "az_m_s2": 8.693,
+   "peak_m_s2": 0.637,
+   "rms_m_s2": 0.58,
+   "sample_count": 139
+  }
+ },
+ "-P8fYSyUnGNYyO06jVpA": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1061086,
+   "wifi_connected": true,
+   "wifi_rssi": -61,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.018,
+   "pressure_kpa": 1.84,
+   "pressure_psi": 0.267
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100789663,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.652,
+   "ay_m_s2": -0.103,
+   "az_m_s2": 8.857,
+   "peak_m_s2": 0.603,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.008,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.691,
+   "peak_m_s2": 0.651,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fYUEwpTGB-mNP-Gc2": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1066086,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.015,
+   "pressure_kpa": 1.54,
+   "pressure_psi": 0.223
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100794877,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.624,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.904,
+   "peak_m_s2": 0.644,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.008,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.76,
+   "peak_m_s2": 0.639,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fYVQ7KOx4HYk5gnXO": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1071088,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.032,
+   "pressure_kpa": 3.22,
+   "pressure_psi": 0.467
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100799688,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.616,
+   "ay_m_s2": -0.13,
+   "az_m_s2": 8.884,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.554,
+   "sample_count": 138
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.977,
+   "ay_m_s2": -0.103,
+   "az_m_s2": 8.758,
+   "peak_m_s2": 0.625,
+   "rms_m_s2": 0.574,
+   "sample_count": 138
+  }
+ },
+ "-P8fYWbJfjbhfiYZcoNF": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1076088,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 2.02,
+   "pressure_psi": 0.293
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100804564,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.622,
+   "ay_m_s2": -0.079,
+   "az_m_s2": 8.86,
+   "peak_m_s2": 0.615,
+   "rms_m_s2": 0.555,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.99,
+   "ay_m_s2": -0.122,
+   "az_m_s2": 8.727,
+   "peak_m_s2": 0.635,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fYXpbrHmFjWqJmpbd": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1081088,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.019,
+   "pressure_kpa": 1.9,
+   "pressure_psi": 0.276
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100809576,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.635,
+   "ay_m_s2": -0.11,
+   "az_m_s2": 8.836,
+   "peak_m_s2": 0.615,
+   "rms_m_s2": 0.554,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.017,
+   "ay_m_s2": -0.084,
+   "az_m_s2": 8.716,
+   "peak_m_s2": 0.664,
+   "rms_m_s2": 0.575,
+   "sample_count": 249
+  }
+ },
+ "-P8fYZ2U6lpyi9DkMw_-": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1086088,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.014,
+   "pressure_kpa": 1.36,
+   "pressure_psi": 0.197
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100814559,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.643,
+   "ay_m_s2": -0.091,
+   "az_m_s2": 8.847,
+   "peak_m_s2": 0.609,
+   "rms_m_s2": 0.552,
+   "sample_count": 141
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.99,
+   "ay_m_s2": -0.065,
+   "az_m_s2": 8.708,
+   "peak_m_s2": 0.624,
+   "rms_m_s2": 0.575,
+   "sample_count": 141
+  }
+ },
+ "-P8fY_H1Ct16tx-n256K": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1091088,
+   "wifi_connected": true,
+   "wifi_rssi": -64,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.016,
+   "pressure_kpa": 1.6,
+   "pressure_psi": 0.232
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100819586,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.614,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.887,
+   "peak_m_s2": 0.601,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.017,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.717,
+   "peak_m_s2": 0.632,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYaUzWa8Xxi0-fR1k": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1096088,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.011,
+   "pressure_kpa": 1.06,
+   "pressure_psi": 0.154
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100824575,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.614,
+   "ay_m_s2": -0.128,
+   "az_m_s2": 8.881,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.976,
+   "ay_m_s2": -0.11,
+   "az_m_s2": 8.751,
+   "peak_m_s2": 0.634,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fYbiSEYarrUJvl047": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1101088,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.057,
+   "pressure_kpa": 5.74,
+   "pressure_psi": 0.833
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100829597,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.641,
+   "ay_m_s2": -0.104,
+   "az_m_s2": 8.894,
+   "peak_m_s2": 0.6,
+   "rms_m_s2": 0.552,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.974,
+   "ay_m_s2": -0.093,
+   "az_m_s2": 8.748,
+   "peak_m_s2": 0.629,
+   "rms_m_s2": 0.575,
+   "sample_count": 140
+  }
+ },
+ "-P8fYcwGbJkGBhd4gcY9": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1106088,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.063,
+   "pressure_kpa": 6.28,
+   "pressure_psi": 0.911
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100834578,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.62,
+   "ay_m_s2": -0.097,
+   "az_m_s2": 8.884,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.555,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.986,
+   "ay_m_s2": -0.126,
+   "az_m_s2": 8.736,
+   "peak_m_s2": 0.632,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYeABe4IpFZooZZZb": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1111088,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.021,
+   "pressure_kpa": 2.14,
+   "pressure_psi": 0.31
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100839628,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.617,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.888,
+   "peak_m_s2": 0.603,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.986,
+   "ay_m_s2": -0.126,
+   "az_m_s2": 8.768,
+   "peak_m_s2": 0.628,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYfNTNdCucpia7c2m": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1116088,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.015,
+   "pressure_kpa": 1.48,
+   "pressure_psi": 0.215
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100844574,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.628,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.86,
+   "peak_m_s2": 0.613,
+   "rms_m_s2": 0.554,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.981,
+   "ay_m_s2": -0.104,
+   "az_m_s2": 8.754,
+   "peak_m_s2": 0.637,
+   "rms_m_s2": 0.571,
+   "sample_count": 140
+  }
+ },
+ "-P8fYgatPKH-jPS8bdy5": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1121089,
+   "wifi_connected": true,
+   "wifi_rssi": -52,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.016,
+   "pressure_kpa": 1.6,
+   "pressure_psi": 0.232
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100849593,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.619,
+   "ay_m_s2": -0.113,
+   "az_m_s2": 8.905,
+   "peak_m_s2": 0.617,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.998,
+   "ay_m_s2": -0.091,
+   "az_m_s2": 8.768,
+   "peak_m_s2": 0.633,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fYhoYgyoUMW34jeQg": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1126089,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.017,
+   "pressure_kpa": 1.66,
+   "pressure_psi": 0.241
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100854563,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.617,
+   "ay_m_s2": -0.107,
+   "az_m_s2": 8.861,
+   "peak_m_s2": 0.616,
+   "rms_m_s2": 0.551,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.977,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.742,
+   "peak_m_s2": 0.668,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYj2K4jLeYloaimwB": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1131089,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.057,
+   "pressure_kpa": 5.74,
+   "pressure_psi": 0.833
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100859605,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.628,
+   "ay_m_s2": -0.097,
+   "az_m_s2": 8.843,
+   "peak_m_s2": 0.605,
+   "rms_m_s2": 0.554,
+   "sample_count": 137
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.972,
+   "ay_m_s2": -0.104,
+   "az_m_s2": 8.753,
+   "peak_m_s2": 0.633,
+   "rms_m_s2": 0.58,
+   "sample_count": 137
+  }
+ },
+ "-P8fYkH-G5W6R1S7YAj9": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1136089,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.053,
+   "pressure_kpa": 5.26,
+   "pressure_psi": 0.763
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100864640,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.593,
+   "ay_m_s2": -0.097,
+   "az_m_s2": 8.885,
+   "peak_m_s2": 0.607,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.993,
+   "ay_m_s2": -0.081,
+   "az_m_s2": 8.788,
+   "peak_m_s2": 0.636,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fYlUCMdAr47Bkfh_E": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1141089,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.017,
+   "pressure_kpa": 1.72,
+   "pressure_psi": 0.249
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100869581,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.624,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.88,
+   "peak_m_s2": 0.605,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.013,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.726,
+   "peak_m_s2": 0.639,
+   "rms_m_s2": 0.574,
+   "sample_count": 250
+  }
+ },
+ "-P8fYmhFo40RRQXg2ES4": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1146089,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.024,
+   "pressure_kpa": 2.38,
+   "pressure_psi": 0.345
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100874577,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.619,
+   "ay_m_s2": -0.115,
+   "az_m_s2": 8.888,
+   "peak_m_s2": 0.638,
+   "rms_m_s2": 0.554,
+   "sample_count": 139
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.97,
+   "ay_m_s2": -0.119,
+   "az_m_s2": 8.724,
+   "peak_m_s2": 0.631,
+   "rms_m_s2": 0.578,
+   "sample_count": 139
+  }
+ },
+ "-P8fYnvlRmd-yjzI4aUp": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1151089,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.021,
+   "pressure_kpa": 2.08,
+   "pressure_psi": 0.302
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100879601,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.635,
+   "ay_m_s2": -0.105,
+   "az_m_s2": 8.838,
+   "peak_m_s2": 0.635,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.999,
+   "ay_m_s2": -0.103,
+   "az_m_s2": 8.754,
+   "peak_m_s2": 0.634,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fYpADJ1d2PlwpfV1s": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1156089,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.024,
+   "pressure_kpa": 2.38,
+   "pressure_psi": 0.345
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100884686,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.62,
+   "ay_m_s2": -0.121,
+   "az_m_s2": 8.854,
+   "peak_m_s2": 0.61,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.992,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.735,
+   "peak_m_s2": 0.64,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYqMb2aQaLNEuheEE": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1161089,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.025,
+   "pressure_kpa": 2.5,
+   "pressure_psi": 0.363
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100889575,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.65,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.875,
+   "peak_m_s2": 0.616,
+   "rms_m_s2": 0.551,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.971,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.717,
+   "peak_m_s2": 0.648,
+   "rms_m_s2": 0.575,
+   "sample_count": 140
+  }
+ },
+ "-P8fYr_Tf9ICJYubFRNB": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1166089,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.018,
+   "pressure_kpa": 1.84,
+   "pressure_psi": 0.267
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100894558,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.617,
+   "ay_m_s2": -0.116,
+   "az_m_s2": 8.862,
+   "peak_m_s2": 0.61,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.999,
+   "ay_m_s2": -0.11,
+   "az_m_s2": 8.741,
+   "peak_m_s2": 0.637,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fYsnzj3C2JVhGpvXN": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1171089,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.017,
+   "pressure_kpa": 1.66,
+   "pressure_psi": 0.241
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100899583,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.612,
+   "ay_m_s2": -0.108,
+   "az_m_s2": 8.89,
+   "peak_m_s2": 0.622,
+   "rms_m_s2": 0.556,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.953,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.715,
+   "peak_m_s2": 0.628,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYuKIqfQIXseuaqRl": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1176091,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.027,
+   "pressure_kpa": 2.68,
+   "pressure_psi": 0.389
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100905811,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.647,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.865,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.551,
+   "sample_count": 141
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.986,
+   "ay_m_s2": -0.119,
+   "az_m_s2": 8.697,
+   "peak_m_s2": 0.647,
+   "rms_m_s2": 0.576,
+   "sample_count": 141
+  }
+ },
+ "-P8fYvFSqUtMNru0YPcY": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1181093,
+   "wifi_connected": true,
+   "wifi_rssi": -55,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.014,
+   "pressure_kpa": 1.42,
+   "pressure_psi": 0.206
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100909597,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.659,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.88,
+   "peak_m_s2": 0.612,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.99,
+   "ay_m_s2": -0.078,
+   "az_m_s2": 8.708,
+   "peak_m_s2": 0.631,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fYwUvtMBEliMJh5EA": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1186093,
+   "wifi_connected": true,
+   "wifi_rssi": -56,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 2.02,
+   "pressure_psi": 0.293
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100914683,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.631,
+   "ay_m_s2": -0.105,
+   "az_m_s2": 8.89,
+   "peak_m_s2": 0.616,
+   "rms_m_s2": 0.553,
+   "sample_count": 249
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.946,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.728,
+   "peak_m_s2": 0.643,
+   "rms_m_s2": 0.578,
+   "sample_count": 249
+  }
+ },
+ "-P8fYxiOWSKdkytnLyfF": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1191093,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.017,
+   "pressure_kpa": 1.66,
+   "pressure_psi": 0.241
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100919705,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.634,
+   "ay_m_s2": -0.099,
+   "az_m_s2": 8.849,
+   "peak_m_s2": 0.6,
+   "rms_m_s2": 0.554,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.984,
+   "ay_m_s2": -0.111,
+   "az_m_s2": 8.747,
+   "peak_m_s2": 0.622,
+   "rms_m_s2": 0.575,
+   "sample_count": 140
+  }
+ },
+ "-P8fYyuUWYPjthHxFv_j": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1196093,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 1.96,
+   "pressure_psi": 0.284
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100924575,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.64,
+   "ay_m_s2": -0.096,
+   "az_m_s2": 8.918,
+   "peak_m_s2": 0.615,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.988,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.735,
+   "peak_m_s2": 0.638,
+   "rms_m_s2": 0.579,
+   "sample_count": 250
+  }
+ },
+ "-P8fZ-871sg0ExcYGdGG": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1201093,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.018,
+   "pressure_kpa": 1.78,
+   "pressure_psi": 0.258
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100929608,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.612,
+   "ay_m_s2": -0.089,
+   "az_m_s2": 8.843,
+   "peak_m_s2": 0.596,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.992,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.718,
+   "peak_m_s2": 0.639,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fZ0LVRy-s0b1p5Dn_": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1206093,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.013,
+   "pressure_kpa": 1.3,
+   "pressure_psi": 0.189
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100934560,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.629,
+   "ay_m_s2": -0.108,
+   "az_m_s2": 8.854,
+   "peak_m_s2": 0.596,
+   "rms_m_s2": 0.556,
+   "sample_count": 138
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.989,
+   "ay_m_s2": -0.097,
+   "az_m_s2": 8.74,
+   "peak_m_s2": 0.626,
+   "rms_m_s2": 0.579,
+   "sample_count": 138
+  }
+ },
+ "-P8fZ1_faW42HrUNuqje": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1211093,
+   "wifi_connected": true,
+   "wifi_rssi": -67,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.012,
+   "pressure_kpa": 1.24,
+   "pressure_psi": 0.18
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100939627,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.649,
+   "ay_m_s2": -0.09,
+   "az_m_s2": 8.843,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.551,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.986,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.734,
+   "peak_m_s2": 0.629,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fZ2s-TljX9LeMXnix": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1216093,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.019,
+   "pressure_kpa": 1.9,
+   "pressure_psi": 0.276
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100944897,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.638,
+   "ay_m_s2": -0.123,
+   "az_m_s2": 8.847,
+   "peak_m_s2": 0.616,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.966,
+   "ay_m_s2": -0.081,
+   "az_m_s2": 8.702,
+   "peak_m_s2": 0.631,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fZ4-uVyyS4Xl5R5Tq": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1221093,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.057,
+   "pressure_kpa": 5.74,
+   "pressure_psi": 0.833
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100949562,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.625,
+   "ay_m_s2": -0.102,
+   "az_m_s2": 8.854,
+   "peak_m_s2": 0.601,
+   "rms_m_s2": 0.552,
+   "sample_count": 136
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.975,
+   "ay_m_s2": -0.057,
+   "az_m_s2": 8.723,
+   "peak_m_s2": 0.618,
+   "rms_m_s2": 0.576,
+   "sample_count": 136
+  }
+ },
+ "-P8fZ5EKAEJ_F93QhYaK": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1226093,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.007,
+   "pressure_kpa": 0.7,
+   "pressure_psi": 0.102
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100954581,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.631,
+   "ay_m_s2": -0.121,
+   "az_m_s2": 8.85,
+   "peak_m_s2": 0.611,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.957,
+   "ay_m_s2": -0.072,
+   "az_m_s2": 8.746,
+   "peak_m_s2": 0.637,
+   "rms_m_s2": 0.576,
+   "sample_count": 250
+  }
+ },
+ "-P8fZ6TWD1cQ2aY5DN-n": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1231093,
+   "wifi_connected": true,
+   "wifi_rssi": -70,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.016,
+   "pressure_kpa": 1.6,
+   "pressure_psi": 0.232
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100959649,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.626,
+   "ay_m_s2": -0.116,
+   "az_m_s2": 8.856,
+   "peak_m_s2": 0.604,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.962,
+   "ay_m_s2": -0.089,
+   "az_m_s2": 8.71,
+   "peak_m_s2": 0.637,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fZ7gmZsCOPBTSkgOT": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1236093,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.025,
+   "pressure_kpa": 2.5,
+   "pressure_psi": 0.363
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100964658,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.632,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.869,
+   "peak_m_s2": 0.587,
+   "rms_m_s2": 0.551,
+   "sample_count": 134
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.984,
+   "ay_m_s2": -0.11,
+   "az_m_s2": 8.753,
+   "peak_m_s2": 0.628,
+   "rms_m_s2": 0.577,
+   "sample_count": 134
+  }
+ },
+ "-P8fZ8tp3y13-FgpZl63": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1241093,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 1.96,
+   "pressure_psi": 0.284
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100969589,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.608,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.868,
+   "peak_m_s2": 0.63,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -3.002,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.72,
+   "peak_m_s2": 0.631,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fZA6te-sUHtQBxDaw": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1246093,
+   "wifi_connected": true,
+   "wifi_rssi": -53,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 1.96,
+   "pressure_psi": 0.284
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100974585,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.608,
+   "ay_m_s2": -0.107,
+   "az_m_s2": 8.861,
+   "peak_m_s2": 0.613,
+   "rms_m_s2": 0.553,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.987,
+   "ay_m_s2": -0.085,
+   "az_m_s2": 8.722,
+   "peak_m_s2": 0.63,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fZBLW6j3kpjZhgXtS": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1251093,
+   "wifi_connected": true,
+   "wifi_rssi": -54,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.016,
+   "pressure_kpa": 1.6,
+   "pressure_psi": 0.232
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100979617,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.601,
+   "ay_m_s2": -0.095,
+   "az_m_s2": 8.854,
+   "peak_m_s2": 0.617,
+   "rms_m_s2": 0.553,
+   "sample_count": 140
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.94,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.734,
+   "peak_m_s2": 0.625,
+   "rms_m_s2": 0.578,
+   "sample_count": 140
+  }
+ },
+ "-P8fZCZ24zdrE-qrbPuP": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1256093,
+   "wifi_connected": true,
+   "wifi_rssi": -58,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.018,
+   "pressure_kpa": 1.84,
+   "pressure_psi": 0.267
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100984579,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.601,
+   "ay_m_s2": -0.12,
+   "az_m_s2": 8.855,
+   "peak_m_s2": 0.803,
+   "rms_m_s2": 0.552,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.959,
+   "ay_m_s2": -0.104,
+   "az_m_s2": 8.795,
+   "peak_m_s2": 0.642,
+   "rms_m_s2": 0.575,
+   "sample_count": 250
+  }
+ },
+ "-P8fZDm40ILtidu8Pznl": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1261093,
+   "wifi_connected": true,
+   "wifi_rssi": -60,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.019,
+   "pressure_kpa": 1.9,
+   "pressure_psi": 0.276
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100989574,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.656,
+   "ay_m_s2": -0.117,
+   "az_m_s2": 8.878,
+   "peak_m_s2": 0.601,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.977,
+   "ay_m_s2": -0.091,
+   "az_m_s2": 8.763,
+   "peak_m_s2": 0.648,
+   "rms_m_s2": 0.577,
+   "sample_count": 250
+  }
+ },
+ "-P8fZF-HYC7XktTWMvlg": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1266093,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 1.96,
+   "pressure_psi": 0.284
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100994578,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.625,
+   "ay_m_s2": -0.109,
+   "az_m_s2": 8.857,
+   "peak_m_s2": 0.606,
+   "rms_m_s2": 0.551,
+   "sample_count": 129
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.995,
+   "ay_m_s2": -0.096,
+   "az_m_s2": 8.714,
+   "peak_m_s2": 0.632,
+   "rms_m_s2": 0.577,
+   "sample_count": 129
+  }
+ },
+ "-P8fZGDWe4Wihfow4XrI": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1271093,
+   "wifi_connected": true,
+   "wifi_rssi": -59,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.021,
+   "pressure_kpa": 2.08,
+   "pressure_psi": 0.302
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797100999585,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.607,
+   "ay_m_s2": -0.114,
+   "az_m_s2": 8.893,
+   "peak_m_s2": 0.606,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.981,
+   "ay_m_s2": -0.119,
+   "az_m_s2": 8.736,
+   "peak_m_s2": 0.632,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ },
+ "-P8fZHTrm6wL8S1Jw_8R": {
+  "device": {
+   "device_id": "tuberya-esp32-b0cbd8cf3e70",
+   "firmware_id": "tuberya-final-wifisetup-3",
+   "online": true,
+   "uptime_ms": 1276093,
+   "wifi_connected": true,
+   "wifi_rssi": -57,
+   "wifi_ssid": "GANAPIN"
+  },
+  "flow_in": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 13906,
+   "total_liters": 30.902
+  },
+  "flow_out": {
+   "flow_rate_lpm": 0.0,
+   "pulse_count": 10834,
+   "total_liters": 24.076
+  },
+  "pressure": {
+   "available": true,
+   "pressure_bar": 0.02,
+   "pressure_kpa": 1.96,
+   "pressure_psi": 0.284
+  },
+  "sensor_health": {
+   "flow_in": true,
+   "flow_out": true,
+   "mpu6050_a": true,
+   "mpu6050_b": true,
+   "pressure": true
+  },
+  "timestamp": 1797101004727,
+  "vibration_a": {
+   "available": true,
+   "ax_m_s2": -2.62,
+   "ay_m_s2": -0.098,
+   "az_m_s2": 8.856,
+   "peak_m_s2": 0.642,
+   "rms_m_s2": 0.554,
+   "sample_count": 250
+  },
+  "vibration_b": {
+   "available": true,
+   "ax_m_s2": -2.971,
+   "ay_m_s2": -0.096,
+   "az_m_s2": 8.751,
+   "peak_m_s2": 1.064,
+   "rms_m_s2": 0.578,
+   "sample_count": 250
+  }
+ }
+}

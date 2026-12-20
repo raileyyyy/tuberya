@@ -1,0 +1,1 @@
+Not a run folder. This file only stops trial_runner.ps1 from choosing _superseded as the recording folder.

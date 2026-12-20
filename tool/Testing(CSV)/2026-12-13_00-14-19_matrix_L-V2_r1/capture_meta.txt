@@ -1,0 +1,10 @@
+﻿test_name: matrix_L-V2_r1
+port: COM3 115200 8N1, DTR/RTS off (no reset), input buffer discarded at open
+capture_start: 2026-12-13 00:14:19.735
+port_opened: 2026-12-13 00:14:19.838
+preroll: 952139 bytes, largest read 4096 bytes; ends after 3 s with no read over 256 bytes, at a line end
+recording_start: 2026-12-13 00:14:25.475
+capture_end: 2026-12-13 00:21:05.485
+planned_duration_s: 400 (from recording_start)
+ended_by: duration reached
+pc_utc_offset: 08:00:00

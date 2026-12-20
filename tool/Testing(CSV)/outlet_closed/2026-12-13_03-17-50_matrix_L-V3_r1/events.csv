@@ -1,0 +1,7 @@
+pc_time,event,value,note
+2026-12-13 03:18:21.188,observer,,"Gelaga"
+2026-12-13 03:18:21.197,trial,Valve,"label=L-V3_r1; condition=V3; location=none"
+2026-12-13 03:18:56.131,valve_open_start,,""
+2026-12-13 03:19:05.292,valve_open_end,,""
+2026-12-13 03:20:46.290,valve_close_start,,""
+2026-12-13 03:20:51.532,valve_close_end,,""

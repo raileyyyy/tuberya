@@ -1,0 +1,7 @@
+pc_time,event,value,note
+2026-12-12 23:29:32.402,observer,,"Kerby"
+2026-12-12 23:29:32.412,trial,Valve,"label=L-V2_r1; condition=V2; location=none"
+2026-12-12 23:29:56.113,valve_open_start,,""
+2026-12-12 23:30:01.370,valve_open_end,,""
+2026-12-12 23:31:44.828,valve_close_start,,""
+2026-12-12 23:31:56.140,valve_close_end,,""

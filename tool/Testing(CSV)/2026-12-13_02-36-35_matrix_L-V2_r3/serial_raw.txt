@@ -1,0 +1,427 @@
+Waveform capture 58 uploading (12187 bytes, flagged)
+t=876085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 5.6 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=881085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 2.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=886085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 1.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 59 uploading (12185 bytes, flagged)
+t=891085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 1.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=896085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=901085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 1.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 60 uploading (12187 bytes, flagged)
+t=906085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 2.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=911085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 1.9 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=916085 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 1.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 61 uploading (12187 bytes, flagged)
+t=921086 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 2.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=926086 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 2.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=931086 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 1.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 62 uploading (12187 bytes, flagged)
+t=936086 ms | Inlet: 7084 pulses, 0.00 L/min | Outlet: 5591 pulses, 0.00 L/min | Pressure: 2.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=941086 ms | Inlet: 7124 pulses, 6.67 L/min | Outlet: 5609 pulses, 6.67 L/min | Pressure: 4.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=946086 ms | Inlet: 7422 pulses, 6.67 L/min | Outlet: 5851 pulses, 6.67 L/min | Pressure: 5.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 63 uploading (12220 bytes, flagged)
+t=951086 ms | Inlet: 7734 pulses, 6.67 L/min | Outlet: 6089 pulses, 6.67 L/min | Pressure: 5.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=956086 ms | Inlet: 8026 pulses, 6.67 L/min | Outlet: 6314 pulses, 6.67 L/min | Pressure: 3.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=961086 ms | Inlet: 8314 pulses, 6.67 L/min | Outlet: 6535 pulses, 6.67 L/min | Pressure: 4.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 64 uploading (12187 bytes, flagged)
+t=966086 ms | Inlet: 8610 pulses, 6.67 L/min | Outlet: 6763 pulses, 6.67 L/min | Pressure: 5.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=971086 ms | Inlet: 8928 pulses, 6.67 L/min | Outlet: 7007 pulses, 6.67 L/min | Pressure: 5.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=976086 ms | Inlet: 9246 pulses, 6.67 L/min | Outlet: 7252 pulses, 6.67 L/min | Pressure: 4.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 65 uploading (12187 bytes, flagged)
+t=981086 ms | Inlet: 9562 pulses, 13.33 L/min | Outlet: 7494 pulses, 6.67 L/min | Pressure: 5.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=986086 ms | Inlet: 9877 pulses, 6.67 L/min | Outlet: 7736 pulses, 6.67 L/min | Pressure: 4.6 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=991086 ms | Inlet: 10195 pulses, 6.67 L/min | Outlet: 7981 pulses, 6.67 L/min | Pressure: 4.9 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 66 uploading (12187 bytes, flagged)
+t=996086 ms | Inlet: 10513 pulses, 13.33 L/min | Outlet: 8225 pulses, 6.67 L/min | Pressure: 5.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1001086 ms | Inlet: 10831 pulses, 6.67 L/min | Outlet: 8470 pulses, 6.67 L/min | Pressure: 5.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1006086 ms | Inlet: 11150 pulses, 13.33 L/min | Outlet: 8714 pulses, 6.67 L/min | Pressure: 5.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 67 uploading (12271 bytes, flagged)
+t=1011086 ms | Inlet: 11466 pulses, 6.67 L/min | Outlet: 8957 pulses, 6.67 L/min | Pressure: 4.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1016086 ms | Inlet: 11784 pulses, 6.67 L/min | Outlet: 9201 pulses, 6.67 L/min | Pressure: 5.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1021086 ms | Inlet: 12104 pulses, 6.67 L/min | Outlet: 9447 pulses, 6.67 L/min | Pressure: 5.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 68 uploading (12188 bytes, flagged)
+t=1026086 ms | Inlet: 12424 pulses, 6.67 L/min | Outlet: 9693 pulses, 6.67 L/min | Pressure: 5.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1031086 ms | Inlet: 12741 pulses, 6.67 L/min | Outlet: 9938 pulses, 6.67 L/min | Pressure: 4.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1036086 ms | Inlet: 13059 pulses, 6.67 L/min | Outlet: 10182 pulses, 6.67 L/min | Pressure: 4.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 69 uploading (12188 bytes, flagged)
+t=1041086 ms | Inlet: 13376 pulses, 6.67 L/min | Outlet: 10426 pulses, 6.67 L/min | Pressure: 9.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1046086 ms | Inlet: 13692 pulses, 13.33 L/min | Outlet: 10669 pulses, 6.67 L/min | Pressure: 4.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1051086 ms | Inlet: 13905 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 70 uploading (12188 bytes, flagged)
+t=1056086 ms | Inlet: 13905 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1061086 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1066086 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 71 uploading (12189 bytes, flagged)
+t=1071088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 3.2 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1076088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1081088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.9 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 72 uploading (12239 bytes, flagged)
+t=1086088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1091088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.6 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1096088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 73 uploading (12189 bytes, flagged)
+t=1101088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 5.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1106088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 6.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1111088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 74 uploading (12221 bytes, flagged)
+t=1116088 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1121089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.6 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1126089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 75 uploading (12189 bytes, flagged)
+t=1131089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 5.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1136089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 5.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1141089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 76 uploading (12189 bytes, flagged)
+t=1146089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1151089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1156089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 77 uploading (12188 bytes, flagged)
+t=1161089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1166089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1171089 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 78 uploading (12188 bytes, flagged)
+t=1176091 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1181093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.4 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1186093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 79 uploading (12188 bytes, flagged)
+t=1191093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1196093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1201093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 80 uploading (12271 bytes, flagged)
+t=1206093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.3 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1211093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.2 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1216093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.9 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 81 uploading (12238 bytes, flagged)
+t=1221093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 5.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1226093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 0.7 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1231093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.6 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 82 uploading (12188 bytes, flagged)
+t=1236093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.5 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1241093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1246093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 83 uploading (12189 bytes, flagged)
+t=1251093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.6 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1256093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.8 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1261093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 1.9 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+Waveform capture 84 uploading (12188 bytes, flagged)
+t=1266093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.0 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK
+t=1271093 ms | Inlet: 13906 pulses, 0.00 L/min | Outlet: 10834 pulses, 0.00 L/min | Pressure: 2.1 kPa
+Firebase currentUpload OK
+Firebase currentUpload OK
+Firebase historyUpload OK
+Firebase historyUpload OK

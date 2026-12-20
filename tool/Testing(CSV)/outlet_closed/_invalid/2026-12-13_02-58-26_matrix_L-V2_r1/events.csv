@@ -1,0 +1,7 @@
+pc_time,event,value,note
+2026-12-13 02:58:33.446,observer,,"Aspiras"
+2026-12-13 02:58:33.454,trial,Valve,"label=L-V2_r1; condition=V2; location=none"
+2026-12-13 02:59:43.695,valve_open_start,,""
+2026-12-13 02:59:50.266,valve_open_end,,""
+2026-12-13 03:00:19.407,valve_close_start,,""
+2026-12-13 03:00:20.198,valve_close_end,,""

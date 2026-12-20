@@ -1,0 +1,168 @@
+PILOT CHARACTERIZATION — VALVE MATRIX L-V3 r2
+run: 2026-12-13_01-36-22_matrix_L-V3_r2
+recording (PC local): 2026-12-13 01:36:26.128 to 2026-12-13 01:43:06.161; ended by: duration reached
+pre-roll before recording (kept in preroll_raw.txt, not analysed): 360607 bytes, largest read 4096 bytes; ends after 3 s with no read over 256 bytes, at a line end
+firmware_id in database frames: tuberya-final-wifisetup-3
+
+== data integrity (pass/fail) ==
+[PASS] frame lines parsed: 80 frame lines
+[PASS] expected firmware: tuberya-final-wifisetup-3
+[PASS] no reboot during capture: uptime never decreased
+[PASS] no repeated fragments: 0 lines with more than one 't=', 0 repeated uptimes
+[PASS] no unexpected lines: 0
+[PASS] serial frames found in database: 0 missing []
+[PASS] database frames in window found in serial: 0 missing []
+[PASS] pulse counts agree serial vs database: 0 disagree
+automatic TDOA capture lines (reported, not pass/fail): 27, 0 reporting a problem
+
+== observed timing (reported, not pass/fail) ==
+PC clock +0.166 s vs time.google.com (round trip 37 ms), measured at analysis time
+board uptime between frames: min 4999 ms, median 5000 ms, max 5003 ms
+    all intervals (ms): [4999, 5002, 4999, 5000, 5000, 5000, 5000, 5001, 4999, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5003, 4999, 5000, 5000, 5000, 5001, 5001, 4999, 5001, 4999, 5001, 4999, 5000, 5000, 5000, 5001, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5001, 5001, 5001, 5000, 5000, 5000, 5000, 5000, 5002, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5003, 4999, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000]
+server timestamp - uptime: spread 2949 ms (upload latency variation)
+PC arrival - Firebase server time compares the serial print reaching the PC with the
+Firebase write reaching the server. It is not sensor acquisition delay.
+PC arrival - server time (clock-corrected): median -0.15 s, min -3.02 s, max -0.08 s, spread 2.94 s
+longest silence between serial reads: 4.86 s
+recording-check targets (bench targets, not validated requirements):
+    [NOT met] arrival spread <= 1.0 s
+    [met] longest silence <= 6.0 s
+
+== events (PC time; NTP-corrected time used for analysis) ==
+2026-12-13 01:36:40.549  observer  Railey
+2026-12-13 01:36:40.557  trial Valve label=L-V3_r2; condition=V3; location=none
+2026-12-13 01:37:29.659  valve_open_start
+2026-12-13 01:37:38.068  valve_open_end
+2026-12-13 01:39:20.584  valve_close_start
+2026-12-13 01:39:25.587  valve_close_end
+
+== segments (settling allowance 10 s, provisional) ==
+    baseline_before: 01:36:25.961 to 01:37:29.492 (63.5 s)
+ opening_transition: 01:37:29.492 to 01:37:47.901 (18.4 s)
+             steady: 01:37:47.901 to 01:39:20.417 (92.5 s)
+ closing_transition: 01:39:20.417 to 01:39:35.420 (15.0 s)
+     baseline_after: 01:39:35.420 to 01:43:05.994 (210.6 s)
+steady flow recorded after settling: 92.5 s (meets the 90 s plan)
+
+per segment (frame intervals wholly inside the segment; 'boundary' intervals straddle an edge and are not counted):
+    baseline_before: 12 intervals, inlet +0 pulses, outlet +0 pulses; pressure_psi 0.223..0.841; vib A rms 0.540..0.549; vib B rms 0.585..0.588
+ opening_transition: 2 intervals, inlet +552 pulses, outlet +433 pulses; pressure_psi 0.859..1.381; vib A rms 0.546..0.546; vib B rms 0.585..0.585
+             steady: 18 intervals, inlet +5655 pulses, outlet +4377 pulses; pressure_psi 0.563..1.468; vib A rms 0.545..0.550; vib B rms 0.580..0.589
+ closing_transition: 2 intervals, inlet +1 pulses, outlet +2 pulses; pressure_psi 0.223..0.911; vib A rms 0.545..0.546; vib B rms 0.585..0.585
+     baseline_after: 41 intervals, inlet +0 pulses, outlet +0 pulses; pressure_psi 0.015..0.989; vib A rms 0.544..0.551; vib B rms 0.582..0.589
+           boundary: 4 intervals, inlet +572 pulses, outlet +449 pulses; pressure_psi 0.319..0.885; vib A rms 0.546..0.549; vib B rms 0.582..0.587
+
+steady-flow interval rates (nominal L/min at 450 pulses/L, uncalibrated):
+    inlet  min 8.025, median 8.402, max 8.508
+    outlet min 6.185, median 6.507, max 6.588
+    01:37:53.056  inlet 8.400  outlet 6.507
+    01:37:58.059  inlet 8.422  outlet 6.503
+    01:38:03.058  inlet 8.402  outlet 6.535
+    01:38:08.058  inlet 8.347  outlet 6.453
+    01:38:13.058  inlet 8.453  outlet 6.507
+    01:38:18.058  inlet 8.507  outlet 6.587
+    01:38:23.059  inlet 8.025  outlet 6.185
+    01:38:28.060  inlet 8.212  outlet 6.399
+    01:38:33.059  inlet 8.402  outlet 6.481
+    01:38:38.060  inlet 8.398  outlet 6.479
+    01:38:43.059  inlet 8.402  outlet 6.508
+    01:38:48.060  inlet 8.425  outlet 6.559
+    01:38:53.059  inlet 8.508  outlet 6.588
+    01:38:58.059  inlet 8.480  outlet 6.587
+    01:39:03.059  inlet 8.427  outlet 6.533
+    01:39:08.059  inlet 8.400  outlet 6.507
+    01:39:13.060  inlet 8.265  outlet 6.372
+    01:39:18.060  inlet 8.320  outlet 6.427
+    (listed so continued instability after the settling allowance can be judged and documented)
+
+both counts increase during steady flow: YES (inlet +5655, outlet +4377)
+both counts stop increasing in the after-baseline: YES (inlet +0, outlet +0 over 41 intervals)
+
+== leakage_flag (independently observed escaping water only) ==
+A row is labelled only when its whole frame interval, plus a 1 s margin, lies inside one documented observation period; otherwise blank.
+rows labelled: 0 of 80
+
+CSV: 2026-12-13_01-36-22_matrix_L-V3_r2.csv, 80 rows (frames whose server time is inside the capture)
+segment of each CSV row (timestamp_local, raw server timestamp_ms; first row has no interval):
+    2026-12-13 01:36:28.586+08:00  1797096988586  -
+    2026-12-13 01:36:33.077+08:00  1797096993077  baseline_before
+    2026-12-13 01:36:38.177+08:00  1797096998177  baseline_before
+    2026-12-13 01:36:43.195+08:00  1797097003195  baseline_before
+    2026-12-13 01:36:48.121+08:00  1797097008121  baseline_before
+    2026-12-13 01:36:53.276+08:00  1797097013276  baseline_before
+    2026-12-13 01:36:58.757+08:00  1797097018757  baseline_before
+    2026-12-13 01:37:03.086+08:00  1797097023086  baseline_before
+    2026-12-13 01:37:09.742+08:00  1797097029742  baseline_before
+    2026-12-13 01:37:13.108+08:00  1797097033108  baseline_before
+    2026-12-13 01:37:18.159+08:00  1797097038159  baseline_before
+    2026-12-13 01:37:23.056+08:00  1797097043056  baseline_before
+    2026-12-13 01:37:28.281+08:00  1797097048281  baseline_before
+    2026-12-13 01:37:33.071+08:00  1797097053071  boundary
+    2026-12-13 01:37:38.502+08:00  1797097058502  opening_transition
+    2026-12-13 01:37:43.096+08:00  1797097063096  opening_transition
+    2026-12-13 01:37:48.127+08:00  1797097068127  boundary
+    2026-12-13 01:37:53.106+08:00  1797097073106  steady
+    2026-12-13 01:37:58.559+08:00  1797097078559  steady
+    2026-12-13 01:38:03.090+08:00  1797097083090  steady
+    2026-12-13 01:38:08.184+08:00  1797097088184  steady
+    2026-12-13 01:38:13.225+08:00  1797097093225  steady
+    2026-12-13 01:38:18.143+08:00  1797097098143  steady
+    2026-12-13 01:38:23.100+08:00  1797097103100  steady
+    2026-12-13 01:38:28.294+08:00  1797097108294  steady
+    2026-12-13 01:38:33.066+08:00  1797097113066  steady
+    2026-12-13 01:38:39.472+08:00  1797097119472  steady
+    2026-12-13 01:38:43.102+08:00  1797097123102  steady
+    2026-12-13 01:38:48.254+08:00  1797097128254  steady
+    2026-12-13 01:38:54.474+08:00  1797097134474  steady
+    2026-12-13 01:38:58.505+08:00  1797097138505  steady
+    2026-12-13 01:39:03.074+08:00  1797097143074  steady
+    2026-12-13 01:39:08.125+08:00  1797097148125  steady
+    2026-12-13 01:39:13.093+08:00  1797097153093  steady
+    2026-12-13 01:39:18.123+08:00  1797097158123  steady
+    2026-12-13 01:39:23.120+08:00  1797097163120  boundary
+    2026-12-13 01:39:28.510+08:00  1797097168510  closing_transition
+    2026-12-13 01:39:33.074+08:00  1797097173074  closing_transition
+    2026-12-13 01:39:38.165+08:00  1797097178165  boundary
+    2026-12-13 01:39:43.090+08:00  1797097183090  baseline_after
+    2026-12-13 01:39:48.131+08:00  1797097188131  baseline_after
+    2026-12-13 01:39:53.083+08:00  1797097193083  baseline_after
+    2026-12-13 01:39:58.592+08:00  1797097198592  baseline_after
+    2026-12-13 01:40:03.096+08:00  1797097203096  baseline_after
+    2026-12-13 01:40:08.139+08:00  1797097208139  baseline_after
+    2026-12-13 01:40:13.087+08:00  1797097213087  baseline_after
+    2026-12-13 01:40:18.131+08:00  1797097218131  baseline_after
+    2026-12-13 01:40:23.088+08:00  1797097223088  baseline_after
+    2026-12-13 01:40:28.250+08:00  1797097228250  baseline_after
+    2026-12-13 01:40:33.093+08:00  1797097233093  baseline_after
+    2026-12-13 01:40:38.144+08:00  1797097238144  baseline_after
+    2026-12-13 01:40:43.233+08:00  1797097243233  baseline_after
+    2026-12-13 01:40:48.147+08:00  1797097248147  baseline_after
+    2026-12-13 01:40:53.085+08:00  1797097253085  baseline_after
+    2026-12-13 01:40:58.397+08:00  1797097258397  baseline_after
+    2026-12-13 01:41:03.102+08:00  1797097263102  baseline_after
+    2026-12-13 01:41:08.217+08:00  1797097268217  baseline_after
+    2026-12-13 01:41:13.097+08:00  1797097273097  baseline_after
+    2026-12-13 01:41:18.136+08:00  1797097278136  baseline_after
+    2026-12-13 01:41:23.109+08:00  1797097283109  baseline_after
+    2026-12-13 01:41:30.985+08:00  1797097290985  baseline_after
+    2026-12-13 01:41:33.122+08:00  1797097293122  baseline_after
+    2026-12-13 01:41:38.142+08:00  1797097298142  baseline_after
+    2026-12-13 01:41:43.162+08:00  1797097303162  baseline_after
+    2026-12-13 01:41:48.154+08:00  1797097308154  baseline_after
+    2026-12-13 01:41:53.176+08:00  1797097313176  baseline_after
+    2026-12-13 01:41:58.501+08:00  1797097318501  baseline_after
+    2026-12-13 01:42:03.080+08:00  1797097323080  baseline_after
+    2026-12-13 01:42:08.128+08:00  1797097328128  baseline_after
+    2026-12-13 01:42:13.098+08:00  1797097333098  baseline_after
+    2026-12-13 01:42:18.183+08:00  1797097338183  baseline_after
+    2026-12-13 01:42:24.609+08:00  1797097344609  baseline_after
+    2026-12-13 01:42:31.016+08:00  1797097351016  baseline_after
+    2026-12-13 01:42:33.086+08:00  1797097353086  baseline_after
+    2026-12-13 01:42:38.155+08:00  1797097358155  baseline_after
+    2026-12-13 01:42:43.134+08:00  1797097363134  baseline_after
+    2026-12-13 01:42:48.136+08:00  1797097368136  baseline_after
+    2026-12-13 01:42:53.077+08:00  1797097373077  baseline_after
+    2026-12-13 01:42:58.326+08:00  1797097378326  baseline_after
+    2026-12-13 01:43:03.099+08:00  1797097383099  baseline_after
+
+data integrity: PASS

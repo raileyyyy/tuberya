@@ -1,0 +1,7 @@
+pc_time,event,value,note
+2026-12-13 02:48:08.789,observer,,"Erandio"
+2026-12-13 02:48:08.796,trial,Valve,"label=L-V1_r1; condition=V1; location=none"
+2026-12-13 02:48:59.637,valve_open_start,,""
+2026-12-13 02:49:03.852,valve_open_end,,""
+2026-12-13 02:50:45.086,valve_close_start,,""
+2026-12-13 02:50:48.519,valve_close_end,,""

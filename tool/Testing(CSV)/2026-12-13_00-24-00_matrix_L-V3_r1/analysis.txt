@@ -1,0 +1,175 @@
+PILOT CHARACTERIZATION — VALVE MATRIX L-V3 r1
+run: 2026-12-13_00-24-00_matrix_L-V3_r1
+recording (PC local): 2026-12-13 00:24:05.513 to 2026-12-13 00:30:45.550; ended by: duration reached
+pre-roll before recording (kept in preroll_raw.txt, not analysed): 625800 bytes, largest read 4096 bytes; ends after 3 s with no read over 256 bytes, at a line end
+firmware_id in database frames: tuberya-final-wifisetup-3
+
+== data integrity (pass/fail) ==
+[PASS] frame lines parsed: 77 frame lines
+[PASS] expected firmware: tuberya-final-wifisetup-3
+[PASS] no reboot during capture: uptime never decreased
+[PASS] no repeated fragments: 0 lines with more than one 't=', 0 repeated uptimes
+[FAIL] no unexpected lines: 7
+[PASS] serial frames found in database: 0 missing []
+[FAIL] database frames in window found in serial: 3 missing [1516866, 1536867, 1696872]
+[PASS] pulse counts agree serial vs database: 0 disagree
+    unexpected: 2026-12-13 00:25:55.696 | ����������������������������������������������������������������12189 bytes, flagged)
+    unexpected: 2026-12-13 00:26:17.521 | ����������������������������������������������������������������es, 6.67 L/min | Outlet: 10679 pulses, 6.67 L/min | Pressure: 9.7 kPa
+    unexpected: 2026-12-13 00:26:37.506 | ����������������������������������������������������������������es, 13.33 L/min | Outlet: 11595 pulses, 0.00 L/min | Pressure: 4.5 kPa
+    unexpected: 2026-12-13 00:26:55.699 | ����������������������������������������������������������������12188 bytes, flagged)
+    unexpected: 2026-12-13 00:28:27.605 | ����������������������������������������������������������������se currentUpload OK
+    unexpected: 2026-12-13 00:29:10.730 | ����������������������������������������������������������������12188 bytes, flagged)
+    unexpected: 2026-12-13 00:29:17.510 | ����������������������������������������������������������������es, 0.00 L/min | Outlet: 12703 pulses, 0.00 L/min | Pressure: 0.9 kPa
+automatic TDOA capture lines (reported, not pass/fail): 24, 0 reporting a problem
+
+== observed timing (reported, not pass/fail) ==
+PC clock +0.217 s vs time.google.com (round trip 38 ms), measured at analysis time
+board uptime between frames: min 4999 ms, median 5000 ms, max 10001 ms
+    all intervals (ms): [5000, 5000, 5000, 5000, 5001, 4999, 5002, 4999, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 10000, 5000, 5000, 10001, 5000, 5000, 5000, 5000, 5000, 5002, 5001, 5001, 4999, 5000, 5000, 5000, 5000, 5000, 5000, 5002, 4999, 5001, 4999, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 10001, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5001, 4999, 5000, 5001, 5000, 5000, 5000]
+server timestamp - uptime: spread 476 ms (upload latency variation)
+PC arrival - Firebase server time compares the serial print reaching the PC with the
+Firebase write reaching the server. It is not sensor acquisition delay.
+PC arrival - server time (clock-corrected): median -0.15 s, min -0.55 s, max -0.08 s, spread 0.47 s
+longest silence between serial reads: 4.85 s
+recording-check targets (bench targets, not validated requirements):
+    [met] arrival spread <= 1.0 s
+    [met] longest silence <= 6.0 s
+
+== events (PC time; NTP-corrected time used for analysis) ==
+2026-12-13 00:24:14.177  observer  Rex
+2026-12-13 00:24:14.184  trial Valve label=L-V3_r1; condition=V3; location=none
+2026-12-13 00:25:08.107  valve_open_start
+2026-12-13 00:25:16.774  valve_open_end
+2026-12-13 00:27:02.056  valve_close_start
+2026-12-13 00:27:09.190  valve_close_end
+
+== segments (settling allowance 10 s, provisional) ==
+    baseline_before: 00:24:05.296 to 00:25:07.890 (62.6 s)
+ opening_transition: 00:25:07.890 to 00:25:26.557 (18.7 s)
+             steady: 00:25:26.557 to 00:27:01.839 (95.3 s)
+ closing_transition: 00:27:01.839 to 00:27:18.973 (17.1 s)
+     baseline_after: 00:27:18.973 to 00:30:45.333 (206.4 s)
+steady flow recorded after settling: 95.3 s (meets the 90 s plan)
+
+per segment (frame intervals wholly inside the segment; 'boundary' intervals straddle an edge and are not counted):
+    baseline_before: 12 intervals, inlet +0 pulses, outlet +0 pulses; pressure_psi 0.128..0.397; vib A rms 0.556..0.560; vib B rms 0.560..0.564
+ opening_transition: 2 intervals, inlet +600 pulses, outlet +475 pulses; pressure_psi 0.667..0.963; vib A rms 0.558..0.560; vib B rms 0.563..0.573
+             steady: 18 intervals, inlet +5284 pulses, outlet +4096 pulses; pressure_psi 0.502..1.407; vib A rms 0.562..0.568; vib B rms 0.556..0.562
+ closing_transition: 3 intervals, inlet +82 pulses, outlet +64 pulses; pressure_psi 0.162..0.824; vib A rms 0.563..0.565; vib B rms 0.557..0.559
+     baseline_after: 40 intervals, inlet +0 pulses, outlet +0 pulses; pressure_psi 0.058..0.780; vib A rms 0.560..0.568; vib B rms 0.555..0.561
+           boundary: 4 intervals, inlet +631 pulses, outlet +482 pulses; pressure_psi 0.171..0.711; vib A rms 0.560..0.570; vib B rms 0.556..0.566
+
+steady-flow interval rates (nominal L/min at 450 pulses/L, uncalibrated):
+    inlet  min 7.093, median 8.013, max 8.160
+    outlet min 5.493, median 6.213, max 6.320
+    00:25:32.377  inlet 8.107  outlet 6.240
+    00:25:37.377  inlet 7.973  outlet 6.213
+    00:25:42.377  inlet 8.107  outlet 6.240
+    00:25:47.377  inlet 8.160  outlet 6.320
+    00:25:52.377  inlet 8.080  outlet 6.267
+    00:25:57.377  inlet 8.107  outlet 6.267
+    00:26:02.377  inlet 8.080  outlet 6.320
+    00:26:07.377  inlet 8.107  outlet 6.267
+    00:26:12.377  inlet 8.027  outlet 6.267
+    00:26:17.377  inlet 8.027  outlet 6.213
+    00:26:22.377  inlet 7.973  outlet 6.160
+    00:26:27.377  inlet 7.973  outlet 6.160
+    00:26:32.377  inlet 8.000  outlet 6.213
+    00:26:37.378  inlet 7.625  outlet 5.892
+    00:26:42.378  inlet 7.173  outlet 5.600
+    00:26:47.378  inlet 7.173  outlet 5.573
+    00:26:52.378  inlet 7.120  outlet 5.520
+    00:26:57.378  inlet 7.093  outlet 5.493
+    (listed so continued instability after the settling allowance can be judged and documented)
+
+both counts increase during steady flow: YES (inlet +5284, outlet +4096)
+both counts stop increasing in the after-baseline: YES (inlet +0, outlet +0 over 40 intervals)
+
+== leakage_flag (independently observed escaping water only) ==
+A row is labelled only when its whole frame interval, plus a 1 s margin, lies inside one documented observation period; otherwise blank.
+rows labelled: 0 of 80
+
+CSV: 2026-12-13_00-24-00_matrix_L-V3_r1.csv, 80 rows (frames whose server time is inside the capture)
+segment of each CSV row (timestamp_local, raw server timestamp_ms; first row has no interval):
+    2026-12-13 00:24:07.396+08:00  1797092647396  -
+    2026-12-13 00:24:12.458+08:00  1797092652458  baseline_before
+    2026-12-13 00:24:17.376+08:00  1797092657376  baseline_before
+    2026-12-13 00:24:22.524+08:00  1797092662524  baseline_before
+    2026-12-13 00:24:27.390+08:00  1797092667390  baseline_before
+    2026-12-13 00:24:32.443+08:00  1797092672443  baseline_before
+    2026-12-13 00:24:37.382+08:00  1797092677382  baseline_before
+    2026-12-13 00:24:42.623+08:00  1797092682623  baseline_before
+    2026-12-13 00:24:47.381+08:00  1797092687381  baseline_before
+    2026-12-13 00:24:52.452+08:00  1797092692452  baseline_before
+    2026-12-13 00:24:57.433+08:00  1797092697433  baseline_before
+    2026-12-13 00:25:02.497+08:00  1797092702497  baseline_before
+    2026-12-13 00:25:07.397+08:00  1797092707397  baseline_before
+    2026-12-13 00:25:12.446+08:00  1797092712446  boundary
+    2026-12-13 00:25:17.432+08:00  1797092717432  opening_transition
+    2026-12-13 00:25:22.602+08:00  1797092722602  opening_transition
+    2026-12-13 00:25:27.393+08:00  1797092727393  boundary
+    2026-12-13 00:25:32.539+08:00  1797092732539  steady
+    2026-12-13 00:25:37.387+08:00  1797092737387  steady
+    2026-12-13 00:25:42.449+08:00  1797092742449  steady
+    2026-12-13 00:25:47.392+08:00  1797092747392  steady
+    2026-12-13 00:25:52.492+08:00  1797092752492  steady
+    2026-12-13 00:25:57.399+08:00  1797092757399  steady
+    2026-12-13 00:26:02.853+08:00  1797092762853  steady
+    2026-12-13 00:26:07.401+08:00  1797092767401  steady
+    2026-12-13 00:26:12.446+08:00  1797092772446  steady
+    2026-12-13 00:26:17.428+08:00  1797092777428  steady
+    2026-12-13 00:26:22.455+08:00  1797092782455  steady
+    2026-12-13 00:26:27.538+08:00  1797092787538  steady
+    2026-12-13 00:26:32.450+08:00  1797092792450  steady
+    2026-12-13 00:26:37.394+08:00  1797092797394  steady
+    2026-12-13 00:26:42.466+08:00  1797092802466  steady
+    2026-12-13 00:26:47.421+08:00  1797092807421  steady
+    2026-12-13 00:26:52.527+08:00  1797092812527  steady
+    2026-12-13 00:26:57.403+08:00  1797092817403  steady
+    2026-12-13 00:27:02.444+08:00  1797092822444  boundary
+    2026-12-13 00:27:07.519+08:00  1797092827519  closing_transition
+    2026-12-13 00:27:12.486+08:00  1797092832486  closing_transition
+    2026-12-13 00:27:17.406+08:00  1797092837406  closing_transition
+    2026-12-13 00:27:22.531+08:00  1797092842531  boundary
+    2026-12-13 00:27:27.446+08:00  1797092847446  baseline_after
+    2026-12-13 00:27:32.454+08:00  1797092852454  baseline_after
+    2026-12-13 00:27:37.403+08:00  1797092857403  baseline_after
+    2026-12-13 00:27:42.457+08:00  1797092862457  baseline_after
+    2026-12-13 00:27:47.395+08:00  1797092867395  baseline_after
+    2026-12-13 00:27:52.469+08:00  1797092872469  baseline_after
+    2026-12-13 00:27:57.389+08:00  1797092877389  baseline_after
+    2026-12-13 00:28:02.537+08:00  1797092882537  baseline_after
+    2026-12-13 00:28:07.405+08:00  1797092887405  baseline_after
+    2026-12-13 00:28:12.507+08:00  1797092892507  baseline_after
+    2026-12-13 00:28:17.402+08:00  1797092897402  baseline_after
+    2026-12-13 00:28:22.453+08:00  1797092902453  baseline_after
+    2026-12-13 00:28:27.416+08:00  1797092907416  baseline_after
+    2026-12-13 00:28:32.487+08:00  1797092912487  baseline_after
+    2026-12-13 00:28:37.628+08:00  1797092917628  baseline_after
+    2026-12-13 00:28:42.468+08:00  1797092922468  baseline_after
+    2026-12-13 00:28:47.469+08:00  1797092927469  baseline_after
+    2026-12-13 00:28:52.523+08:00  1797092932523  baseline_after
+    2026-12-13 00:28:57.404+08:00  1797092937404  baseline_after
+    2026-12-13 00:29:02.457+08:00  1797092942457  baseline_after
+    2026-12-13 00:29:07.614+08:00  1797092947614  baseline_after
+    2026-12-13 00:29:12.468+08:00  1797092952468  baseline_after
+    2026-12-13 00:29:17.447+08:00  1797092957447  baseline_after
+    2026-12-13 00:29:22.478+08:00  1797092962478  baseline_after
+    2026-12-13 00:29:27.426+08:00  1797092967426  baseline_after
+    2026-12-13 00:29:32.470+08:00  1797092972470  baseline_after
+    2026-12-13 00:29:37.455+08:00  1797092977455  baseline_after
+    2026-12-13 00:29:42.648+08:00  1797092982648  baseline_after
+    2026-12-13 00:29:47.411+08:00  1797092987411  baseline_after
+    2026-12-13 00:29:52.451+08:00  1797092992451  baseline_after
+    2026-12-13 00:29:57.405+08:00  1797092997405  baseline_after
+    2026-12-13 00:30:02.484+08:00  1797093002484  baseline_after
+    2026-12-13 00:30:07.458+08:00  1797093007458  baseline_after
+    2026-12-13 00:30:12.622+08:00  1797093012622  baseline_after
+    2026-12-13 00:30:17.416+08:00  1797093017416  baseline_after
+    2026-12-13 00:30:22.628+08:00  1797093022628  baseline_after
+    2026-12-13 00:30:27.468+08:00  1797093027468  baseline_after
+    2026-12-13 00:30:32.469+08:00  1797093032469  baseline_after
+    2026-12-13 00:30:37.520+08:00  1797093037520  baseline_after
+    2026-12-13 00:30:42.503+08:00  1797093042503  baseline_after
+
+data integrity: FAIL

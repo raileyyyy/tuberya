@@ -1,0 +1,7 @@
+pc_time,event,value,note
+2026-12-13 01:28:00.986,observer,,"Railey"
+2026-12-13 01:28:00.995,trial,Valve,"label=L-V3_r2; condition=V3; location=none"
+2026-12-13 01:28:44.337,valve_open_start,,""
+2026-12-13 01:28:53.542,valve_open_end,,""
+2026-12-13 01:30:37.177,valve_close_start,,""
+2026-12-13 01:30:44.025,valve_close_end,,""

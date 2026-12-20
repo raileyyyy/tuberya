@@ -1,0 +1,7 @@
+pc_time,event,value,note
+2026-12-13 01:50:29.356,observer,,"John"
+2026-12-13 01:50:29.364,trial,Valve,"label=L-V1_r2; condition=V1; location=none"
+2026-12-13 01:50:35.446,valve_open_start,,""
+2026-12-13 01:50:43.032,valve_open_end,,""
+2026-12-13 01:52:24.489,valve_close_start,,""
+2026-12-13 01:52:29.209,valve_close_end,,""
