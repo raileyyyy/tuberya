@@ -28,7 +28,7 @@
 
 // Sent as device/firmware_id so uploaded frames show which build made them.
 // Change it whenever this file changes before flashing.
-constexpr const char *FIRMWARE_ID = "tuberya-final-wifisetup-2";
+constexpr const char *FIRMWARE_ID = "tuberya-final-wifisetup-3";
 
 constexpr float INLET_PULSES_PER_LITER  = 450.0f;
 constexpr float OUTLET_PULSES_PER_LITER = 450.0f;
@@ -193,11 +193,12 @@ constexpr uint32_t CAPTURE_PENDING_TIMEOUT_MS = 12000;
 // Automatic captures, uploaded by the board itself to
 // water_monitoring/tdoa/latest (no laptop needed). 0 disables them; the
 // serial "@CAP" path for tool/rig/waveform_capture.py keeps working.
-// 4000 gives one recording per 5 s telemetry cycle: a request is always
-// waiting when the window between uploads opens (1.0 s after an upload, and
-// the ~2.13 s capture must end 0.3 s before the next), so every window is
-// used and no cycle gets two.
-constexpr uint32_t AUTO_CAPTURE_INTERVAL_MS = 4000;
+// 15000 gives one recording every third 5 s telemetry cycle. wifisetup-2
+// used 4000 (every cycle); on the rig (12 Dec 2026) the board crashed inside
+// the tdoa/latest upload call (FirebaseClient, aClientTdoa) about once in
+// 200 uploads, so the interval was raised to make a crash during a run less
+// likely. It does not remove the crash.
+constexpr uint32_t AUTO_CAPTURE_INTERVAL_MS = 15000;
 
 // Automatic captures pause while the laptop tool is talking to the board
 // over serial (@CAP, @PING or @RESEND within this long), so its requests are

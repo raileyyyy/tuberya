@@ -51,7 +51,8 @@ CAPTURE_PROBLEM = re.compile(r"failed|too large|not uploaded|ERR ")
 PULSES_PER_LITER = 450.0  # nominal firmware constant, not calibrated
 # Builds whose telemetry frames this analysis accepts. A run must come from
 # exactly one of them (no firmware change mid-run).
-EXPECTED_FIRMWARE = ("tuberya-final-flowsync-1", "tuberya-final-wifisetup-2")
+EXPECTED_FIRMWARE = ("tuberya-final-flowsync-1", "tuberya-final-wifisetup-2",
+                     "tuberya-final-wifisetup-3")
 # Recording-check targets chosen for this bench setup. They are not validated
 # system requirements; missing one is reported, not treated as a failure.
 TARGET_ARRIVAL_SPREAD_S = 1.0
